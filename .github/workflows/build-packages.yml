@@ -1,0 +1,141 @@
+name: Build Packages
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    name: ${{ matrix.os }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            arch: x64
+            bundles: msi
+          - os: windows-11-arm
+            arch: arm64
+            target: aarch64-pc-windows-msvc
+            bundles: msi
+          - os: ubuntu-22.04
+            arch: x64
+            bundles: appimage,deb,rpm
+          - os: ubuntu-22.04-arm
+            arch: arm64
+            bundles: appimage,deb,rpm
+          - os: macos-15
+            arch: arm64
+            target: aarch64-apple-darwin
+            bundles: app
+          - os: macos-15
+            arch: x64
+            target: x86_64-apple-darwin
+            bundles: app
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUILD_TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # 版本取自 package.json 的 packageManager，只缓存 pnpm store，不复用旧的 bundle。
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Read pinned Rust toolchain
+        id: rust
+        run: |
+          channel=$(sed -nE 's/^channel *= *"([^"]+)".*/\1/p' rust-toolchain.toml)
+          test -n "$channel"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ steps.rust.outputs.channel }}
+          targets: ${{ matrix.target }}
+
+      - name: Set up LLVM for Windows ARM64
+        if: runner.os == 'Windows' && matrix.arch == 'arm64'
+        shell: pwsh
+        run: |
+          $bin = 'C:\Program Files\LLVM\bin'
+          $clang = (Get-Item "$bin\clang.exe").FullName
+          "CLANG_PATH=$clang" >> $env:GITHUB_ENV
+          "LIBCLANG_PATH=$bin" >> $env:GITHUB_ENV
+          $bin >> $env:GITHUB_PATH
+
+      - name: Install Linux bundle dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config curl wget file patchelf libssl-dev rpm elfutils xdg-utils \
+            flatpak flatpak-builder \
+            libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libwebkit2gtk-4.1-dev libsoup-3.0-dev
+
+      - name: Build preview bundles
+        env:
+          BUNDLES: ${{ matrix.bundles }}
+          LINUXDEPLOY_EXCLUDED_LIBRARIES: 'libwayland-client.so*'
+        run: |
+          # 只覆盖本次构建：不生成更新包，macOS 用本地 ad-hoc 签名，不需要证书或公证。
+          config="$RUNNER_TEMP/tauri.preview.json"
+          printf '%s\n' '{"bundle":{"createUpdaterArtifacts":false,"macOS":{"signingIdentity":"-"}}}' > "$config"
+          args=()
+          if [[ -n "$BUILD_TARGET" ]]; then args+=(--target "$BUILD_TARGET"); fi
+          pnpm exec tauri build --config "$config" --bundles "$BUNDLES" "${args[@]}"
+
+      - name: Collect and check packages
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          # 未指定 --target 的原生构建不会产生 target/<triple>/ 子目录。
+          root="src-tauri/target/${BUILD_TARGET:+$BUILD_TARGET/}release"
+          shopt -s failglob
+          require_file() {
+            [[ -f "$1" && -s "$1" ]] || { echo "::error::Missing or empty file: $1"; exit 1; }
+          }
+          case "$RUNNER_OS" in
+            Windows)
+              require_file "$root/cc-switch.exe"
+              printf 'portable=true\narch=%s\n' "$ARCH" > "$RUNNER_TEMP/portable.ini"
+              zip="$RUNNER_TEMP/CC-Switch-Windows-$ARCH-Portable.zip"
+              # 使用 Windows 自带的 bsdtar（而非 Git Bash 的 GNU tar）生成 ZIP。
+              "$SYSTEMROOT/System32/tar.exe" -a -cf "$zip" -C "$root" cc-switch.exe -C "$RUNNER_TEMP" portable.ini
+              files=("$root"/bundle/msi/*.msi "$zip")
+              ;;
+            Linux)
+              files=("$root"/bundle/appimage/*.AppImage "$root"/bundle/deb/*.deb "$root"/bundle/rpm/*.rpm)
+              ;;
+            macOS)
+              app="$root/bundle/macos/CC Switch.app"
+              exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
+              require_file "$app/Contents/MacOS/$exe"
+              zip="$RUNNER_TEMP/CC-Switch-macOS-$ARCH.zip"
+              ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
+              files=("$zip")
+              ;;
+          esac
+          mkdir packages
+          for file in "${files[@]}"; do
+            require_file "$file"
+            cp "$file" packages/
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: preview-${{ runner.os }}-${{ matrix.arch }}
+          path: packages/
+          if-no-files-found: error
+          retention-days: 7

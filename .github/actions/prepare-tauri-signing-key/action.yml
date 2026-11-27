@@ -47,7 +47,7 @@ runs:
               echo "✅ 使用一行 Base64 私钥，已构造两行文件"
             else
               echo "❌ TAURI_SIGNING_PRIVATE_KEY 格式无法识别：既不是两行原文，也不是其 base64，亦非一行 base64" >&2
-              echo "密钥前10个字符: $(echo "$RAW" | head -c 10)..." >&2
+              # Report the format error without printing any part of the signing key.
               exit 1
             fi
           fi
@@ -66,6 +66,8 @@ runs:
           echo "❌ 无法生成私钥 base64 内容" >&2
           exit 1
         fi
+        # The normalized value may differ from the stored secret; mask it before later steps see it.
+        printf '::add-mask::%s\n' "$KEY_B64"
         echo "TAURI_SIGNING_PRIVATE_KEY=$KEY_B64" >> "$GITHUB_ENV"
         if [ -n "$KEY_PASSWORD" ]; then
           echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$KEY_PASSWORD" >> $GITHUB_ENV

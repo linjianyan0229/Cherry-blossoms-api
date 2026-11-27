@@ -137,6 +137,87 @@ fn unchanged_provider_save_does_not_emit_a_database_change() {
 }
 
 #[test]
+fn session_rotation_metadata_persists_independently_and_can_be_disabled() {
+    let db = Database::memory().unwrap();
+    let mut selected = provider("selected");
+    selected.meta = Some(
+        serde_json::from_value(json!({
+            "sessionIdRotation": {"enabled": true, "maxCalls": 3},
+            "customUserAgent": "test-client"
+        }))
+        .unwrap(),
+    );
+    db.save_provider(&AppType::Claude, &selected).unwrap();
+    db.save_provider(&AppType::Claude, &provider("other"))
+        .unwrap();
+    db.save_provider(&AppType::Codex, &provider("selected"))
+        .unwrap();
+    let mut loaded = db
+        .get_provider_by_id("selected", &AppType::Claude)
+        .unwrap()
+        .unwrap();
+    let meta = loaded.meta.as_mut().unwrap();
+    assert_eq!(meta.custom_user_agent.as_deref(), Some("test-client"));
+    let config = meta.session_id_rotation.as_mut().unwrap();
+    assert!(config.enabled);
+    assert_eq!(config.max_calls.get(), 3);
+    config.enabled = false;
+    db.save_provider(&AppType::Claude, &loaded).unwrap();
+    assert!(
+        !db.get_provider_by_id("selected", &AppType::Claude)
+            .unwrap()
+            .unwrap()
+            .meta
+            .unwrap()
+            .session_id_rotation
+            .unwrap()
+            .enabled
+    );
+    for (app, id) in [(AppType::Claude, "other"), (AppType::Codex, "selected")] {
+        assert!(db
+            .get_provider_by_id(id, &app)
+            .unwrap()
+            .unwrap()
+            .meta
+            .unwrap()
+            .session_id_rotation
+            .is_none());
+    }
+}
+
+#[test]
+fn session_rotation_metadata_rejects_non_positive_fractional_or_overflow_limits() {
+    for max_calls in [
+        json!(0),
+        json!(-1),
+        json!(1.5),
+        json!(4294967296_u64),
+        json!("3"),
+        json!(null),
+    ] {
+        assert!(serde_json::from_value::<ProviderMeta>(
+            json!({"sessionIdRotation": {"enabled": true, "maxCalls": max_calls}})
+        )
+        .is_err());
+    }
+    assert!(serde_json::from_value::<ProviderMeta>(
+        json!({"sessionIdRotation": {"enabled": true}})
+    )
+    .is_err());
+    for max_calls in [1_u32, u32::MAX] {
+        let meta: ProviderMeta = serde_json::from_value(
+            json!({"sessionIdRotation": {"enabled": true, "maxCalls": max_calls}}),
+        )
+        .unwrap();
+        assert_eq!(meta.session_id_rotation.unwrap().max_calls.get(), max_calls);
+    }
+    assert!(serde_json::from_value::<ProviderMeta>(json!({}))
+        .unwrap()
+        .session_id_rotation
+        .is_none());
+}
+
+#[test]
 fn unchanged_metadata_maps_do_not_emit_database_changes_after_reload() {
     let db = Database::memory().unwrap();
     let mut provider = provider("metadata");

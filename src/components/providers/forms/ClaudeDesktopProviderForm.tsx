@@ -25,6 +25,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BasicFormFields } from "./BasicFormFields";
+import {
+  SessionIdRotationField,
+  useSessionIdRotation,
+} from "./SessionIdRotationField";
 import { CodexOAuthSection } from "./CodexOAuthSection";
 import { CopilotAuthSection } from "./CopilotAuthSection";
 import { XaiOAuthSection } from "./XaiOAuthSection";
@@ -263,6 +267,10 @@ export function ClaudeDesktopProviderForm({
   onManageAuthAccounts,
 }: ClaudeDesktopProviderFormProps) {
   const { t } = useTranslation();
+  const sessionIdRotation = useSessionIdRotation(
+    initialData?.meta?.sessionIdRotation,
+    initialData,
+  );
   const initialMode = isOAuthProviderType(initialData?.meta?.providerType)
     ? "proxy"
     : (initialData?.meta?.claudeDesktopMode ?? "direct");
@@ -767,6 +775,14 @@ export function ClaudeDesktopProviderForm({
       });
       return;
     }
+    if (effectiveMode === "proxy" && !sessionIdRotation.valid) {
+      toast.error(
+        t("providerForm.sessionIdRotationInvalid", {
+          defaultValue: "Enter an integer from 1 to 4294967295.",
+        }),
+      );
+      return;
+    }
     if (!baseUrl.trim() && !usesManagedOAuth) {
       toast.error(
         t("providerForm.fetchModelsNeedEndpoint", {
@@ -950,6 +966,7 @@ export function ClaudeDesktopProviderForm({
     const meta: ProviderMeta = {
       ...(initialData?.meta ?? {}),
       claudeDesktopMode: effectiveMode,
+      sessionIdRotation: sessionIdRotation.config,
       apiFormat:
         activeProviderType === "xai_oauth"
           ? "openai_responses"
@@ -1264,6 +1281,11 @@ export function ClaudeDesktopProviderForm({
                         onChange={setReasoningEffort}
                       />
                     )}
+
+                  <SessionIdRotationField
+                    id="claude-desktop-session-id-rotation"
+                    {...sessionIdRotation.fieldProps}
+                  />
 
                   <div className="space-y-3">
                     <div className="space-y-1 border-t border-border pt-4">

@@ -1,7 +1,15 @@
 fn main() {
     tauri_build::build();
 
-    // Windows: Embed Common Controls v6 manifest for test binaries
+    // Tauri links its GNU resource object only to application binaries. Make
+    // it available to the unit-test-only native link in test_support.rs too.
+    #[cfg(all(target_os = "windows", target_env = "gnu"))]
+    println!(
+        "cargo:rustc-link-search=native={}",
+        std::env::var("OUT_DIR").expect("missing OUT_DIR")
+    );
+
+    // Windows MSVC: Embed Common Controls v6 manifest for test binaries
     //
     // When running `cargo test`, the generated test executables don't include
     // the standard Tauri application manifest. Without Common Controls v6,
@@ -11,7 +19,7 @@ fn main() {
     // 1. Embeds the manifest into test binaries via /MANIFEST:EMBED
     // 2. Uses /MANIFEST:NO for the main binary to avoid duplicate resources
     //    (Tauri already handles manifest embedding for the app binary)
-    #[cfg(target_os = "windows")]
+    #[cfg(all(target_os = "windows", target_env = "msvc"))]
     {
         let manifest_path = std::path::PathBuf::from(
             std::env::var("CARGO_MANIFEST_DIR").expect("missing CARGO_MANIFEST_DIR"),

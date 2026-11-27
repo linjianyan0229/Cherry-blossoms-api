@@ -11,6 +11,7 @@ mod opencode;
 mod request_body;
 mod response_check;
 mod send;
+mod session_rotation;
 
 use super::hyper_client::{ProxyResponse, MAX_RESPONSE_BODY_BYTES};
 use super::{
@@ -1518,6 +1519,12 @@ impl RequestForwarder {
         } = *attempt;
         *codex_upstream_format_out = None;
         self.set_last_outbound_model(None);
+        let rotation_identity = session_rotation::client_identity(
+            &self.session_id,
+            self.session_client_provided,
+            headers,
+            &body,
+        );
         // 使用适配器提取 base_url
         let mut base_url = adapter.extract_base_url(provider)?;
 
@@ -2532,16 +2539,6 @@ impl RequestForwarder {
         }
         .build(headers);
 
-        // 序列化请求体。GET/HEAD 是 idempotent/safe 方法，按 HTTP 语义不应携带 body；
-        // 强行附带 JSON body 会让某些上游（如 Google Gemini 的 models.list）拒绝请求。
-        let body_bytes = if matches!(method, &http::Method::GET | &http::Method::HEAD) {
-            Vec::new()
-        } else {
-            serde_json::to_vec(&filtered_body).map_err(|e| {
-                ProxyError::Internal(format!("Failed to serialize request body: {e}"))
-            })?
-        };
-
         // 确保 content-type 存在
         if !ordered_headers.contains_key(http::header::CONTENT_TYPE) {
             ordered_headers.insert(
@@ -2567,6 +2564,26 @@ impl RequestForwarder {
         }
 
         reject_proxy_placeholder_for_managed_account_upstream(&url, &ordered_headers)?;
+
+        // Count once per dispatched model attempt, after all protocol transforms
+        // and overrides, before the shared streaming/non-streaming transport.
+        // Model discovery / token counting are not model calls.
+        if session_rotation::counts_as_model_call(method, endpoint) {
+            self.rotate_upstream_session(
+                app_type,
+                provider,
+                rotation_identity.as_deref(),
+                &mut ordered_headers,
+                &mut filtered_body,
+            );
+        }
+        let body_bytes = if matches!(method, &http::Method::GET | &http::Method::HEAD) {
+            Vec::new()
+        } else {
+            serde_json::to_vec(&filtered_body).map_err(|e| {
+                ProxyError::Internal(format!("Failed to serialize request body: {e}"))
+            })?
+        };
 
         // 日志目标 URL 的脱敏分两种情形：
         // - 有已知密钥(log_secrets 非空)：记录脱敏后的完整 URL，剥 userinfo/query

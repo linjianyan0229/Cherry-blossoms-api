@@ -3,6 +3,12 @@
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
+// This module is unit-test-only. Reuse Tauri's generated libresource.a so GNU
+// test binaries get Common Controls v6 without duplicating the app's manifest.
+#[cfg(all(target_os = "windows", target_env = "gnu"))]
+#[link(name = "resource", kind = "static")]
+extern "C" {}
+
 /// Process environment changes that last as long as the guard. On drop every
 /// variable goes back to what it was before (set again, or removed if it was
 /// unset), last change first.

@@ -9,6 +9,9 @@ use serde_json::json;
 use std::collections::HashMap;
 use std::time::Duration;
 
+#[path = "session_rotation_tests.rs"]
+mod session_rotation;
+
 #[test]
 fn opencode_upstream_host_matching() {
     // With or without a port, and subdomains, count as OpenCode; other

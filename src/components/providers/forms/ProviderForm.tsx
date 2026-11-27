@@ -78,6 +78,10 @@ import {
 } from "@/utils/providerConfigUtils";
 import { mergeProviderMeta } from "@/utils/providerMetaUtils";
 import {
+  SessionIdRotationField,
+  useSessionIdRotation,
+} from "./SessionIdRotationField";
+import {
   BillingMultiplierField,
   isValidBillingMultiplier,
 } from "./BillingMultiplierField";
@@ -761,6 +765,11 @@ function ProviderFormFull({
   const [customUserAgent, setCustomUserAgent] = useState<string>(
     () => initialData?.meta?.customUserAgent ?? "",
   );
+  const sessionIdRotation = useSessionIdRotation(
+    initialData?.meta?.sessionIdRotation,
+    `${appId}:${providerId ?? "new"}`,
+  );
+  const supportsSessionIdRotation = appHas(appId, "localProxy");
   const [billingMultiplier, setBillingMultiplier] = useState(
     initialData?.meta?.billingMultiplier ?? "",
   );
@@ -1390,6 +1399,14 @@ function ProviderFormFull({
     (appId === "claude" || appId === "codex") && category !== "official";
 
   const handleSubmit = async (values: ProviderFormData) => {
+    if (supportsSessionIdRotation && !sessionIdRotation.valid) {
+      toast.error(
+        t("providerForm.sessionIdRotationInvalid", {
+          defaultValue: "Enter an integer from 1 to 4294967295.",
+        }),
+      );
+      return;
+    }
     if (
       supportsBillingMultiplier &&
       !isValidBillingMultiplier(billingMultiplier)
@@ -2146,6 +2163,9 @@ function ProviderFormFull({
         (appId === "claude" || appId === "codex") && category !== "official"
           ? customUserAgent.trim() || undefined
           : undefined,
+      sessionIdRotation: supportsSessionIdRotation
+        ? sessionIdRotation.config
+        : initialData?.meta?.sessionIdRotation,
       localProxyRequestOverrides: shouldApplyLocalProxyRequestOverrides
         ? overridesResult.overrides
         : undefined,
@@ -3008,6 +3028,13 @@ function ProviderFormFull({
               model={geminiModel}
               onModelChange={handleGeminiModelChange}
               speedTestEndpoints={speedTestEndpoints}
+            />
+          )}
+
+          {supportsSessionIdRotation && (
+            <SessionIdRotationField
+              id={`${appId}-session-id-rotation`}
+              {...sessionIdRotation.fieldProps}
             />
           )}
 

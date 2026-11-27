@@ -553,6 +553,15 @@ impl LocalProxyRequestOverrides {
     }
 }
 
+/// Rotate only the upstream session identity after this many dispatched requests.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionIdRotation {
+    #[serde(default)]
+    pub enabled: bool,
+    pub max_calls: std::num::NonZeroU32,
+}
+
 /// 供应商元数据
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ProviderMeta {
@@ -683,6 +692,9 @@ pub struct ProviderMeta {
         skip_serializing_if = "Option::is_none"
     )]
     pub local_proxy_request_overrides: Option<LocalProxyRequestOverrides>,
+    /// Disabled unless explicitly enabled; counters are scoped to provider + client session.
+    #[serde(rename = "sessionIdRotation", skip_serializing_if = "Option::is_none")]
+    pub session_id_rotation: Option<SessionIdRotation>,
     /// 累加模式应用中，该 provider 是否已写入 live config。
     /// `None` 表示旧数据/未知状态，`Some(false)` 表示明确仅存在于数据库中。
     #[serde(rename = "liveConfigManaged", skip_serializing_if = "Option::is_none")]

@@ -239,6 +239,8 @@ export interface ProviderMeta {
   customUserAgent?: string;
   // Local proxy request overrides. Only applied by the local proxy after route transforms.
   localProxyRequestOverrides?: LocalProxyRequestOverrides;
+  // Local proxy only; one count per outbound model attempt, including tool continuations.
+  sessionIdRotation?: SessionIdRotation;
   // Whether this provider is currently projected into an additive app's live config.
   liveConfigManaged?: boolean;
   // Source format is needed for package-less OpenCode built-in overrides.
@@ -249,6 +251,12 @@ export interface ProviderMeta {
   githubAccountId?: string;
   // Stack 模式下这家 Claude Code 供应商发布的模型；没有时按模型映射发布，空列表什么都不发布
   stackModels?: ClaudeStackModel[];
+}
+
+export interface SessionIdRotation {
+  enabled: boolean;
+  // Positive 32-bit integer, validated again by the Rust metadata deserializer.
+  maxCalls: number;
 }
 
 // Stack 模式下 Claude Code 供应商发布的一个模型

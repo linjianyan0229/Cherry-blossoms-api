@@ -32,6 +32,10 @@ import type { ProviderFormProps, ProviderFormValues } from "./ProviderForm";
 import { BasicFormFields } from "./BasicFormFields";
 import { CodexFormFields } from "./CodexFormFields";
 import { isValidBillingMultiplier } from "./BillingMultiplierField";
+import {
+  SessionIdRotationField,
+  useSessionIdRotation,
+} from "./SessionIdRotationField";
 import { ProviderPresetSelector } from "./ProviderPresetSelector";
 import { InactiveFieldsPanel } from "./InactiveFieldsPanel";
 import {
@@ -165,6 +169,10 @@ export function GrokBuildProviderForm({
   );
   const [customUserAgent, setCustomUserAgent] = useState(
     initialData?.meta?.customUserAgent ?? "",
+  );
+  const sessionIdRotation = useSessionIdRotation(
+    initialData?.meta?.sessionIdRotation,
+    providerId,
   );
   const [billingMultiplier, setBillingMultiplier] = useState(
     initialData?.meta?.billingMultiplier ?? "",
@@ -413,6 +421,14 @@ export function GrokBuildProviderForm({
       return;
     }
 
+    if (!sessionIdRotation.valid) {
+      toast.error(
+        t("providerForm.sessionIdRotationInvalid", {
+          defaultValue: "Enter an integer from 1 to 4294967295.",
+        }),
+      );
+      return;
+    }
     const requestOverrides = buildLocalProxyRequestOverrides(
       headersOverride,
       bodyOverride,
@@ -452,6 +468,7 @@ export function GrokBuildProviderForm({
       codexChatReasoning,
       customUserAgent: customUserAgent.trim() || undefined,
       billingMultiplier: billingMultiplier.trim() || undefined,
+      sessionIdRotation: sessionIdRotation.config,
       localProxyRequestOverrides: requestOverrides.overrides,
       maxOutputTokens:
         Number.isInteger(parsedMaxOutputTokens) && parsedMaxOutputTokens > 0
@@ -581,6 +598,11 @@ export function GrokBuildProviderForm({
               onLocalProxyHeadersOverrideChange={setHeadersOverride}
               localProxyBodyOverride={bodyOverride}
               onLocalProxyBodyOverrideChange={setBodyOverride}
+            />
+
+            <SessionIdRotationField
+              id="grokbuild-session-id-rotation"
+              {...sessionIdRotation.fieldProps}
             />
 
             <FormItem>

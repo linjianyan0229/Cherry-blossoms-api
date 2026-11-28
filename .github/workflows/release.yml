@@ -4,8 +4,14 @@ on:
   push:
     tags:
       - 'v*'
-  # 手动触发即干跑：完整编译、签名、公证，产物只留在 workflow 里，不建 GitHub Release
+  # 手动触发默认干跑。自动发布流程以 tag ref + publish=true 调用本工作流。
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish the GitHub Release after a successful build"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -27,9 +33,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      # 手动干跑可以在任意分支上跑，那时这一版的摘要可能还没写，只在推 tag 时要求存在
+      # 手动干跑可以在任意分支上跑。正式发布（标签推送或 publish=true）必须有摘要。
       - name: Require this version's summary
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: github.ref_type == 'tag' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish == true))
         env:
           TAG: ${{ github.ref_name }}
         run: |
@@ -800,9 +806,8 @@ jobs:
     name: Publish GitHub Release
     runs-on: ubuntu-22.04
     needs: [release, macos-release]
-    # 只有推 tag 才发布。手动触发时也能选 tag 作为运行版本，单看 ref_type 会把干跑当成正式发布，
-    # 覆盖已发布 release 的正文和安装包
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    # 只有标签推送或显式 publish=true 的标签调度才发布。普通手动运行仍是干跑。
+    if: github.ref_type == 'tag' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish == true))
     permissions:
       contents: write
     steps:

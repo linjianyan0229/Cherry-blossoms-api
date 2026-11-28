@@ -1,0 +1,99 @@
+name: Auto Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: auto-release-main
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Tag and dispatch release
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and validate application version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          tauri_version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          cargo_version=$(sed -nE 's/^version = "([^"]+)"$/\1/p' src-tauri/Cargo.toml | head -1)
+          test -n "$version"
+          test "$version" = "$tauri_version" || { echo "::error::package.json ($version) and tauri.conf.json ($tauri_version) differ"; exit 1; }
+          test "$version" = "$cargo_version" || { echo "::error::package.json ($version) and Cargo.toml ($cargo_version) differ"; exit 1; }
+          tag="v$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Create version tag when missing
+        id: tag
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --refs origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "$TAG already exists. Nothing to publish."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "Release $TAG" "$GITHUB_SHA"
+          git push origin "refs/tags/$TAG"
+          echo "exists=false" >> "$GITHUB_OUTPUT"
+          echo "Created $TAG at $GITHUB_SHA"
+
+      - name: Check whether the version already has a release
+        id: release
+        uses: actions/github-script@v7
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            try {
+              await github.rest.repos.getReleaseByTag({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                tag: process.env.TAG,
+              });
+              core.setOutput('published', 'true');
+              core.info(`${process.env.TAG} already has a GitHub Release.`);
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              core.setOutput('published', 'false');
+              core.info(`${process.env.TAG} has no GitHub Release yet.`);
+            }
+
+      - name: Dispatch signed release workflow
+        if: steps.release.outputs.published == 'false'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'release.yml',
+              ref: '${{ steps.version.outputs.tag }}',
+              inputs: { publish: 'true' },
+            });
+            core.info(`Dispatched release.yml for ${{ steps.version.outputs.tag }}`);
+
+      - name: Report existing release
+        if: steps.release.outputs.published == 'true'
+        run: echo "Version ${{ steps.version.outputs.version }} already has a GitHub Release."

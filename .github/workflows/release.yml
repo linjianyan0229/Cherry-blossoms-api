@@ -17,9 +17,13 @@ permissions:
   contents: write
 
 concurrency:
-  # 带上事件名：手动干跑也能选 tag，和正式发布同组会把正在跑的发布取消掉
-  group: release-${{ github.event_name }}-${{ github.ref_name }}
+  # 同一标签的 push / publish 调度共用一组，干跑单独分组。
+  group: release-${{ github.ref_name }}-${{ github.event_name == 'push' || inputs.publish == true }}
   cancel-in-progress: true
+
+env:
+  # 没有 Apple 开发者证书的 fork 必须显式选择 adhoc；更新包签名仍然强制开启。
+  MACOS_SIGNING_MODE: ${{ vars.MACOS_SIGNING_MODE || 'notarized' }}
 
 jobs:
   # 应用内更新摘要（src/whats-new/<版本>.json，见同目录 README）随安装包发出。漏写的话
@@ -32,6 +36,40 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+
+      - name: Validate release signing configuration
+        shell: bash
+        env:
+          TAURI_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TAURI_KEY" ]; then
+            echo '::error::Missing repository secret TAURI_SIGNING_PRIVATE_KEY. See docs/guides/fork-release-zh.md.'
+            exit 1
+          fi
+          case "$MACOS_SIGNING_MODE" in
+            notarized)
+              for name in APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD KEYCHAIN_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID; do
+                if [ -z "${!name}" ]; then
+                  echo "::error::Missing repository secret $name for notarized macOS releases."
+                  exit 1
+                fi
+              done
+              ;;
+            adhoc)
+              echo '::notice::macOS uses ad-hoc signing without Apple notarization. Updater signatures remain required.'
+              ;;
+            *)
+              echo '::error::MACOS_SIGNING_MODE must be notarized or adhoc.'
+              exit 1
+              ;;
+          esac
 
       # 手动干跑可以在任意分支上跑。正式发布（标签推送或 publish=true）必须有摘要。
       - name: Require this version's summary
@@ -467,6 +505,7 @@ jobs:
           password: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
       - name: Import Apple signing certificate
+        if: env.MACOS_SIGNING_MODE == 'notarized'
         shell: bash
         run: |
           set -euo pipefail
@@ -529,7 +568,7 @@ jobs:
 
       # 只打 .app（连同 updater 的 .app.tar.gz 和 .sig）：发布用的 DMG 在下面由 create-dmg 制作，
       # Tauri 自己的 DMG 从来不上传。失败只重试这一步，不会重编。
-      - name: Bundle, sign and notarize (macOS)
+      - name: Bundle and sign (macOS)
         shell: bash
         timeout-minutes: 45
         env:
@@ -539,6 +578,12 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
+          if [ "$MACOS_SIGNING_MODE" = adhoc ]; then
+            unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID APPLE_SIGNING_IDENTITY
+            pnpm tauri bundle --target universal-apple-darwin --bundles app \
+              --config '{"bundle":{"macOS":{"signingIdentity":"-"}}}'
+            exit 0
+          fi
           max_attempts=3
           for attempt in $(seq 1 "$max_attempts"); do
             echo "=== macOS bundle/notarization attempt ${attempt}/${max_attempts} ==="
@@ -611,8 +656,10 @@ jobs:
           }
 
           # Staple notarization ticket to .app (Tauri already notarized it)
-          stapler_retry staple "$APP_PATH"
-          echo "✅ .app stapled"
+          if [ "$MACOS_SIGNING_MODE" = notarized ]; then
+            stapler_retry staple "$APP_PATH"
+            echo "✅ .app stapled"
+          fi
 
           # 1) Collect .tar.gz (updater artifact)
           NEW_TAR_GZ="CC-Switch-${VERSION}-macOS.tar.gz"
@@ -630,9 +677,13 @@ jobs:
           echo "macOS zip ready: $NEW_ZIP"
 
           # 3) Create styled DMG with create-dmg (Tauri's built-in DMG styling doesn't work on CI)
-          if [ -z "${APPLE_SIGNING_IDENTITY:-}" ]; then
-            echo "❌ APPLE_SIGNING_IDENTITY is missing before DMG creation" >&2
-            exit 1
+          dmg_sign_args=()
+          if [ "$MACOS_SIGNING_MODE" = notarized ]; then
+            if [ -z "${APPLE_SIGNING_IDENTITY:-}" ]; then
+              echo "❌ APPLE_SIGNING_IDENTITY is missing before DMG creation" >&2
+              exit 1
+            fi
+            dmg_sign_args=(--codesign "$APPLE_SIGNING_IDENTITY")
           fi
 
           HOMEBREW_NO_AUTO_UPDATE=1 brew install create-dmg
@@ -651,7 +702,7 @@ jobs:
             --icon "CC Switch.app" 180 220 \
             --hide-extension "CC Switch.app" \
             --app-drop-link 480 220 \
-            --codesign "$APPLE_SIGNING_IDENTITY" \
+            "${dmg_sign_args[@]}" \
             --no-internet-enable \
             "release-assets/$NEW_DMG" \
             "$DMG_STAGE_DIR"
@@ -660,6 +711,7 @@ jobs:
           echo "✅ Styled DMG created: $NEW_DMG"
 
       - name: Notarize macOS DMG
+        if: env.MACOS_SIGNING_MODE == 'notarized'
         shell: bash
         timeout-minutes: 30
         env:
@@ -715,6 +767,7 @@ jobs:
           done
 
       - name: Verify macOS code signing and notarization
+        if: env.MACOS_SIGNING_MODE == 'notarized'
         shell: bash
         run: |
           set -euo pipefail
@@ -772,6 +825,16 @@ jobs:
             exit 1
           fi
 
+      - name: Verify ad-hoc macOS application
+        if: env.MACOS_SIGNING_MODE == 'adhoc'
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="src-tauri/target/universal-apple-darwin/release/bundle/macos/CC Switch.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/cc-switch"
+          test -s "release-assets/CC-Switch-${GITHUB_REF_NAME//\//-}-macOS.dmg"
+
       - name: List prepared assets
         shell: bash
         run: |
@@ -811,6 +874,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout release configuration
+        uses: actions/checkout@v6
+
       - name: Download built release artifacts
         uses: actions/download-artifact@v8
         with:
@@ -823,6 +889,19 @@ jobs:
         run: |
           set -euo pipefail
           ls -la release-assets
+
+      - name: Verify updater signatures against the application public key
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends minisign
+          node -e 'const fs=require("fs"); const config=require("./src-tauri/tauri.conf.json"); fs.writeFileSync(process.env.RUNNER_TEMP+"/updater.pub", Buffer.from(config.plugins.updater.pubkey, "base64"));'
+          shopt -s failglob
+          for sig in release-assets/*.sig; do
+            base64 --decode "$sig" > "$RUNNER_TEMP/artifact.minisig"
+            minisign -Vm "${sig%.sig}" -p "$RUNNER_TEMP/updater.pub" -x "$RUNNER_TEMP/artifact.minisig"
+          done
 
       # 签名就在刚下载的产物里：latest.json 随安装包一起上传。缺平台时在建 release 之前就失败，
       # 不会留下一个缺 latest.json 的半成品 release。
@@ -959,9 +1038,10 @@ jobs:
           body: |
             ## CC Switch ${{ github.ref_name }}
 
-            🌐 **Only Official Website / 唯一官方网站 / 唯一の公式サイト**: [ccswitch.io](https://ccswitch.io)
+            这是 `${{ github.repository }}` 的 fork 发行版。
 
-            Claude Code 供应商切换工具
+            修复上游会话 ID 轮换计数：按模型步骤占用额度，失败和取消也计数；同一次请求内的代理重试复用步骤。
+            达到阈值后，下一次模型请求会换用新的上游会话 ID，本地会话和历史保留。
 
             ### 下载
 
@@ -974,7 +1054,9 @@ jobs:
             > `.tar.gz` 为 Tauri updater 自动更新专用，无需手动下载。
 
             ---
-            macOS 版本已通过 Apple 代码签名和公证，可直接安装使用。
+            本 fork 使用独立的更新签名密钥。旧版或上游版用户需先手动安装本版，后续更新从本仓库获取。
+
+            ${{ env.MACOS_SIGNING_MODE == 'notarized' && 'macOS 版本已通过 Apple 代码签名和公证。' || 'macOS 应用仅作 ad-hoc 签名，未经 Apple 公证；首次打开可能需要在系统设置中允许。' }}
           files: release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

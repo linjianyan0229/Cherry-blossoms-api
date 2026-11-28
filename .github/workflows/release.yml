@@ -677,13 +677,22 @@ jobs:
           echo "macOS zip ready: $NEW_ZIP"
 
           # 3) Create styled DMG with create-dmg (Tauri's built-in DMG styling doesn't work on CI)
-          dmg_sign_args=()
+          create_dmg_args=(
+            --volname "CC Switch"
+            --background "src-tauri/icons/dmg-background.png"
+            --window-size 660 400
+            --window-pos 200 120
+            --icon-size 80
+            --icon "CC Switch.app" 180 220
+            --hide-extension "CC Switch.app"
+            --app-drop-link 480 220
+          )
           if [ "$MACOS_SIGNING_MODE" = notarized ]; then
             if [ -z "${APPLE_SIGNING_IDENTITY:-}" ]; then
               echo "❌ APPLE_SIGNING_IDENTITY is missing before DMG creation" >&2
               exit 1
             fi
-            dmg_sign_args=(--codesign "$APPLE_SIGNING_IDENTITY")
+            create_dmg_args+=(--codesign "$APPLE_SIGNING_IDENTITY")
           fi
 
           HOMEBREW_NO_AUTO_UPDATE=1 brew install create-dmg
@@ -693,16 +702,7 @@ jobs:
           mkdir -p "$DMG_STAGE_DIR"
           ditto "$APP_PATH" "$DMG_STAGE_DIR/CC Switch.app"
 
-          create-dmg \
-            --volname "CC Switch" \
-            --background "src-tauri/icons/dmg-background.png" \
-            --window-size 660 400 \
-            --window-pos 200 120 \
-            --icon-size 80 \
-            --icon "CC Switch.app" 180 220 \
-            --hide-extension "CC Switch.app" \
-            --app-drop-link 480 220 \
-            "${dmg_sign_args[@]}" \
+          create-dmg "${create_dmg_args[@]}" \
             --no-internet-enable \
             "release-assets/$NEW_DMG" \
             "$DMG_STAGE_DIR"

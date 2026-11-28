@@ -867,7 +867,8 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release
-    runs-on: ubuntu-22.04
+    # Ubuntu 24.04 提供用于更新包验签的 minisign 软件包。
+    runs-on: ubuntu-24.04
     needs: [release, macos-release]
     # 只有标签推送或显式 publish=true 的标签调度才发布。普通手动运行仍是干跑。
     if: github.ref_type == 'tag' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish == true))

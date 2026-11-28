@@ -25,7 +25,7 @@ async fn upstream() -> Upstream {
             let streaming = body.get("stream").and_then(Value::as_bool).unwrap_or(false);
             captured.lock().await.push(Seen { headers, body });
             if streaming {
-                // Multiple SSE events must still consume exactly one reservation.
+                // Multiple SSE events still belong to one model step.
                 let chunks = [
                     "data: {\"type\":\"response.created\",\"response\":{\"id\":\"r1\"}}\n\n",
                     "data: {\"type\":\"response.output_text.delta\",\"delta\":\"ok\"}\n\n",
@@ -35,7 +35,7 @@ async fn upstream() -> Upstream {
                 let stream = futures::stream::iter(chunks.into_iter().map(|chunk| Ok::<_, std::io::Error>(Bytes::from_static(chunk.as_bytes()))));
                 ([(http::header::CONTENT_TYPE, "text/event-stream")], axum::body::Body::from_stream(stream)).into_response()
             } else {
-                // Two returned tools are one model call, not two extra calls.
+                // Two returned tools still belong to one model step.
                 axum::Json(json!({"id": "r1", "object": "response", "output": [], "choices": [{"message": {"role": "assistant", "tool_calls": [
                     {"id": "call_one", "type": "function", "function": {"name": "lookup", "arguments": "{}"}},
                     {"id": "call_two", "type": "function", "function": {"name": "lookup", "arguments": "{}"}}
@@ -192,7 +192,7 @@ async fn session_rotation_wire_ids_cover_claude_conversions_streams_and_tools() 
                 .collect();
             assert_eq!(
                 ids[0], ids[1],
-                "{format}: tool continuation and SSE must count once"
+                "{format}: each request, including tool continuation and SSE, is one step"
             );
             assert_ne!(ids[1], ids[2], "{format}: rotate on request N+1");
             assert_eq!(ids[2], ids[3]);
@@ -329,6 +329,232 @@ async fn session_rotation_wire_default_off_and_provider_session_isolation() {
     assert_eq!(
         requests[4].headers["session_id"].to_str().unwrap(),
         other_session
+    );
+}
+
+#[tokio::test]
+async fn session_rotation_wire_failures_and_tool_replies_each_count_one_step() {
+    use axum::response::IntoResponse;
+    let requests = Arc::new(tokio::sync::Mutex::new(Vec::new()));
+    let captured = requests.clone();
+    let app = axum::Router::new().fallback(move |headers: HeaderMap, bytes: Bytes| {
+        let captured = captured.clone();
+        async move {
+            let body: Value = serde_json::from_slice(&bytes).unwrap();
+            let case = body["input"][0]["content"].as_str().unwrap().to_owned();
+            captured.lock().await.push(Seen { headers, body });
+            match case.as_str() {
+                "http-rejection" => (http::StatusCode::BAD_REQUEST, axum::Json(json!({"error": {"message": "invalid request"}}))).into_response(),
+                "json-rejection" => axum::Json(json!({"error": {"message": "rejected before generation"}})).into_response(),
+                "created-only" => ([(http::header::CONTENT_TYPE, "text/event-stream")], "data: {\"type\":\"response.created\",\"response\":{\"id\":\"r1\"}}\n\ndata: [DONE]\n\n").into_response(),
+                "stream-rejection" => ([(http::header::CONTENT_TYPE, "text/event-stream")], "data: {\"type\":\"response.failed\",\"response\":{\"status\":\"failed\",\"error\":{\"message\":\"rejected\"}}}\n\n").into_response(),
+                "tools" => axum::Json(json!({"object": "response", "status": "completed", "output": [
+                    {"type": "function_call", "call_id": "one", "name": "lookup", "arguments": "{}"},
+                    {"type": "function_call", "call_id": "two", "name": "lookup", "arguments": "{}"}
+                ]})).into_response(),
+                "output-then-failure" => ([(http::header::CONTENT_TYPE, "text/event-stream")], "data: {\"type\":\"response.output_text.delta\",\"delta\":\"partial reply\"}\n\ndata: {\"type\":\"response.failed\",\"response\":{\"status\":\"failed\"}}\n\n").into_response(),
+                _ => axum::Json(json!({"object": "response", "status": "completed", "output": []})).into_response(),
+            }
+        }
+    });
+    let upstream = Upstream {
+        url: serve_upstream(app).await,
+        requests,
+    };
+    let app = AppType::Codex;
+    let provider = provider(&upstream, &app, "openai_responses", Some(2));
+    let session = uuid::Uuid::new_v4().to_string();
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    for (case, streaming) in [
+        ("http-rejection", false),
+        ("json-rejection", false),
+        ("created-only", true),
+        ("stream-rejection", true),
+        ("tools", false),
+        ("output-then-failure", true),
+        ("completed", false),
+    ] {
+        let headers = headers(&app, &session);
+        let body = json!({"model": "test-model", "stream": streaming, "input": [{"role": "user", "content": case}]});
+        let identity = crate::proxy::session::extract_session_id(&headers, &body, app.as_str());
+        let mut forwarder = test_forwarder(Duration::from_secs(5), Duration::from_secs(5));
+        forwarder.session_id = identity.session_id;
+        forwarder.session_client_provided = identity.client_provided;
+        let result = forwarder
+            .forward_with_retry(
+                &app,
+                http::Method::POST,
+                "/v1/responses",
+                wire_body(body),
+                headers,
+                Extensions::new(),
+                std::slice::from_ref(&provider),
+            )
+            .await;
+        if case == "http-rejection" {
+            assert!(result.is_err());
+        }
+        if let Ok(result) = result {
+            result
+                .response
+                .bytes_with_limit(64 * 1024)
+                .await
+                .expect("read test response");
+        } else {
+            assert!(matches!(
+                case,
+                "http-rejection" | "json-rejection" | "stream-rejection"
+            ));
+        }
+    }
+    let requests = upstream.requests.lock().await;
+    assert_eq!(requests.len(), 7);
+    let ids: Vec<_> = requests
+        .iter()
+        .map(|request| request.headers["session_id"].clone())
+        .collect();
+    assert_eq!(
+        ids[0], ids[1],
+        "HTTP and semantic failures each consume one step"
+    );
+    assert_ne!(ids[1], ids[2], "rotate after two failed steps");
+    assert_eq!(ids[2], ids[3], "empty and rejected streams still count");
+    assert_ne!(ids[3], ids[4]);
+    assert_eq!(
+        ids[4], ids[5],
+        "multiple tools and partial output each count once"
+    );
+    assert_ne!(ids[5], ids[6]);
+}
+
+#[tokio::test]
+async fn session_rotation_wire_rectifier_retry_reuses_the_same_step_and_id() {
+    use axum::response::IntoResponse;
+    let requests = Arc::new(tokio::sync::Mutex::new(Vec::new()));
+    let captured = requests.clone();
+    let app = axum::Router::new().fallback(move |headers: HeaderMap, bytes: Bytes| {
+        let captured = captured.clone();
+        async move {
+            let body = serde_json::from_slice(&bytes).unwrap();
+            let mut requests = captured.lock().await;
+            requests.push(Seen { headers, body });
+            if requests.len() == 1 {
+                (
+                    http::StatusCode::BAD_REQUEST,
+                    axum::Json(json!({
+                        "error": {"message": "This model does not support image input"}
+                    })),
+                )
+                    .into_response()
+            } else {
+                axum::Json(json!({
+                    "type": "message", "role": "assistant",
+                    "content": [{"type": "text", "text": "ok"}], "stop_reason": "end_turn"
+                }))
+                .into_response()
+            }
+        }
+    });
+    let upstream = Upstream {
+        url: serve_upstream(app).await,
+        requests,
+    };
+    let app = AppType::Claude;
+    let provider = provider(&upstream, &app, "anthropic", Some(1));
+    let session = uuid::Uuid::new_v4().to_string();
+    dispatch(
+        &app,
+        &provider,
+        headers(&app, &session),
+        body_with_image("test-model"),
+        "/v1/messages",
+    )
+    .await;
+    dispatch(
+        &app,
+        &provider,
+        headers(&app, &session),
+        claude_body(&session, false, false),
+        "/v1/messages",
+    )
+    .await;
+    let requests = upstream.requests.lock().await;
+    assert_eq!(requests.len(), 3, "first client request retries once");
+    assert_eq!(
+        requests[0].headers["session_id"], requests[1].headers["session_id"],
+        "internal retry must keep its original step ID"
+    );
+    assert_ne!(
+        requests[1].headers["session_id"], requests[2].headers["session_id"],
+        "next model step rotates at threshold one"
+    );
+    assert!(super::super::super::media_sanitizer::contains_image_blocks(
+        &requests[0].body
+    ));
+    assert!(!super::super::super::media_sanitizer::contains_image_blocks(&requests[1].body));
+}
+
+#[tokio::test]
+async fn session_rotation_wire_canceled_request_still_consumes_a_step() {
+    let requests = Arc::new(tokio::sync::Mutex::new(Vec::new()));
+    let received = Arc::new(tokio::sync::Notify::new());
+    let captured = requests.clone();
+    let signal = received.clone();
+    let app = axum::Router::new().fallback(move |headers: HeaderMap, bytes: Bytes| {
+        let captured = captured.clone();
+        let signal = signal.clone();
+        async move {
+            let body: Value = serde_json::from_slice(&bytes).unwrap();
+            let cancel = body["input"][0]["content"] == "cancel";
+            captured.lock().await.push(Seen { headers, body });
+            if cancel {
+                signal.notify_one();
+                std::future::pending::<()>().await;
+            }
+            axum::Json(json!({"object": "response", "status": "completed", "output": []}))
+        }
+    });
+    let upstream = Upstream {
+        url: serve_upstream(app).await,
+        requests,
+    };
+    let app = AppType::Codex;
+    let provider = provider(&upstream, &app, "openai_responses", Some(2));
+    let session = uuid::Uuid::new_v4().to_string();
+    let pending =
+        tokio::spawn({
+            let provider = provider.clone();
+            let session = session.clone();
+            async move {
+                dispatch(&AppType::Codex, &provider, headers(&AppType::Codex, &session),
+                json!({"model": "test-model", "input": [{"role": "user", "content": "cancel"}]}),
+                "/v1/responses").await;
+            }
+        });
+    tokio::time::timeout(Duration::from_secs(5), received.notified())
+        .await
+        .expect("first step reached upstream");
+    pending.abort();
+    assert!(pending.await.unwrap_err().is_cancelled());
+    for _ in 0..2 {
+        dispatch(
+            &app,
+            &provider,
+            headers(&app, &session),
+            json!({"model": "test-model", "input": [{"role": "user", "content": "continue"}]}),
+            "/v1/responses",
+        )
+        .await;
+    }
+    let requests = upstream.requests.lock().await;
+    assert_eq!(requests.len(), 3);
+    assert_eq!(
+        requests[0].headers["session_id"],
+        requests[1].headers["session_id"]
+    );
+    assert_ne!(
+        requests[1].headers["session_id"], requests[2].headers["session_id"],
+        "canceled step must not be refunded"
     );
 }
 

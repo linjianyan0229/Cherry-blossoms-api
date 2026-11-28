@@ -239,7 +239,7 @@ export interface ProviderMeta {
   customUserAgent?: string;
   // Local proxy request overrides. Only applied by the local proxy after route transforms.
   localProxyRequestOverrides?: LocalProxyRequestOverrides;
-  // Local proxy only; one count per outbound model attempt, including tool continuations.
+  // Local proxy only; model steps include failures/cancellations; internal retries count once.
   sessionIdRotation?: SessionIdRotation;
   // Whether this provider is currently projected into an additive app's live config.
   liveConfigManaged?: boolean;
@@ -255,7 +255,7 @@ export interface ProviderMeta {
 
 export interface SessionIdRotation {
   enabled: boolean;
-  // Positive 32-bit integer, validated again by the Rust metadata deserializer.
+  // Model steps per upstream ID; positive u32, also validated by Rust.
   maxCalls: number;
 }
 

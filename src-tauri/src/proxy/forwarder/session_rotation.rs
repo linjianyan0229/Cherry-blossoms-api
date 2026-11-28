@@ -24,9 +24,35 @@ type SessionKey = (String, String, String);
 
 struct Segment {
     id: String,
-    calls: u32,
+    steps: u32,
     limit: u32,
     touched: Instant,
+}
+
+/// Per-client-request model-step IDs. Internal retries reuse the same upstream
+/// session ID; each provider keeps its own ID and counter.
+#[derive(Default)]
+pub(super) struct SessionRotationSteps {
+    ids: HashMap<SessionKey, String>,
+}
+
+impl SessionRotationSteps {
+    fn get_or_reserve(
+        &mut self,
+        key: SessionKey,
+        initial_id: &str,
+        limit: Option<u32>,
+    ) -> Option<String> {
+        if let Some(id) = self.ids.get(&key) {
+            return Some(id.clone());
+        }
+        let id = store()
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .reserve(key.clone(), initial_id, limit)?;
+        self.ids.insert(key, id.clone());
+        Some(id)
+    }
 }
 
 #[derive(Default)]
@@ -35,8 +61,7 @@ struct RotationStore {
 }
 
 impl RotationStore {
-    /// Reserve one outbound attempt atomically, before either transport starts.
-    /// The first N attempts share an ID; attempt N+1 starts the next segment.
+    /// Count one model step at dispatch, including failures and cancellations.
     fn reserve(&mut self, key: SessionKey, initial_id: &str, limit: Option<u32>) -> Option<String> {
         let Some(limit) = limit.filter(|limit| *limit > 0) else {
             self.sessions.remove(&key);
@@ -64,19 +89,19 @@ impl RotationStore {
             } else {
                 uuid::Uuid::new_v4().to_string()
             },
-            calls: 0,
+            steps: 0,
             limit,
             touched: now,
         });
         if segment.limit != limit
             || now.duration_since(segment.touched) >= IDLE_TTL
-            || segment.calls >= limit
+            || segment.steps >= limit
         {
             segment.id = uuid::Uuid::new_v4().to_string();
-            segment.calls = 0;
+            segment.steps = 0;
             segment.limit = limit;
         }
-        segment.calls += 1;
+        segment.steps += 1;
         segment.touched = now;
         Some(segment.id.clone())
     }
@@ -138,6 +163,7 @@ impl RequestForwarder {
         app_type: &AppType,
         provider: &Provider,
         client_identity: Option<&str>,
+        rotation_steps: &mut SessionRotationSteps,
         headers: &mut http::HeaderMap,
         body: &mut Value,
     ) {
@@ -161,13 +187,10 @@ impl RequestForwarder {
             .iter()
             .find_map(|name| headers.get(*name)?.to_str().ok().filter(|s| !s.is_empty()))
             .unwrap_or(client_identity);
-        let id = store()
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .reserve(key, initial_id, limit);
-        if let Some(id) = id {
-            rewrite_identity(headers, body, &id);
-        }
+        let Some(id) = rotation_steps.get_or_reserve(key, initial_id, limit) else {
+            return;
+        };
+        rewrite_identity(headers, body, &id);
     }
 }
 
@@ -383,5 +406,120 @@ mod tests {
             &json!({"messages": [{"role": "user", "content": "same text"}]})
         )
         .is_none());
+    }
+
+    #[test]
+    fn internal_retries_reuse_one_step_but_new_requests_count_again() {
+        let key = key("codex", "provider", &uuid::Uuid::new_v4().to_string());
+        let mut step = SessionRotationSteps::default();
+        for _ in 0..10 {
+            assert_eq!(
+                step.get_or_reserve(key.clone(), "original", Some(1))
+                    .as_deref(),
+                Some("original")
+            );
+        }
+        // Failure or cancellation drops this request without refunding its step.
+        drop(step);
+        let mut next_step = SessionRotationSteps::default();
+        let next = next_step
+            .get_or_reserve(key.clone(), "original", Some(1))
+            .unwrap();
+        assert_ne!(next, "original");
+        assert_eq!(
+            next_step
+                .get_or_reserve(key, "original", Some(1))
+                .as_deref(),
+            Some(next.as_str())
+        );
+    }
+
+    #[test]
+    fn a_request_counts_once_for_each_attempted_provider() {
+        let session = uuid::Uuid::new_v4().to_string();
+        let a = key("codex", "a", &session);
+        let b = key("codex", "b", &session);
+        let mut step = SessionRotationSteps::default();
+        for provider in [a.clone(), b.clone(), a.clone(), b.clone()] {
+            assert_eq!(
+                step.get_or_reserve(provider, "original", Some(2))
+                    .as_deref(),
+                Some("original")
+            );
+        }
+        let mut next_step = SessionRotationSteps::default();
+        for provider in [a.clone(), b.clone()] {
+            assert_eq!(
+                next_step
+                    .get_or_reserve(provider, "original", Some(2))
+                    .as_deref(),
+                Some("original")
+            );
+        }
+        let mut third_step = SessionRotationSteps::default();
+        let next_a = third_step.get_or_reserve(a, "original", Some(2)).unwrap();
+        let next_b = third_step.get_or_reserve(b, "original", Some(2)).unwrap();
+        assert_ne!(next_a, "original");
+        assert_ne!(next_b, "original");
+        assert_ne!(next_a, next_b);
+    }
+
+    #[test]
+    fn late_retry_keeps_its_id_after_another_request_rotates_the_session() {
+        let key = key("codex", "provider", &uuid::Uuid::new_v4().to_string());
+        let mut first_step = SessionRotationSteps::default();
+        let first = first_step
+            .get_or_reserve(key.clone(), "original", Some(1))
+            .unwrap();
+        let mut next_step = SessionRotationSteps::default();
+        let next = next_step
+            .get_or_reserve(key.clone(), "original", Some(1))
+            .unwrap();
+        assert_ne!(first, next);
+        assert_eq!(
+            first_step
+                .get_or_reserve(key.clone(), "original", Some(1))
+                .unwrap(),
+            first
+        );
+        assert_eq!(
+            next_step.get_or_reserve(key, "original", Some(1)).unwrap(),
+            next
+        );
+    }
+
+    #[test]
+    fn changed_limit_and_maximum_threshold_start_safe_segments() {
+        let mut store = RotationStore::default();
+        let key = key("codex", "provider", "session");
+        let first = store.reserve(key.clone(), "original", Some(2)).unwrap();
+        let changed = store
+            .reserve(key.clone(), "original", Some(u32::MAX))
+            .unwrap();
+        assert_ne!(first, changed);
+        store.sessions.get_mut(&key).unwrap().steps = u32::MAX - 1;
+        assert_eq!(
+            store
+                .reserve(key.clone(), "original", Some(u32::MAX))
+                .unwrap(),
+            changed
+        );
+        assert_ne!(
+            store.reserve(key, "original", Some(u32::MAX)).unwrap(),
+            changed
+        );
+    }
+
+    #[test]
+    fn discovery_and_token_counting_do_not_consume_model_steps() {
+        for endpoint in [
+            "/v1/messages/count_tokens",
+            "/v1/messages/count_tokens/?x=1",
+            "/v1/models/model:countTokens?key=test",
+        ] {
+            assert!(!counts_as_model_call(&http::Method::POST, endpoint));
+        }
+        assert!(!counts_as_model_call(&http::Method::GET, "/v1/models"));
+        assert!(counts_as_model_call(&http::Method::POST, "/v1/responses"));
     }
 }

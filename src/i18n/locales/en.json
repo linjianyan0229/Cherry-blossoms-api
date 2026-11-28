@@ -1781,8 +1781,8 @@
   },
   "providerForm": {
     "sessionIdRotation": "Rotate upstream session ID",
-    "sessionIdRotationLimit": "Requests per session ID",
-    "sessionIdRotationHelp": "Local proxy only. Each upstream model request counts once, including tool continuations and retries. After N requests, the next request starts a new ID. Local history is preserved. Requires a client session ID.",
+    "sessionIdRotationLimit": "Model steps per session ID",
+    "sessionIdRotationHelp": "Local proxy only. Each model request counts as one step, including failures, cancellations and tool continuations. Internal proxy retries reuse the same step and ID. Tool execution and SSE chunks do not add steps. After N steps, the next request starts a new ID. Local history is preserved. Requires a stable client session ID; upstream counting may differ.",
     "sessionIdRotationInvalid": "Enter an integer from 1 to 4294967295.",
     "billingMultiplier": "Provider cost multiplier",
     "billingMultiplierHelp": "Every model's reference price for this provider is multiplied by this value to estimate what requests through local routing cost. 0.5 means half price; leave blank for 1×. Only affects future requests; in direct mode (routing off), usage imported from session logs is still counted at 1×.",

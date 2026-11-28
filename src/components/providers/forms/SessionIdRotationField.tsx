@@ -74,14 +74,14 @@ export function SessionIdRotationField({
       <p id={`${id}-help`} className="text-xs text-muted-foreground">
         {t("providerForm.sessionIdRotationHelp", {
           defaultValue:
-            "Local proxy only. Each upstream model request counts once, including tool continuations and retries. After N requests, the next request starts a new ID. Local history is preserved. Requires a client session ID.",
+            "Local proxy only. Each model request counts as one step, including failures, cancellations and tool continuations. Internal proxy retries reuse the same step and ID. Tool execution and SSE chunks do not add steps. After N steps, the next request starts a new ID. Local history is preserved. Requires a stable client session ID; upstream counting may differ.",
         })}
       </p>
       {enabled && (
         <>
           <Label htmlFor={`${id}-limit`}>
             {t("providerForm.sessionIdRotationLimit", {
-              defaultValue: "Requests per session ID",
+              defaultValue: "Model steps per session ID",
             })}
           </Label>
           <Input

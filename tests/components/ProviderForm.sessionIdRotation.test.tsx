@@ -48,7 +48,7 @@ function form(props: Partial<ProviderFormProps> = {}) {
 }
 
 const switchName = "Rotate upstream session ID";
-const limitName = "Requests per session ID";
+const limitName = "Model steps per session ID";
 
 describe("provider upstream session ID rotation", () => {
   it.each([

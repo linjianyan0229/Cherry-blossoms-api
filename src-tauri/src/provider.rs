@@ -561,7 +561,8 @@ impl LocalProxyRequestOverrides {
     }
 }
 
-/// Rotate only the upstream session identity after this many dispatched requests.
+/// Rotate only the upstream session identity after this many model steps,
+/// including failed and canceled requests. Internal retries count only once.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionIdRotation {

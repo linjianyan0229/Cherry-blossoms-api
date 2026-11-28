@@ -767,17 +767,32 @@ impl RequestForwarder {
         extensions: Extensions,
         providers: &[Provider],
     ) -> Result<ForwardResult, ForwardError> {
+        let mut rotation_steps = session_rotation::SessionRotationSteps::default();
         if !self.routing_state_enabled() {
             return self
                 .forward_with_retry_inner(
-                    app_type, method, endpoint, body, headers, extensions, providers,
+                    app_type,
+                    method,
+                    endpoint,
+                    body,
+                    headers,
+                    extensions,
+                    providers,
+                    &mut rotation_steps,
                 )
                 .await;
         }
         let guard = ActiveConnectionGuard::acquire(self.status.clone()).await;
         let result = self
             .forward_with_retry_inner(
-                app_type, method, endpoint, body, headers, extensions, providers,
+                app_type,
+                method,
+                endpoint,
+                body,
+                headers,
+                extensions,
+                providers,
+                &mut rotation_steps,
             )
             .await;
         // 把 guard 注入到 Ok 结果，让它随响应一起流转到 response_processor，
@@ -808,6 +823,7 @@ impl RequestForwarder {
         headers: axum::http::HeaderMap,
         extensions: Extensions,
         providers: &[Provider],
+        rotation_steps: &mut session_rotation::SessionRotationSteps,
     ) -> Result<ForwardResult, ForwardError> {
         if matches!(app_type, AppType::Claude | AppType::ClaudeDesktop)
             && super::classifier_guard::classifier_retry_loop(body.initial())
@@ -926,6 +942,7 @@ impl RequestForwarder {
                     &attempt,
                     provider_body,
                     Some(&body),
+                    rotation_steps,
                     &mut attempted_codex_upstream_format,
                 )
                 .await
@@ -991,6 +1008,7 @@ impl RequestForwarder {
                                     &attempt,
                                     media_body,
                                     None,
+                                    rotation_steps,
                                     &mut media_retry_codex_upstream_format,
                                 )
                                 .await
@@ -1057,7 +1075,13 @@ impl RequestForwarder {
                         );
                         let mut retry_codex_upstream_format = None;
                         match self
-                            .forward(&attempt, retry_body, None, &mut retry_codex_upstream_format)
+                            .forward(
+                                &attempt,
+                                retry_body,
+                                None,
+                                rotation_steps,
+                                &mut retry_codex_upstream_format,
+                            )
                             .await
                         {
                             Ok(forwarded) => {
@@ -1144,6 +1168,7 @@ impl RequestForwarder {
                                     // Retain this rare retry body for rejection classification.
                                     opaque_body.clone(),
                                     None,
+                                    rotation_steps,
                                     &mut opaque_retry_codex_upstream_format,
                                 )
                                 .await
@@ -1240,6 +1265,7 @@ impl RequestForwarder {
                                         &attempt,
                                         std::mem::take(provider_body.get().map_err(replay_error)?),
                                         None,
+                                        rotation_steps,
                                         &mut signature_retry_codex_upstream_format,
                                     )
                                     .await
@@ -1333,6 +1359,7 @@ impl RequestForwarder {
                                     &attempt,
                                     std::mem::take(provider_body.get().map_err(replay_error)?),
                                     None,
+                                    rotation_steps,
                                     &mut budget_retry_codex_upstream_format,
                                 )
                                 .await
@@ -1453,6 +1480,7 @@ impl RequestForwarder {
         attempt: &Attempt<'_>,
         body: Value,
         original_body: Option<&ForwardBody>,
+        rotation_steps: &mut session_rotation::SessionRotationSteps,
         codex_upstream_format_out: &mut Option<CodexUpstreamFormat>,
     ) -> Result<(ProxyResponse, Option<String>, Option<String>), ProxyError> {
         let started = tokio::time::Instant::now();
@@ -1471,6 +1499,7 @@ impl RequestForwarder {
             .forward_once(
                 attempt,
                 body,
+                rotation_steps,
                 codex_upstream_format_out,
                 started,
                 &mut retry_auto,
@@ -1490,6 +1519,7 @@ impl RequestForwarder {
             self.forward_once(
                 attempt,
                 body,
+                rotation_steps,
                 codex_upstream_format_out,
                 started,
                 &mut false,
@@ -1504,6 +1534,7 @@ impl RequestForwarder {
         &self,
         attempt: &Attempt<'_>,
         body: Value,
+        rotation_steps: &mut session_rotation::SessionRotationSteps,
         codex_upstream_format_out: &mut Option<CodexUpstreamFormat>,
         attempt_started: tokio::time::Instant,
         retry_auto: &mut bool,
@@ -2576,14 +2607,14 @@ impl RequestForwarder {
 
         reject_proxy_placeholder_for_managed_account_upstream(&url, &ordered_headers)?;
 
-        // Count once per dispatched model attempt, after all protocol transforms
-        // and overrides, before the shared streaming/non-streaming transport.
-        // Model discovery / token counting are not model calls.
+        // Count a model step at its first dispatch, even if it fails or is canceled.
+        // Retries within this client request reuse the ID without counting again.
         if session_rotation::counts_as_model_call(method, endpoint) {
             self.rotate_upstream_session(
                 app_type,
                 provider,
                 rotation_identity.as_deref(),
+                rotation_steps,
                 &mut ordered_headers,
                 &mut filtered_body,
             );

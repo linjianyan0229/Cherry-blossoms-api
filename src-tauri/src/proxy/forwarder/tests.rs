@@ -2219,6 +2219,7 @@ async fn codex_copilot_validates_client_model_before_runtime_lookup() {
         json!({"model": "gpt-5.5"}),
     ] {
         let mut codex_upstream_format = None;
+        let mut rotation_steps = super::session_rotation::SessionRotationSteps::default();
         let error = match forwarder
             .forward(
                 &Attempt {
@@ -2232,6 +2233,7 @@ async fn codex_copilot_validates_client_model_before_runtime_lookup() {
                 },
                 body.clone(),
                 None,
+                &mut rotation_steps,
                 &mut codex_upstream_format,
             )
             .await

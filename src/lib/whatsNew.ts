@@ -18,6 +18,8 @@ export type WhatsNewItem = { type: WhatsNewItemType } & Record<
 
 export interface WhatsNewEntry {
   version: string;
+  /** Optional release-specific details, such as a fork's GitHub Release. */
+  detailsUrl?: string;
   /** 空数组 = 这一版不弹窗（纯构建、CI 之类的版本） */
   items: WhatsNewItem[];
 }
@@ -88,11 +90,15 @@ export function resolveWhatsNewLanguage(language: string): WhatsNewLanguage {
     : "en";
 }
 
-/** 官网更新日志：不带版本是列表页。官网只有 zh / en / ja，繁中用简中页面 */
+/** 版本专属详情优先；其他版本使用官网日志，繁中用简中页面。 */
 export function changelogUrl(
   language: WhatsNewLanguage,
   version?: string,
 ): string {
+  const entry = version
+    ? WHATS_NEW_ENTRIES.find((entry) => entry.version === version)
+    : undefined;
+  if (entry?.detailsUrl) return entry.detailsUrl;
   const siteLanguage = language === "zh-TW" ? "zh" : language;
   const base = `https://ccswitch.io/${siteLanguage}/changelog`;
   return version ? `${base}/${version}` : base;

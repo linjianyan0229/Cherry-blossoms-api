@@ -72,7 +72,7 @@ jobs:
           esac
 
       # 手动干跑可以在任意分支上跑。正式发布（标签推送或 publish=true）必须有摘要。
-      - name: Require this version's summary
+      - name: Require this version's summary and release notes
         if: github.ref_type == 'tag' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish == true))
         env:
           TAG: ${{ github.ref_name }}
@@ -83,6 +83,13 @@ jobs:
             echo "::error file=$file::Missing $file. Write the in-app summary for $TAG (see src/whats-new/README.md); use \"items\": [] to skip the popup."
             exit 1
           fi
+          for language in zh en ja; do
+            file="docs/release-notes/$TAG-$language.md"
+            if [ ! -s "$file" ]; then
+              echo "::error file=$file::Missing or empty release notes for $TAG ($language)."
+              exit 1
+            fi
+          done
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -1030,34 +1037,20 @@ jobs:
           } > "$tmp_json"
           echo "Generated latest.json:" && cat "$tmp_json"
           mv "$tmp_json" release-assets/latest.json
+      - name: Prepare version-specific release notes
+        shell: bash
+        env:
+          RELEASE_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: node scripts/generate-release-notes.mjs "$RELEASE_REPO" "$RELEASE_TAG" "$MACOS_SIGNING_MODE" "$RUNNER_TEMP/release-notes.md"
+
       - name: Upload Release Assets
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: CC Switch ${{ github.ref_name }}
           prerelease: ${{ contains(github.ref_name, '-') }}
-          body: |
-            ## CC Switch ${{ github.ref_name }}
-
-            这是 `${{ github.repository }}` 的 fork 发行版。
-
-            修复上游会话 ID 轮换计数：按模型步骤占用额度，失败和取消也计数；同一次请求内的代理重试复用步骤。
-            达到阈值后，下一次模型请求会换用新的上游会话 ID，本地会话和历史保留。
-
-            ### 下载
-
-            - **macOS**: `CC-Switch-${{ github.ref_name }}-macOS.dmg`（推荐）或 `CC-Switch-${{ github.ref_name }}-macOS.zip`（解压即用）
-            - **Windows (x86_64)**: `CC-Switch-${{ github.ref_name }}-Windows.msi`（安装版）或 `CC-Switch-${{ github.ref_name }}-Windows-Portable.zip`（绿色版）
-            - **Windows (ARM64)**: `CC-Switch-${{ github.ref_name }}-Windows-arm64.msi`（安装版）或 `CC-Switch-${{ github.ref_name }}-Windows-arm64-Portable.zip`（绿色版）
-            - **Linux (x86_64)**: `CC-Switch-${{ github.ref_name }}-Linux-x86_64.AppImage` / `.deb` / `.rpm`
-            - **Linux (ARM64)**: `CC-Switch-${{ github.ref_name }}-Linux-arm64.AppImage` / `.deb` / `.rpm`
-
-            > `.tar.gz` 为 Tauri updater 自动更新专用，无需手动下载。
-
-            ---
-            本 fork 使用独立的更新签名密钥。旧版或上游版用户需先手动安装本版，后续更新从本仓库获取。
-
-            ${{ env.MACOS_SIGNING_MODE == 'notarized' && 'macOS 版本已通过 Apple 代码签名和公证。' || 'macOS 应用仅作 ad-hoc 签名，未经 Apple 公证；首次打开可能需要在系统设置中允许。' }}
+          body_path: ${{ runner.temp }}/release-notes.md
           files: release-assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

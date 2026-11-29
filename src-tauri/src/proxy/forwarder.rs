@@ -2,6 +2,7 @@
 //!
 //! 负责将请求转发到上游Provider，支持故障转移
 
+mod api_key_pool;
 mod copilot;
 mod diagnostics;
 mod endpoint;
@@ -2012,7 +2013,7 @@ impl RequestForwarder {
                 "/chat/completions" | "/responses" | "/responses/compact"
             );
 
-        let url = if matches!(resolved_claude_api_format.as_deref(), Some("gemini_native")) {
+        let mut url = if matches!(resolved_claude_api_format.as_deref(), Some("gemini_native")) {
             super::gemini_url::resolve_gemini_native_url(
                 &base_url,
                 &effective_endpoint,
@@ -2425,7 +2426,35 @@ impl RequestForwarder {
         // 获取认证头（提前准备，用于内联替换），同时保留仅用于日志脱敏的
         // 精确认证材料。实际日志永远不输出这些值。
         let mut log_secrets: Vec<String> = Vec::new();
+        let mut selected_api_key: Option<(String, api_key_pool::SelectedKey)> = None;
         let mut auth_headers = if let Some(mut auth) = adapter.extract_auth(provider) {
+            // Include the saved credential as well: it may still occur in URL
+            // components or vendor-specific request overrides after selection.
+            for secret in std::iter::once(&auth.api_key).chain(auth.access_token.iter()) {
+                if !secret.is_empty() && !log_secrets.contains(secret) {
+                    log_secrets.push(secret.clone());
+                }
+            }
+            // All asynchronous quota work finishes before the atomic model-step
+            // reservation. From here the prepared static-key request proceeds
+            // synchronously to send_upstream; internal retries reuse its lease.
+            if session_rotation::counts_as_model_call(method, endpoint) {
+                let previous = auth.api_key.clone();
+                if let Some(selection) = self
+                    .select_api_key_pool(
+                        app_type,
+                        provider,
+                        rotation_identity.as_deref(),
+                        &mut rotation_steps.api_keys,
+                        &mut auth,
+                        codex_official_auth_passthrough,
+                    )
+                    .await?
+                {
+                    url = api_key_pool::replace_url_credential(&url, &previous, &selection.api_key);
+                    selected_api_key = Some((previous, selection));
+                }
+            }
             // GitHub Copilot 特殊处理：从 CopilotAuthManager 获取真实 token
             if auth.strategy == AuthStrategy::GitHubCopilot {
                 let token = match &auto_route {
@@ -2597,6 +2626,17 @@ impl RequestForwarder {
                 .and_then(|meta| meta.local_proxy_request_overrides.as_ref()),
             is_copilot,
         );
+        if let Some((previous, selected)) = &selected_api_key {
+            api_key_pool::replace_override_credentials(
+                &mut ordered_headers,
+                provider
+                    .meta
+                    .as_ref()
+                    .and_then(|meta| meta.local_proxy_request_overrides.as_ref()),
+                previous,
+                &selected.api_key,
+            );
+        }
 
         // 托管 OAuth 的 workspace 由账号绑定决定，覆盖客户端或本地代理配置的旧值。
         if let Some(ref account_id) = codex_oauth_account_id {
@@ -2614,6 +2654,9 @@ impl RequestForwarder {
                 app_type,
                 provider,
                 rotation_identity.as_deref(),
+                selected_api_key
+                    .as_ref()
+                    .map(|(_, selected)| selected.rotation_scope.as_str()),
                 rotation_steps,
                 &mut ordered_headers,
                 &mut filtered_body,

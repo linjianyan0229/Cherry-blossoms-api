@@ -571,6 +571,151 @@ pub struct SessionIdRotation {
     pub max_calls: std::num::NonZeroU32,
 }
 
+/// How static API keys are assigned by the local proxy.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ApiKeySchedulingStrategy {
+    #[default]
+    Session,
+    RoundRobin,
+}
+
+fn default_api_key_steps() -> std::num::NonZeroU32 {
+    std::num::NonZeroU32::new(1).unwrap()
+}
+
+/// Additional keys stay in provider metadata. The existing native credential
+/// remains the primary key, including when the client uses a direct connection.
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ApiKeyPoolEntry {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    pub api_key: String,
+    #[serde(default = "default_api_key_steps")]
+    pub steps: std::num::NonZeroU32,
+}
+
+impl std::fmt::Debug for ApiKeyPoolEntry {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("ApiKeyPoolEntry")
+            .field("id", &self.id)
+            .field("name", &self.name)
+            .field("api_key", &"[REDACTED]")
+            .field("steps", &self.steps)
+            .finish()
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ApiKeyPool {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub strategy: ApiKeySchedulingStrategy,
+    #[serde(default)]
+    pub quota_priority: bool,
+    #[serde(default = "default_api_key_steps")]
+    pub primary_steps: std::num::NonZeroU32,
+    #[serde(default)]
+    pub keys: Vec<ApiKeyPoolEntry>,
+}
+
+/// A dispatch/usage-query view; never serialize or log credential material.
+#[derive(Clone)]
+pub(crate) struct ApiKeyCandidate {
+    pub id: String,
+    pub api_key: String,
+    pub steps: u32,
+    pub name: Option<String>,
+}
+
+impl ApiKeyPool {
+    pub(crate) const PRIMARY_KEY_ID: &'static str = "primary";
+
+    fn valid_key(key: &str) -> bool {
+        !key.is_empty() && key != "PROXY_MANAGED" && http::HeaderValue::from_str(key).is_ok()
+    }
+
+    /// Defensive filtering also protects old/imported metadata on the hot path.
+    /// Editing an enabled pool uses stricter validation instead of dropping rows.
+    pub(crate) fn candidates(&self, primary_key: &str) -> Vec<ApiKeyCandidate> {
+        let primary_key = primary_key.trim();
+        let mut seen_keys = std::collections::HashSet::new();
+        let mut seen_ids = std::collections::HashSet::from([Self::PRIMARY_KEY_ID]);
+        let mut candidates = Vec::with_capacity(self.keys.len() + 1);
+        if Self::valid_key(primary_key) {
+            seen_keys.insert(primary_key);
+            candidates.push(ApiKeyCandidate {
+                id: Self::PRIMARY_KEY_ID.to_string(),
+                api_key: primary_key.to_string(),
+                steps: self.primary_steps.get(),
+                name: None,
+            });
+        }
+        for entry in &self.keys {
+            let id = entry.id.trim();
+            let api_key = entry.api_key.trim();
+            if id.is_empty()
+                || seen_ids.contains(id)
+                || seen_keys.contains(api_key)
+                || !Self::valid_key(api_key)
+            {
+                continue;
+            }
+            seen_ids.insert(id);
+            seen_keys.insert(api_key);
+            candidates.push(ApiKeyCandidate {
+                id: id.to_string(),
+                api_key: api_key.to_string(),
+                steps: entry.steps.get(),
+                name: entry
+                    .name
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|name| !name.is_empty())
+                    .map(str::to_owned),
+            });
+        }
+        candidates
+    }
+
+    pub(crate) fn validate(&self, primary_key: &str) -> Result<(), String> {
+        if !self.enabled {
+            return Ok(());
+        }
+        let primary_key = primary_key.trim();
+        if !Self::valid_key(primary_key) {
+            return Err("Multi-key scheduling requires a valid primary API key.".into());
+        }
+        if self.keys.is_empty() {
+            return Err("Multi-key scheduling requires at least two different API keys.".into());
+        }
+        let mut seen_keys = std::collections::HashSet::from([primary_key]);
+        let mut seen_ids = std::collections::HashSet::from([Self::PRIMARY_KEY_ID]);
+        for entry in &self.keys {
+            let id = entry.id.trim();
+            if id.is_empty() || id != entry.id || !seen_ids.insert(id) {
+                return Err("Each additional API key must have a unique, non-empty ID.".into());
+            }
+            let api_key = entry.api_key.trim();
+            if !Self::valid_key(api_key) {
+                return Err(
+                    "Each additional API key must be non-empty and valid for HTTP authentication."
+                        .into(),
+                );
+            }
+            if !seen_keys.insert(api_key) {
+                return Err("API keys in a scheduling pool must be different.".into());
+            }
+        }
+        Ok(())
+    }
+}
+
 /// 供应商元数据
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ProviderMeta {
@@ -704,6 +849,9 @@ pub struct ProviderMeta {
     /// Disabled unless explicitly enabled; counters are scoped to provider + client session.
     #[serde(rename = "sessionIdRotation", skip_serializing_if = "Option::is_none")]
     pub session_id_rotation: Option<SessionIdRotation>,
+    /// Static-key scheduling shared by route and aggregation proxy modes.
+    #[serde(rename = "apiKeyPool", skip_serializing_if = "Option::is_none")]
+    pub api_key_pool: Option<ApiKeyPool>,
     /// 累加模式应用中，该 provider 是否已写入 live config。
     /// `None` 表示旧数据/未知状态，`Some(false)` 表示明确仅存在于数据库中。
     #[serde(rename = "liveConfigManaged", skip_serializing_if = "Option::is_none")]
@@ -1309,12 +1457,172 @@ pub struct ZCodeModelModalities {
 #[cfg(test)]
 mod tests {
     use super::{
-        ClaudeModelConfig, CodexCopilotApiFormat, CodexModelConfig, GeminiModelConfig,
-        LocalProxyRequestOverrides, OpenCodeProviderConfig, Provider, ProviderManager,
-        ProviderMeta, UniversalProvider,
+        ApiKeyPool, ApiKeySchedulingStrategy, ClaudeModelConfig, CodexCopilotApiFormat,
+        CodexModelConfig, GeminiModelConfig, LocalProxyRequestOverrides, OpenCodeProviderConfig,
+        Provider, ProviderManager, ProviderMeta, UniversalProvider,
     };
     use serde_json::json;
     use std::collections::HashMap;
+
+    fn key_pool(value: serde_json::Value) -> ApiKeyPool {
+        serde_json::from_value(value).unwrap()
+    }
+
+    #[test]
+    fn api_key_pool_defaults_and_metadata_roundtrip_preserve_primary_config() {
+        let settings = json!({"auth": {"OPENAI_API_KEY": "test-primary"}});
+        let mut provider = Provider::with_id("p".into(), "P".into(), settings.clone(), None);
+        provider.meta = Some(
+            serde_json::from_value(json!({
+                "isPartner": true,
+                "apiKeyPool": {
+                    "enabled": true,
+                    "keys": [{"id": "secondary", "apiKey": "test-secondary"}]
+                }
+            }))
+            .unwrap(),
+        );
+        let pool = provider
+            .meta
+            .as_ref()
+            .unwrap()
+            .api_key_pool
+            .as_ref()
+            .unwrap();
+        assert_eq!(pool.strategy, ApiKeySchedulingStrategy::Session);
+        assert_eq!(pool.primary_steps.get(), 1);
+        assert_eq!(pool.keys[0].steps.get(), 1);
+        assert!(!pool.quota_priority);
+        let encoded = serde_json::to_value(&provider).unwrap();
+        assert_eq!(encoded["settingsConfig"], settings);
+        assert_eq!(encoded["meta"]["isPartner"], true);
+        assert_eq!(encoded["meta"]["apiKeyPool"]["strategy"], "session");
+        assert!(encoded["meta"]["apiKeyPool"].get("primaryKey").is_none());
+        let decoded: Provider = serde_json::from_value(encoded).unwrap();
+        assert_eq!(decoded.settings_config, settings);
+        decoded
+            .meta
+            .unwrap()
+            .api_key_pool
+            .unwrap()
+            .validate("test-primary")
+            .unwrap();
+        assert!(serde_json::to_value(ProviderMeta::default())
+            .unwrap()
+            .get("apiKeyPool")
+            .is_none());
+    }
+
+    #[test]
+    fn api_key_pool_deserialization_rejects_invalid_model_step_limits() {
+        for invalid in [
+            json!(0),
+            json!(-1),
+            json!(1.5),
+            json!(4294967296u64),
+            json!("2"),
+        ] {
+            for field in ["primarySteps", "steps"] {
+                let mut value = json!({
+                    "enabled": true,
+                    "strategy": "roundRobin",
+                    "keys": [{"id": "secondary", "apiKey": "test-secondary"}]
+                });
+                if field == "primarySteps" {
+                    value[field] = invalid.clone();
+                } else {
+                    value["keys"][0][field] = invalid.clone();
+                }
+                assert!(
+                    serde_json::from_value::<ApiKeyPool>(value).is_err(),
+                    "{field}: {invalid}"
+                );
+            }
+        }
+        let pool = key_pool(json!({
+            "enabled": true,
+            "strategy": "roundRobin",
+            "quotaPriority": true,
+            "primarySteps": u32::MAX,
+            "keys": [{"id": "secondary", "apiKey": "test-secondary", "steps": u32::MAX}]
+        }));
+        assert_eq!(pool.strategy, ApiKeySchedulingStrategy::RoundRobin);
+        assert_eq!(pool.primary_steps.get(), u32::MAX);
+        assert!(pool.quota_priority);
+        assert!(pool.validate("test-primary").is_ok());
+    }
+
+    #[test]
+    fn api_key_pool_validation_rejects_duplicate_or_unusable_keys_and_ids() {
+        for entries in [
+            json!([]),
+            json!([{"id": "secondary", "apiKey": " test-primary "}]),
+            json!([{"id": "secondary", "apiKey": ""}]),
+            json!([{"id": "secondary", "apiKey": "test\nkey"}]),
+            json!([{"id": "secondary", "apiKey": "PROXY_MANAGED"}]),
+            json!([{"id": "primary", "apiKey": "test-secondary"}]),
+            json!([{"id": "", "apiKey": "test-secondary"}]),
+            json!([{"id": " secondary ", "apiKey": "test-secondary"}]),
+            json!([
+                {"id": "secondary", "apiKey": "test-secondary"},
+                {"id": "third", "apiKey": "test-secondary"}
+            ]),
+            json!([
+                {"id": "secondary", "apiKey": "test-secondary"},
+                {"id": "secondary", "apiKey": "test-third"}
+            ]),
+        ] {
+            let pool = key_pool(json!({"enabled": true, "keys": entries}));
+            let error = pool.validate("test-primary").unwrap_err();
+            assert!(!error.contains("test-primary"));
+            assert!(!error.contains("test-secondary"));
+        }
+        let disabled = key_pool(json!({
+            "enabled": false,
+            "keys": [{"id": "draft", "apiKey": ""}]
+        }));
+        assert!(
+            disabled.validate("").is_ok(),
+            "disabled drafts are retained"
+        );
+    }
+
+    #[test]
+    fn api_key_pool_defensive_candidates_preserve_order_and_per_key_steps() {
+        let pool = key_pool(json!({
+            "enabled": true,
+            "primarySteps": 1,
+            "keys": [
+                {"id": "secondary", "name": " Extra ", "apiKey": " second ", "steps": 2},
+                {"id": "same-key", "apiKey": "second"},
+                {"id": "secondary", "apiKey": "duplicate-id"},
+                {"id": "bad", "apiKey": "invalid\nheader"},
+                {"id": "third", "apiKey": "third", "steps": 3}
+            ]
+        }));
+        let candidates = pool.candidates(" first ");
+        assert_eq!(
+            candidates
+                .iter()
+                .map(|candidate| candidate.id.as_str())
+                .collect::<Vec<_>>(),
+            ["primary", "secondary", "third"]
+        );
+        assert_eq!(
+            candidates
+                .iter()
+                .map(|candidate| candidate.steps)
+                .collect::<Vec<_>>(),
+            [1, 2, 3]
+        );
+        assert_eq!(candidates[0].api_key, "first");
+        assert_eq!(candidates[1].api_key, "second");
+        assert_eq!(candidates[1].name.as_deref(), Some("Extra"));
+        let debug = format!("{pool:?}");
+        assert!(!debug.contains("duplicate-id"));
+        assert!(!debug.contains("invalid\\nheader"));
+        assert!(debug.contains("[REDACTED]"));
+    }
 
     #[test]
     fn proxy_injected_oauth_excludes_codex_oauth() {

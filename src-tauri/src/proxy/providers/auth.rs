@@ -16,6 +16,15 @@ pub struct AuthInfo {
 }
 
 impl AuthInfo {
+    /// Gemini's legacy adapter may label an unparsed OAuth access token as
+    /// Google API-key auth. Such tokens cannot participate in a static pool.
+    pub fn is_static_api_key(&self) -> bool {
+        let key = self.api_key.trim();
+        self.strategy.is_static_api_key()
+            && (self.strategy != AuthStrategy::Google
+                || !(key.starts_with("ya29.") || key.starts_with('{')))
+    }
+
     /// 创建新的认证信息
     pub fn new(api_key: String, strategy: AuthStrategy) -> Self {
         Self {
@@ -93,9 +102,36 @@ pub enum AuthStrategy {
     XaiOAuth,
 }
 
+impl AuthStrategy {
+    /// Only these credentials can be replaced by a provider's static key pool.
+    /// Managed accounts and refresh/access tokens retain their own lifecycle.
+    pub fn is_static_api_key(self) -> bool {
+        matches!(
+            self,
+            Self::Anthropic | Self::ClaudeAuth | Self::Bearer | Self::Google
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn api_key_pool_excludes_oauth_credentials_even_with_legacy_google_strategy() {
+        for key in ["ya29.access-token", " {\"access_token\":\"token\"}"] {
+            assert!(!AuthInfo::new(key.into(), AuthStrategy::Google).is_static_api_key());
+        }
+        assert!(AuthInfo::new("AIza-test-key".into(), AuthStrategy::Google).is_static_api_key());
+        for strategy in [
+            AuthStrategy::GoogleOAuth,
+            AuthStrategy::GitHubCopilot,
+            AuthStrategy::CodexOAuth,
+            AuthStrategy::XaiOAuth,
+        ] {
+            assert!(!AuthInfo::new("token".into(), strategy).is_static_api_key());
+        }
+    }
 
     #[test]
     fn test_auth_strategy_equality() {

@@ -81,6 +81,14 @@ describe("seen version", () => {
 });
 
 describe("language and links", () => {
+  it("opens the fork's release notes for a version with its own details URL", () => {
+    for (const language of ["zh", "zh-TW", "en", "ja"] as const) {
+      expect(changelogUrl(language, "4.0.45")).toBe(
+        "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.45",
+      );
+    }
+  });
+
   it("falls back to English for unknown languages", () => {
     expect(resolveWhatsNewLanguage("zh-TW")).toBe("zh-TW");
     expect(resolveWhatsNewLanguage("ja")).toBe("ja");

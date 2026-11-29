@@ -5,6 +5,24 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.45] - 2026-11-29
+
+Providers can now schedule multiple API keys through the local proxy, prefer remaining quota when available, and keep separate session IDs and model-step counts for each key.
+
+供应商现可通过本地代理调度多个 API Key，在额度可查询时优先使用剩余额度，并为每个 Key 独立维护会话 ID 与模型步数。
+
+### Added
+
+- **Multiple API Keys / 多 API Key 调度**: Providers using static API keys can configure two or more keys, bind new sessions to keys in rotation, or rotate within a session after each key's configured number of model steps. Supported local proxy routes, including aggregation mode, use the selected key. Without a stable client session ID, session binding falls back to assigning keys per request.
+  静态 API Key 供应商可配置两个及以上 Key，按新会话轮流绑定，或在同一会话内按各 Key 设置的模型步数轮换。支持的本地代理路由（含聚合模式）使用调度后的 Key；客户端没有稳定会话 ID 时，会话绑定退化为按请求分配。
+- **Quota Priority with Fallback / 额度优先与回退**: Refresh quota for each saved key. When supported queries return comparable remaining balances, prefer the key with the most quota at session assignment or normal rotation boundaries; skip keys known to be depleted or invalid and switch early when necessary. Unavailable or failed queries, unknown balances, and incomparable units fall back to the chosen session or model-step strategy.
+  支持刷新已保存 Key 的逐 Key 额度。在查询结果可比较时，于会话分配或正常轮换边界优先选择剩余额度最多的 Key；已知耗尽或失效的 Key 会被跳过，必要时提前切换。查询不可用、失败、额度未知或单位不可比较时，回退到所选会话或模型步数策略。
+
+### Changed
+
+- **Session Rotation per Key / 每 Key 独立会话轮换**: Upstream session IDs and counters are isolated by app, provider, client session and selected API key. Model steps include tool continuations, failed requests and cancellations; internal proxy retries reuse the same step, key and ID. ID rotation requires a stable client session ID and preserves local history. Upstream limits, including 100-turn caps, still depend on the provider's own session identification and counting rules.
+  上游会话 ID 与计数按应用、供应商、客户端会话及所选 API Key 隔离。工具续答、失败和取消的模型请求也计步，代理内部重试复用本步的 Key 与 ID，不重复计步。ID 轮换需要稳定客户端会话 ID，并保留本地历史；上游的 100 轮等限制仍取决于供应商自身的会话识别与计数规则。
+
 ## [4.0.44] - 2026-11-27
 
 CC Switch now manages ZCode (Zhipu's coding client): custom providers with per-model limits, MCP, Skills, prompts, sessions and usage import. Antigravity accounts no longer go through agy's own OAuth client: adding an account opens agy in a terminal, and quota comes from agy's `/usage`. Claude Desktop gets a Command Code preset. Fixes cover Codex tool calls rejected by Gemini behind Chat Completions gateways, saved accounts lost when an account file could not be read, Codex's stashed ChatGPT login dropped while clearing third-party residue, deleting every line that sets a variable instead of the selected one, image and video models in fetched model lists, skills.sh installs kept under `.claude/skills`, the tray panel scrolling too early, the xAI card hidden when only Grok Build is shown, unbounded SSE event buffers, an empty Marketplaces tab on unreadable output and Skill protection messages naming Pi on other apps.

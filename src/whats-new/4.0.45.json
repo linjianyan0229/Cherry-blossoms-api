@@ -1,0 +1,34 @@
+{
+  "version": "4.0.45",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.45",
+  "items": [
+    {
+      "type": "new",
+      "zh": "供应商支持多个 API Key，按会话或模型步数调度",
+      "zh-TW": "供應商支援多個 API Key，按對話或模型步數調度",
+      "en": "Providers can schedule multiple API keys by session or model step",
+      "ja": "複数 API キーをセッションまたはモデルステップで切り替え"
+    },
+    {
+      "type": "new",
+      "zh": "支持逐 Key 查询额度，额度优先并可设置备选策略",
+      "zh-TW": "支援逐 Key 查詢額度，額度優先並可設定備選策略",
+      "en": "Per-key quota queries support quota priority with a fallback scheduling strategy",
+      "ja": "キーごとの残量取得と残量優先、代替の切り替え方法に対応"
+    },
+    {
+      "type": "improve",
+      "zh": "多 Key 与会话 ID 轮换组合时，各 Key 独立计数",
+      "zh-TW": "多 Key 與對話 ID 輪換組合時，各 Key 獨立計數",
+      "en": "Each key keeps its own upstream ID and counter when session ID rotation is enabled",
+      "ja": "セッション ID ローテーション併用時はキーごとに独立して計数"
+    },
+    {
+      "type": "improve",
+      "zh": "失败和取消计模型步数，内部重试复用原 Key",
+      "zh-TW": "失敗和取消計模型步數，內部重試沿用原 Key",
+      "en": "Failed and canceled model steps count; internal proxy retries reuse the selected key",
+      "ja": "失敗やキャンセルもステップに計上し、内部再試行は同じキーを使用"
+    }
+  ]
+}

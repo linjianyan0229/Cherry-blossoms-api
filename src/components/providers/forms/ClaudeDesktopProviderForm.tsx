@@ -29,6 +29,12 @@ import {
   SessionIdRotationField,
   useSessionIdRotation,
 } from "./SessionIdRotationField";
+import {
+  ApiKeyPoolField,
+  apiKeyPoolErrorDefaults,
+  apiKeyPoolPrimaryKey,
+  useApiKeyPool,
+} from "./ApiKeyPoolField";
 import { CodexOAuthSection } from "./CodexOAuthSection";
 import { CopilotAuthSection } from "./CopilotAuthSection";
 import { XaiOAuthSection } from "./XaiOAuthSection";
@@ -96,6 +102,7 @@ type PresetEntry = {
 };
 
 export interface ClaudeDesktopProviderFormProps {
+  providerId?: string;
   submitLabel: string;
   onSubmit: (values: ClaudeDesktopProviderFormValues) => Promise<void> | void;
   onCancel: () => void;
@@ -258,6 +265,7 @@ function defaultRouteRows(
 }
 
 export function ClaudeDesktopProviderForm({
+  providerId,
   submitLabel,
   onSubmit,
   onCancel,
@@ -433,6 +441,20 @@ export function ClaudeDesktopProviderForm({
   const usesManagedOAuth =
     activePreset?.requiresOAuth === true ||
     isOAuthProviderType(activeProviderType);
+  const apiKeyPool = useApiKeyPool(
+    initialData?.meta?.apiKeyPool,
+    providerId ?? initialData,
+    apiKey,
+  );
+  const supportsApiKeyPool =
+    !isOfficial &&
+    !usesManagedOAuth &&
+    !usesAutomaticCopilotFormat &&
+    initialData?.meta?.authBinding?.source !== "managed_account" &&
+    !(
+      apiFormat === "gemini_native" &&
+      (apiKey.trim().startsWith("ya29.") || apiKey.trim().startsWith("{"))
+    );
   const effectiveMode: "direct" | "proxy" = usesManagedOAuth ? "proxy" : mode;
   const needsModelMapping = effectiveMode === "proxy";
   const routes = needsModelMapping ? proxyRoutes : directRoutes;
@@ -763,6 +785,9 @@ export function ClaudeDesktopProviderForm({
       delete meta.claudeReasoningEffort;
       delete meta.endpointAutoSelect;
       delete meta.isFullUrl;
+      if (apiKeyPool.config) {
+        meta.apiKeyPool = { ...apiKeyPool.config, enabled: false };
+      }
       await onSubmit({
         ...values,
         name: values.name.trim(),
@@ -779,6 +804,15 @@ export function ClaudeDesktopProviderForm({
       toast.error(
         t("providerForm.sessionIdRotationInvalid", {
           defaultValue: "Enter an integer from 1 to 4294967295.",
+        }),
+      );
+      return;
+    }
+    const poolError = supportsApiKeyPool && apiKeyPool.validate(apiKey);
+    if (poolError) {
+      toast.error(
+        t(`apiKeyPool.${poolError}`, {
+          defaultValue: apiKeyPoolErrorDefaults[poolError],
         }),
       );
       return;
@@ -963,10 +997,28 @@ export function ClaudeDesktopProviderForm({
       usesAutomaticCopilotFormat && apiFormat === "gemini_native"
         ? "anthropic"
         : apiFormat;
+    const finalPoolError =
+      supportsApiKeyPool &&
+      apiKeyPool.validate(
+        apiKeyPoolPrimaryKey("claude-desktop", settingsConfig),
+      );
+    if (finalPoolError) {
+      toast.error(
+        t(`apiKeyPool.${finalPoolError}`, {
+          defaultValue: apiKeyPoolErrorDefaults[finalPoolError],
+        }),
+      );
+      return;
+    }
     const meta: ProviderMeta = {
       ...(initialData?.meta ?? {}),
       claudeDesktopMode: effectiveMode,
       sessionIdRotation: sessionIdRotation.config,
+      apiKeyPool: supportsApiKeyPool
+        ? apiKeyPool.config
+        : apiKeyPool.config
+          ? { ...apiKeyPool.config, enabled: false }
+          : undefined,
       apiFormat:
         activeProviderType === "xai_oauth"
           ? "openai_responses"
@@ -1132,6 +1184,15 @@ export function ClaudeDesktopProviderForm({
                 websiteUrl={apiKeyLinkWebsiteUrl}
                 isPartner={apiKeyLinkIsPartner}
                 partnerPromotionKey={apiKeyLinkPromotionKey}
+              />
+            )}
+
+            {supportsApiKeyPool && (
+              <ApiKeyPoolField
+                id="claude-desktop-api-key-pool"
+                appId="claude-desktop"
+                providerId={providerId}
+                {...apiKeyPool.fieldProps}
               />
             )}
 

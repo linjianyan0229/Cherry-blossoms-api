@@ -23,6 +23,42 @@ const TEMPLATE_TYPE_BALANCE: &str = "balance";
 const TEMPLATE_TYPE_OFFICIAL_SUBSCRIPTION: &str = "official_subscription";
 const COPILOT_UNIT_PREMIUM: &str = "requests";
 
+/// Explicitly refresh each configured static key's quota without overwriting
+/// the existing provider-level usage display cache.
+#[tauri::command]
+pub async fn query_api_key_pool_usage(
+    state: State<'_, AppState>,
+    #[allow(non_snake_case)] providerId: String,
+    app: String,
+) -> Result<Vec<crate::services::api_key_pool::ApiKeyPoolUsage>, String> {
+    let app_type = AppType::from_str(&app)?;
+    let provider_app = app_type.clone();
+    let provider = run_db_task(&state, move |state| -> Result<Provider, String> {
+        let providers = state
+            .db
+            .get_provider_rows(&provider_app)
+            .map_err(|_| "Failed to read provider configuration".to_string())?;
+        providers
+            .get(&providerId)
+            .map_err(|_| "Failed to read provider configuration".to_string())?
+            .cloned()
+            .ok_or_else(|| "Provider not found".to_string())
+    })
+    .await?;
+    let pool = provider
+        .meta
+        .as_ref()
+        .and_then(|meta| meta.api_key_pool.as_ref())
+        .ok_or_else(|| "The provider has no API-key pool configured".to_string())?;
+    let primary_key = crate::services::api_key_pool::primary_api_key(&app_type, &provider)
+        .ok_or_else(|| "API-key pools require static proxy API-key authentication".to_string())?;
+    let candidates = pool.candidates(&primary_key);
+    Ok(
+        crate::services::api_key_pool::query_pool_usage(&app_type, &provider, &candidates, true)
+            .await,
+    )
+}
+
 #[tauri::command]
 pub async fn get_providers(
     state: State<'_, AppState>,

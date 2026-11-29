@@ -1,0 +1,684 @@
+use super::*;
+use crate::provider::{ApiKeyPool, ProviderMeta, SessionIdRotation};
+use std::num::NonZeroU32;
+
+struct Seen {
+    headers: HeaderMap,
+    body: Value,
+    uri: String,
+}
+
+struct Upstream {
+    url: String,
+    requests: Arc<tokio::sync::Mutex<Vec<Seen>>>,
+}
+
+async fn upstream() -> Upstream {
+    let requests = Arc::new(tokio::sync::Mutex::new(Vec::new()));
+    let captured = requests.clone();
+    let app = axum::Router::new().fallback(move |request: axum::extract::Request| {
+        let captured = captured.clone();
+        async move {
+            let (parts, body) = request.into_parts();
+            let body = axum::body::to_bytes(body, 1024 * 1024).await.unwrap();
+            captured.lock().await.push(Seen {
+                headers: parts.headers,
+                body: serde_json::from_slice(&body).unwrap_or(Value::Null),
+                uri: parts.uri.to_string(),
+            });
+            axum::Json(json!({
+                "id": "resp_test", "object": "response", "status": "completed", "output": [],
+                "choices": [{"message": {"role": "assistant", "content": "ok"}}],
+                "type": "message", "role": "assistant",
+                "content": [{"type": "text", "text": "ok"}], "stop_reason": "end_turn"
+            }))
+        }
+    });
+    Upstream {
+        url: serve_upstream(app).await,
+        requests,
+    }
+}
+
+fn pool(strategy: &str) -> ApiKeyPool {
+    serde_json::from_value(json!({
+        "enabled": true, "strategy": strategy, "primarySteps": 1,
+        "keys": [{"id": "secondary", "name": "Second key", "apiKey": "secondary-key", "steps": 2}]
+    }))
+    .unwrap()
+}
+
+fn provider(url: &str, app: &AppType, format: &str, strategy: &str) -> Provider {
+    let settings = match app {
+        AppType::Codex => json!({
+            "auth": {"OPENAI_API_KEY": "primary-key"},
+            "config": format!("model_provider = \"custom\"\nmodel = \"test-model\"\n[model_providers.custom]\nname = \"custom\"\nbase_url = \"{url}/v1\"\nwire_api = \"responses\"\n")
+        }),
+        AppType::Gemini => json!({
+            "env": {"GEMINI_API_KEY": "primary-key", "GOOGLE_GEMINI_BASE_URL": url}
+        }),
+        _ => json!({
+            "env": {"ANTHROPIC_AUTH_TOKEN": "primary-key", "ANTHROPIC_BASE_URL": url}
+        }),
+    };
+    let mut provider = Provider::with_id(
+        uuid::Uuid::new_v4().to_string(),
+        "Key pool test relay".into(),
+        settings,
+        None,
+    );
+    provider.meta = Some(ProviderMeta {
+        api_format: Some(format.into()),
+        api_key_pool: Some(pool(strategy)),
+        ..Default::default()
+    });
+    provider
+}
+
+fn request_headers(session: Option<&str>) -> HeaderMap {
+    let mut headers = HeaderMap::new();
+    if let Some(session) = session {
+        headers.insert("session_id", HeaderValue::from_str(session).unwrap());
+    }
+    headers
+}
+
+fn body(app: &AppType, text: &str) -> Value {
+    match app {
+        AppType::Claude => json!({
+            "model": "test-model", "messages": [{"role": "user", "content": text}], "max_tokens": 128
+        }),
+        AppType::Gemini => json!({
+            "model": "test-model", "contents": [{"role": "user", "parts": [{"text": text}]}]
+        }),
+        _ => json!({"model": "test-model", "input": [{"role": "user", "content": text}]}),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn dispatch(
+    app: &AppType,
+    provider: &Provider,
+    session: Option<&str>,
+    method: http::Method,
+    endpoint: &str,
+    body: Value,
+    stack: bool,
+) -> Result<(), ProxyError> {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let headers = request_headers(session);
+    let identity = crate::proxy::session::extract_session_id(&headers, &body, app.as_str());
+    let mut forwarder = test_forwarder(Duration::from_secs(5), Duration::from_secs(5));
+    forwarder.session_id = identity.session_id;
+    forwarder.session_client_provided = identity.client_provided;
+    forwarder.stack_request = stack;
+    let result = forwarder
+        .forward_with_retry(
+            app,
+            method,
+            endpoint,
+            wire_body(body),
+            headers,
+            Extensions::new(),
+            std::slice::from_ref(provider),
+        )
+        .await
+        .map_err(|error| error.error)?;
+    result.response.bytes_with_limit(64 * 1024).await.unwrap();
+    Ok(())
+}
+
+fn outbound_key(request: &Seen, header: &str) -> String {
+    request.headers[header]
+        .to_str()
+        .unwrap()
+        .strip_prefix("Bearer ")
+        .unwrap_or_else(|| request.headers[header].to_str().unwrap())
+        .to_owned()
+}
+
+#[tokio::test]
+async fn api_key_pool_wire_binds_sessions_in_stack_and_preserves_response_cursors() {
+    let upstream = upstream().await;
+    let app = AppType::Codex;
+    let provider = provider(&upstream.url, &app, "openai_responses", "session");
+    for session in ["a", "b", "c", "a"] {
+        let mut request = body(&app, "hello");
+        request["previous_response_id"] = json!("resp_previous");
+        dispatch(
+            &app,
+            &provider,
+            Some(session),
+            http::Method::POST,
+            "/v1/responses",
+            request,
+            true,
+        )
+        .await
+        .unwrap();
+    }
+    let requests = upstream.requests.lock().await;
+    let keys: Vec<_> = requests
+        .iter()
+        .map(|request| outbound_key(request, "authorization"))
+        .collect();
+    assert_eq!(
+        keys,
+        ["primary-key", "secondary-key", "primary-key", "primary-key"]
+    );
+    for request in requests.iter() {
+        assert_eq!(request.body["previous_response_id"], "resp_previous");
+    }
+}
+
+#[tokio::test]
+async fn api_key_pool_wire_weighted_steps_use_each_adapters_auth_strategy() {
+    for (app, format, header) in [
+        (AppType::Claude, "anthropic", "authorization"),
+        (AppType::Claude, "anthropic", "x-api-key"),
+        (AppType::Claude, "openai_chat", "authorization"),
+        (AppType::Claude, "openai_responses", "authorization"),
+        (AppType::Codex, "openai_responses", "authorization"),
+        (AppType::Codex, "openai_chat", "authorization"),
+        (AppType::Codex, "anthropic", "x-api-key"),
+        (AppType::Gemini, "gemini_native", "x-goog-api-key"),
+    ] {
+        let upstream = upstream().await;
+        let mut provider = provider(&upstream.url, &app, format, "roundRobin");
+        if app == AppType::Claude && header == "x-api-key" {
+            provider.settings_config["env"] = json!({
+                "ANTHROPIC_API_KEY": "primary-key", "ANTHROPIC_BASE_URL": upstream.url
+            });
+        }
+        if app == AppType::Codex && header == "x-api-key" {
+            provider.meta.as_mut().unwrap().api_key_field = Some("ANTHROPIC_API_KEY".into());
+        }
+        let endpoint = match app {
+            AppType::Claude => "/v1/messages",
+            AppType::Gemini => "/v1beta/models/test-model:generateContent",
+            _ => "/v1/responses",
+        };
+        for _ in 0..4 {
+            dispatch(
+                &app,
+                &provider,
+                Some("session"),
+                http::Method::POST,
+                endpoint,
+                body(&app, "hello"),
+                false,
+            )
+            .await
+            .unwrap();
+        }
+        let requests = upstream.requests.lock().await;
+        let keys: Vec<_> = requests
+            .iter()
+            .map(|request| outbound_key(request, header))
+            .collect();
+        assert_eq!(
+            keys,
+            [
+                "primary-key",
+                "secondary-key",
+                "secondary-key",
+                "primary-key"
+            ],
+            "{app:?} {format} {header}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn api_key_pool_wire_discovery_and_counting_do_not_advance_and_disabled_resets() {
+    let upstream = upstream().await;
+    let app = AppType::Claude;
+    let mut provider = provider(&upstream.url, &app, "anthropic", "roundRobin");
+    for (method, endpoint) in [
+        (http::Method::POST, "/v1/messages"),
+        (http::Method::POST, "/v1/messages/count_tokens"),
+        (http::Method::GET, "/v1/models"),
+        (http::Method::POST, "/v1/messages"),
+    ] {
+        dispatch(
+            &app,
+            &provider,
+            Some("session"),
+            method,
+            endpoint,
+            body(&app, "hello"),
+            false,
+        )
+        .await
+        .unwrap();
+    }
+    provider
+        .meta
+        .as_mut()
+        .unwrap()
+        .api_key_pool
+        .as_mut()
+        .unwrap()
+        .enabled = false;
+    dispatch(
+        &app,
+        &provider,
+        Some("session"),
+        http::Method::POST,
+        "/v1/messages",
+        body(&app, "hello"),
+        false,
+    )
+    .await
+    .unwrap();
+    provider
+        .meta
+        .as_mut()
+        .unwrap()
+        .api_key_pool
+        .as_mut()
+        .unwrap()
+        .enabled = true;
+    dispatch(
+        &app,
+        &provider,
+        Some("session"),
+        http::Method::POST,
+        "/v1/messages",
+        body(&app, "hello"),
+        false,
+    )
+    .await
+    .unwrap();
+    let requests = upstream.requests.lock().await;
+    let keys: Vec<_> = requests
+        .iter()
+        .map(|request| outbound_key(request, "authorization"))
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            "primary-key",
+            "primary-key",
+            "primary-key",
+            "secondary-key",
+            "primary-key",
+            "primary-key"
+        ]
+    );
+}
+
+#[tokio::test]
+async fn api_key_pool_wire_failures_and_cancellations_keep_their_model_step() {
+    use axum::response::IntoResponse;
+    let requests = Arc::new(tokio::sync::Mutex::new(Vec::new()));
+    let received = Arc::new(tokio::sync::Notify::new());
+    let captured = requests.clone();
+    let signal = received.clone();
+    let app = axum::Router::new().fallback(move |headers: HeaderMap, bytes: Bytes| {
+        let captured = captured.clone();
+        let signal = signal.clone();
+        async move {
+            let body: Value = serde_json::from_slice(&bytes).unwrap();
+            let action = body["input"][0]["content"].as_str().unwrap().to_owned();
+            captured.lock().await.push(Seen {
+                headers,
+                body,
+                uri: String::new(),
+            });
+            if action == "cancel" {
+                signal.notify_one();
+                std::future::pending::<()>().await;
+            }
+            if action == "fail" {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    axum::Json(json!({"error": {"message": "test failure"}})),
+                )
+                    .into_response()
+            } else {
+                axum::Json(json!({"object": "response", "status": "completed", "output": []}))
+                    .into_response()
+            }
+        }
+    });
+    let url = serve_upstream(app).await;
+    let app = AppType::Codex;
+    let provider = provider(&url, &app, "openai_responses", "roundRobin");
+    assert!(dispatch(
+        &app,
+        &provider,
+        Some("session"),
+        http::Method::POST,
+        "/v1/responses",
+        body(&app, "fail"),
+        false
+    )
+    .await
+    .is_err());
+    let pending = tokio::spawn({
+        let provider = provider.clone();
+        async move {
+            let _ = dispatch(
+                &AppType::Codex,
+                &provider,
+                Some("session"),
+                http::Method::POST,
+                "/v1/responses",
+                body(&AppType::Codex, "cancel"),
+                false,
+            )
+            .await;
+        }
+    });
+    tokio::time::timeout(Duration::from_secs(5), received.notified())
+        .await
+        .unwrap();
+    pending.abort();
+    assert!(pending.await.unwrap_err().is_cancelled());
+    for _ in 0..2 {
+        dispatch(
+            &app,
+            &provider,
+            Some("session"),
+            http::Method::POST,
+            "/v1/responses",
+            body(&app, "continue"),
+            false,
+        )
+        .await
+        .unwrap();
+    }
+    let requests = requests.lock().await;
+    let keys: Vec<_> = requests
+        .iter()
+        .map(|request| outbound_key(request, "authorization"))
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            "primary-key",
+            "secondary-key",
+            "secondary-key",
+            "primary-key"
+        ]
+    );
+}
+
+#[tokio::test]
+async fn api_key_pool_wire_internal_retry_reuses_key_and_key_scopes_isolate_id_rotation() {
+    use axum::response::IntoResponse;
+    let requests = Arc::new(tokio::sync::Mutex::new(Vec::new()));
+    let captured = requests.clone();
+    let server = axum::Router::new().fallback(move |headers: HeaderMap, bytes: Bytes| {
+        let captured = captured.clone();
+        async move {
+            let body: Value = serde_json::from_slice(&bytes).unwrap();
+            let mut requests = captured.lock().await;
+            requests.push(Seen { headers, body, uri: String::new() });
+            if requests.len() == 1 {
+                (StatusCode::BAD_REQUEST, axum::Json(json!({"error": {"message": "This model does not support image input"}}))).into_response()
+            } else {
+                axum::Json(json!({"type": "message", "role": "assistant", "content": [{"type": "text", "text": "ok"}], "stop_reason": "end_turn"})).into_response()
+            }
+        }
+    });
+    let url = serve_upstream(server).await;
+    let app = AppType::Claude;
+    let mut provider = provider(&url, &app, "anthropic", "roundRobin");
+    provider.meta.as_mut().unwrap().session_id_rotation = Some(SessionIdRotation {
+        enabled: true,
+        max_calls: NonZeroU32::new(2).unwrap(),
+    });
+    dispatch(
+        &app,
+        &provider,
+        Some("session"),
+        http::Method::POST,
+        "/v1/messages",
+        body_with_image("test-model"),
+        false,
+    )
+    .await
+    .unwrap();
+    for _ in 0..3 {
+        dispatch(
+            &app,
+            &provider,
+            Some("session"),
+            http::Method::POST,
+            "/v1/messages",
+            body(&app, "hello"),
+            false,
+        )
+        .await
+        .unwrap();
+    }
+    let requests = requests.lock().await;
+    let keys: Vec<_> = requests
+        .iter()
+        .map(|request| outbound_key(request, "authorization"))
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            "primary-key",
+            "primary-key",
+            "secondary-key",
+            "secondary-key",
+            "primary-key"
+        ]
+    );
+    assert_eq!(
+        requests[0].headers["session_id"],
+        requests[1].headers["session_id"]
+    );
+    assert_eq!(
+        requests[0].headers["session_id"], requests[4].headers["session_id"],
+        "other key steps must not advance this key's ID counter"
+    );
+    assert_ne!(
+        requests[0].headers["session_id"],
+        requests[2].headers["session_id"]
+    );
+    assert_eq!(
+        requests[2].headers["session_id"],
+        requests[3].headers["session_id"]
+    );
+    assert!(super::super::super::media_sanitizer::contains_image_blocks(
+        &requests[0].body
+    ));
+    assert!(!super::super::super::media_sanitizer::contains_image_blocks(&requests[1].body));
+}
+
+#[tokio::test]
+async fn api_key_pool_wire_distinct_key_ids_resume_without_changing_tools_or_response_cursors() {
+    let upstream = upstream().await;
+    let app = AppType::Codex;
+    let mut provider = provider(&upstream.url, &app, "openai_responses", "roundRobin");
+    provider.meta.as_mut().unwrap().session_id_rotation = Some(SessionIdRotation {
+        enabled: true,
+        max_calls: NonZeroU32::new(2).unwrap(),
+    });
+    let request = json!({
+        "model": "test-model", "previous_response_id": "resp_previous", "prompt_cache_key": "original",
+        "input": [
+            {"type": "function_call", "call_id": "call_original", "name": "lookup", "arguments": "{}"},
+            {"type": "function_call_output", "call_id": "call_original", "output": "unchanged"}
+        ],
+        "tools": [{"type": "function", "name": "lookup", "parameters": {"type": "object", "properties": {}}}]
+    });
+    for _ in 0..7 {
+        dispatch(
+            &app,
+            &provider,
+            Some("client-session"),
+            http::Method::POST,
+            "/v1/responses",
+            request.clone(),
+            false,
+        )
+        .await
+        .unwrap();
+    }
+    let requests = upstream.requests.lock().await;
+    let ids: Vec<_> = requests
+        .iter()
+        .map(|request| request.headers["session_id"].clone())
+        .collect();
+    assert_ne!(ids[0], "client-session");
+    assert_ne!(ids[1], "client-session");
+    assert_ne!(ids[0], ids[1]);
+    assert_eq!(ids[1], ids[2]);
+    assert_eq!(ids[0], ids[3]);
+    assert_ne!(ids[1], ids[4]);
+    assert_eq!(ids[4], ids[5]);
+    assert_ne!(ids[0], ids[6]);
+    for captured in requests.iter() {
+        assert_eq!(captured.body["input"], request["input"]);
+        assert_eq!(captured.body["tools"], request["tools"]);
+        assert_eq!(
+            captured.body["previous_response_id"],
+            request["previous_response_id"]
+        );
+        assert_eq!(
+            captured.body["prompt_cache_key"].as_str().unwrap(),
+            captured.headers["session_id"].to_str().unwrap()
+        );
+    }
+}
+
+#[tokio::test]
+async fn api_key_pool_wire_updates_inline_url_and_custom_header_credentials() {
+    let upstream = upstream().await;
+    let app = AppType::Claude;
+    let mut provider = provider(
+        &format!("{}/gateway/primary-key", upstream.url),
+        &app,
+        "anthropic",
+        "roundRobin",
+    );
+    provider
+        .meta
+        .as_mut()
+        .unwrap()
+        .local_proxy_request_overrides = Some(LocalProxyRequestOverrides {
+        headers: HashMap::from([("x-custom-api-token".into(), "Token primary-key".into())]),
+        body: None,
+    });
+    for _ in 0..2 {
+        dispatch(
+            &app,
+            &provider,
+            Some("session"),
+            http::Method::POST,
+            "/v1/messages",
+            body(&app, "hello"),
+            false,
+        )
+        .await
+        .unwrap();
+    }
+    let requests = upstream.requests.lock().await;
+    assert!(requests[0].uri.contains("/primary-key/"));
+    assert!(requests[1].uri.contains("/secondary-key/"));
+    assert_eq!(
+        requests[0].headers["x-custom-api-token"],
+        "Token primary-key"
+    );
+    assert_eq!(
+        requests[1].headers["x-custom-api-token"],
+        "Token secondary-key"
+    );
+}
+
+#[tokio::test]
+async fn api_key_pool_late_retry_reuses_its_exact_key_after_concurrent_steps() {
+    let app = AppType::Codex;
+    let provider = provider(
+        "https://example.invalid",
+        &app,
+        "openai_responses",
+        "roundRobin",
+    );
+    let forwarder = test_forwarder(Duration::from_secs(5), Duration::from_secs(5));
+    let mut first_steps = super::super::api_key_pool::ApiKeyPoolSteps::default();
+    let mut first_auth = AuthInfo::new("primary-key".into(), AuthStrategy::Bearer);
+    let first = forwarder
+        .select_api_key_pool(
+            &app,
+            &provider,
+            Some("session"),
+            &mut first_steps,
+            &mut first_auth,
+            false,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    let mut later_steps = super::super::api_key_pool::ApiKeyPoolSteps::default();
+    let mut later_auth = AuthInfo::new("primary-key".into(), AuthStrategy::Bearer);
+    let later = forwarder
+        .select_api_key_pool(
+            &app,
+            &provider,
+            Some("session"),
+            &mut later_steps,
+            &mut later_auth,
+            false,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(first.id, "primary");
+    assert_eq!(later.id, "secondary");
+    let retry = forwarder
+        .select_api_key_pool(
+            &app,
+            &provider,
+            Some("session"),
+            &mut first_steps,
+            &mut first_auth,
+            false,
+        )
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(retry.api_key, first.api_key);
+    assert_eq!(retry.rotation_scope, first.rotation_scope);
+}
+
+#[tokio::test]
+async fn api_key_pool_does_not_replace_oauth_or_official_passthrough_auth() {
+    let app = AppType::Codex;
+    let provider = provider(
+        "https://example.invalid",
+        &app,
+        "openai_responses",
+        "roundRobin",
+    );
+    let forwarder = test_forwarder(Duration::from_secs(5), Duration::from_secs(5));
+    for (strategy, passthrough) in [
+        (AuthStrategy::GoogleOAuth, false),
+        (AuthStrategy::GitHubCopilot, false),
+        (AuthStrategy::CodexOAuth, false),
+        (AuthStrategy::XaiOAuth, false),
+        (AuthStrategy::Bearer, true),
+    ] {
+        let mut steps = super::super::api_key_pool::ApiKeyPoolSteps::default();
+        let mut auth = AuthInfo::new("original-token".into(), strategy);
+        assert!(forwarder
+            .select_api_key_pool(
+                &app,
+                &provider,
+                Some("session"),
+                &mut steps,
+                &mut auth,
+                passthrough
+            )
+            .await
+            .unwrap()
+            .is_none());
+        assert_eq!(auth.api_key, "original-token");
+    }
+}

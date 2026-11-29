@@ -1,4 +1,4 @@
-//! Provider-scoped upstream identity rotation. Never mutate the client session or replay stores.
+//! Provider/key-scoped upstream identity rotation. Never mutate the client session or replay stores.
 
 use super::*;
 use std::collections::HashMap;
@@ -20,7 +20,7 @@ const SESSION_HEADERS: &[&str] = &[
     "x-grok-session-id",
 ];
 
-type SessionKey = (String, String, String);
+type SessionKey = (String, String, String, String);
 
 struct Segment {
     id: String,
@@ -30,10 +30,11 @@ struct Segment {
 }
 
 /// Per-client-request model-step IDs. Internal retries reuse the same upstream
-/// session ID; each provider keeps its own ID and counter.
+/// session ID and API key; each provider/key keeps its own ID and counter.
 #[derive(Default)]
 pub(super) struct SessionRotationSteps {
     ids: HashMap<SessionKey, String>,
+    pub(super) api_keys: super::api_key_pool::ApiKeyPoolSteps,
 }
 
 impl SessionRotationSteps {
@@ -82,8 +83,14 @@ impl RotationStore {
                 }
             }
         }
+        // Different credentials must not initially share one wire identity:
+        // some upstreams count by session ID alone, even across API keys.
+        let isolated_key = !key.3.is_empty();
         let segment = self.sessions.entry(key).or_insert_with(|| Segment {
-            id: if !initial_id.trim().is_empty() && http::HeaderValue::from_str(initial_id).is_ok()
+            id: if isolated_key {
+                uuid::Uuid::new_v4().to_string()
+            } else if !initial_id.trim().is_empty()
+                && http::HeaderValue::from_str(initial_id).is_ok()
             {
                 initial_id.to_owned()
             } else {
@@ -158,11 +165,13 @@ pub(super) fn counts_as_model_call(method: &http::Method, endpoint: &str) -> boo
 }
 
 impl RequestForwarder {
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn rotate_upstream_session(
         &self,
         app_type: &AppType,
         provider: &Provider,
         client_identity: Option<&str>,
+        api_key_scope: Option<&str>,
         rotation_steps: &mut SessionRotationSteps,
         headers: &mut http::HeaderMap,
         body: &mut Value,
@@ -180,9 +189,11 @@ impl RequestForwarder {
             app_type.as_str().to_string(),
             provider.id.clone(),
             client_identity.to_owned(),
+            api_key_scope.unwrap_or_default().to_owned(),
         );
-        // Keep the existing wire ID in the first segment (Codex's local ID has
-        // an app prefix). Later requests may omit it, so the store owns the ID.
+        // Without a pool, keep the existing wire ID in the first segment
+        // (Codex's local ID has an app prefix). Pool scopes start independently.
+        // Later requests may omit the header, so the store owns the wire ID.
         let initial_id = SESSION_HEADERS
             .iter()
             .find_map(|name| headers.get(*name)?.to_str().ok().filter(|s| !s.is_empty()))
@@ -262,7 +273,7 @@ mod tests {
     use serde_json::json;
 
     fn key(app: &str, provider: &str, session: &str) -> SessionKey {
-        (app.into(), provider.into(), session.into())
+        (app.into(), provider.into(), session.into(), String::new())
     }
 
     #[test]
@@ -325,6 +336,41 @@ mod tests {
             store.reserve(key, "original", Some(1)).as_deref(),
             Some("original")
         );
+    }
+
+    #[test]
+    fn key_scopes_start_with_independent_ids_and_resume_their_own_segments() {
+        let mut store = RotationStore::default();
+        let mut primary = key("codex", "provider", "session");
+        primary.3 = "api-key:primary".into();
+        let mut secondary = primary.clone();
+        secondary.3 = "api-key:secondary".into();
+        let a = store
+            .reserve(primary.clone(), "client-session", Some(2))
+            .unwrap();
+        let b = store
+            .reserve(secondary.clone(), "client-session", Some(2))
+            .unwrap();
+        assert_ne!(a, "client-session");
+        assert_ne!(b, "client-session");
+        assert_ne!(a, b);
+        assert_eq!(
+            store
+                .reserve(primary.clone(), "client-session", Some(2))
+                .unwrap(),
+            a
+        );
+        assert_eq!(
+            store
+                .reserve(secondary.clone(), "client-session", Some(2))
+                .unwrap(),
+            b
+        );
+        assert_ne!(
+            store.reserve(primary, "client-session", Some(2)).unwrap(),
+            a
+        );
+        assert!(store.reserve(secondary, "client-session", None).is_none());
     }
 
     #[test]

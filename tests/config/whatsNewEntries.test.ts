@@ -38,6 +38,18 @@ function problemsOf(path: string, data: unknown): string[] {
   if (`${String(entry.version)}.json` !== name) {
     problems.push(`${name}: "version" must match the file name`);
   }
+  if (entry.detailsUrl !== undefined) {
+    try {
+      if (
+        typeof entry.detailsUrl !== "string" ||
+        new URL(entry.detailsUrl).protocol !== "https:"
+      ) {
+        throw new Error("invalid details URL");
+      }
+    } catch {
+      problems.push(`${name}: "detailsUrl" must be an absolute HTTPS URL`);
+    }
+  }
   if (!Array.isArray(entry.items)) {
     return [...problems, `${name}: "items" must be an array`];
   }
@@ -79,10 +91,12 @@ describe("what's new entries", () => {
     expect(
       problemsOf("x/4.0.2.json", {
         version: "4.0.3",
+        detailsUrl: 42,
         items: [{ type: "news", zh: "", en: "x".repeat(101) }],
       }),
     ).toEqual([
       '4.0.2.json: "version" must match the file name',
+      '4.0.2.json: "detailsUrl" must be an absolute HTTPS URL',
       "4.0.2.json items[0]: unknown type news",
       "4.0.2.json items[0]: missing zh",
       "4.0.2.json items[0]: missing zh-TW",

@@ -117,6 +117,13 @@ export interface UsageResult {
   error?: string;
 }
 
+/** Per-key quota results never include credential material. */
+export interface ApiKeyPoolUsage {
+  keyId: string;
+  name?: string;
+  result: UsageResult;
+}
+
 export type AuthBindingSource = "provider_config" | "managed_account";
 
 export interface AuthBinding {
@@ -241,6 +248,8 @@ export interface ProviderMeta {
   localProxyRequestOverrides?: LocalProxyRequestOverrides;
   // Local proxy only; model steps include failures/cancellations; internal retries count once.
   sessionIdRotation?: SessionIdRotation;
+  // Local proxy only. The existing native API key remains the primary key.
+  apiKeyPool?: ApiKeyPool;
   // Whether this provider is currently projected into an additive app's live config.
   liveConfigManaged?: boolean;
   // Source format is needed for package-less OpenCode built-in overrides.
@@ -257,6 +266,26 @@ export interface SessionIdRotation {
   enabled: boolean;
   // Model steps per upstream ID; positive u32, also validated by Rust.
   maxCalls: number;
+}
+
+export type ApiKeySchedulingStrategy = "session" | "roundRobin";
+
+export interface ApiKeyPoolEntry {
+  /** Stable ID, independent of the key value; "primary" is reserved. */
+  id: string;
+  name?: string;
+  apiKey: string;
+  /** Positive u32 model steps per visit, default 1. */
+  steps: number;
+}
+
+export interface ApiKeyPool {
+  enabled: boolean;
+  strategy: ApiKeySchedulingStrategy;
+  quotaPriority: boolean;
+  primarySteps: number;
+  /** Additional keys only; the primary key stays in settingsConfig. */
+  keys: ApiKeyPoolEntry[];
 }
 
 // Stack 模式下 Claude Code 供应商发布的一个模型

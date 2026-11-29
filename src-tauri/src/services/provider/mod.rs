@@ -26,7 +26,7 @@ mod omp;
 #[cfg(test)]
 mod opencode_tests;
 mod pi;
-mod usage;
+pub(crate) mod usage;
 
 use indexmap::IndexMap;
 use serde::Deserialize;
@@ -1089,6 +1089,75 @@ mod tests {
             err.to_string().contains("auth"),
             "expected auth error, got {err:?}"
         );
+    }
+
+    #[test]
+    fn api_key_pool_provider_validation_uses_the_native_auth_and_rejects_managed_accounts() {
+        let settings = json!({
+            "auth": {"OPENAI_API_KEY": "test-primary"},
+            "config": "model_provider = \"custom\"\n[model_providers.custom]\nbase_url = \"https://example.com/v1\"\nwire_api = \"responses\"\n"
+        });
+        let mut provider =
+            Provider::with_id("relay".into(), "Relay".into(), settings.clone(), None);
+        provider.meta = Some(
+            serde_json::from_value(json!({
+                "apiKeyPool": {
+                    "enabled": true,
+                    "keys": [{"id": "extra", "apiKey": "test-extra"}]
+                }
+            }))
+            .unwrap(),
+        );
+        ProviderService::validate_provider_settings(&AppType::Codex, &provider).unwrap();
+        provider
+            .meta
+            .as_mut()
+            .unwrap()
+            .api_key_pool
+            .as_mut()
+            .unwrap()
+            .keys[0]
+            .api_key = " test-primary ".into();
+        assert!(ProviderService::validate_provider_settings(&AppType::Codex, &provider).is_err());
+        provider
+            .meta
+            .as_mut()
+            .unwrap()
+            .api_key_pool
+            .as_mut()
+            .unwrap()
+            .keys[0]
+            .api_key = "test-extra".into();
+        for provider_type in ["github_copilot", "codex_oauth", "xai_oauth"] {
+            provider.meta.as_mut().unwrap().provider_type = Some(provider_type.into());
+            assert!(
+                ProviderService::validate_provider_settings(&AppType::Codex, &provider).is_err(),
+                "{provider_type}"
+            );
+        }
+        provider.meta.as_mut().unwrap().provider_type = None;
+        provider.meta.as_mut().unwrap().auth_binding = Some(AuthBinding {
+            source: AuthBindingSource::ManagedAccount,
+            auth_provider: Some("github_copilot".into()),
+            account_id: None,
+        });
+        assert!(ProviderService::validate_provider_settings(&AppType::Codex, &provider).is_err());
+        provider.meta.as_mut().unwrap().auth_binding = None;
+        provider.category = Some("official".into());
+        assert!(ProviderService::validate_provider_settings(&AppType::Codex, &provider).is_err());
+        provider
+            .meta
+            .as_mut()
+            .unwrap()
+            .api_key_pool
+            .as_mut()
+            .unwrap()
+            .enabled = false;
+        assert!(
+            ProviderService::validate_provider_settings(&AppType::Codex, &provider).is_ok(),
+            "inactive configuration can be retained"
+        );
+        assert_eq!(provider.settings_config, settings);
     }
 
     #[test]
@@ -8833,6 +8902,30 @@ impl ProviderService {
 
         // Validate and clean UsageScript configuration (common for all app types)
         if let Some(meta) = &provider.meta {
+            if let Some(pool) = meta.api_key_pool.as_ref().filter(|pool| pool.enabled) {
+                let primary_auth = crate::proxy::providers::get_adapter(app_type)
+                    .and_then(|adapter| adapter.extract_auth(provider))
+                    .filter(|auth| auth.is_static_api_key())
+                    .filter(|_| {
+                        app_type.spec().local_proxy || matches!(app_type, AppType::ClaudeDesktop)
+                    })
+                    .filter(|_| !provider.has_official_category())
+                    .filter(|_| !provider.uses_managed_account_auth())
+                    .filter(|_| {
+                        !meta.auth_binding.as_ref().is_some_and(|binding| {
+                            binding.source == crate::provider::AuthBindingSource::ManagedAccount
+                        })
+                    });
+                let primary_auth = primary_auth.ok_or_else(|| {
+                    AppError::localized(
+                        "provider.api_key_pool.unsupported_auth",
+                        "多 Key 调度仅支持使用静态 API Key 的本地代理供应商",
+                        "Multi-key scheduling requires a local proxy provider with static API key authentication",
+                    )
+                })?;
+                pool.validate(&primary_auth.api_key)
+                    .map_err(AppError::InvalidInput)?;
+            }
             if let Some(usage_script) = &meta.usage_script {
                 validate_usage_script(usage_script)?;
             }

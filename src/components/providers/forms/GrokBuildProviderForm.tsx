@@ -36,6 +36,12 @@ import {
   SessionIdRotationField,
   useSessionIdRotation,
 } from "./SessionIdRotationField";
+import {
+  ApiKeyPoolField,
+  apiKeyPoolErrorDefaults,
+  apiKeyPoolPrimaryKey,
+  useApiKeyPool,
+} from "./ApiKeyPoolField";
 import { ProviderPresetSelector } from "./ProviderPresetSelector";
 import { InactiveFieldsPanel } from "./InactiveFieldsPanel";
 import {
@@ -174,6 +180,15 @@ export function GrokBuildProviderForm({
     initialData?.meta?.sessionIdRotation,
     providerId,
   );
+  const apiKeyPool = useApiKeyPool(
+    initialData?.meta?.apiKeyPool,
+    providerId ?? initialData,
+    apiKeyPoolPrimaryKey("grokbuild", { config: rawConfig }),
+  );
+  const supportsApiKeyPool =
+    category !== "official" &&
+    initialData?.meta?.authBinding?.source !== "managed_account" &&
+    (!parseGrokBuildConfig(rawConfig).envKey || !!apiKey.trim());
   const [billingMultiplier, setBillingMultiplier] = useState(
     initialData?.meta?.billingMultiplier ?? "",
   );
@@ -351,7 +366,7 @@ export function GrokBuildProviderForm({
     // 也不重建 config —— 新增走 ensure seed，编辑只允许改名称/图标等元信息。
     if (category === "official") {
       // 绑了账号的卡：切过来时 Grok CLI 的登录换成这个号；不绑就跟随 Grok CLI 自己的登录
-      const officialMeta: ProviderMeta | undefined = selectedXaiAccountId
+      let officialMeta: ProviderMeta | undefined = selectedXaiAccountId
         ? {
             ...(initialData?.meta ?? {}),
             authBinding: {
@@ -363,6 +378,12 @@ export function GrokBuildProviderForm({
         : initialData?.meta?.authBinding
           ? { ...initialData.meta, authBinding: undefined }
           : initialData?.meta;
+      if (apiKeyPool.config) {
+        officialMeta = {
+          ...(officialMeta ?? {}),
+          apiKeyPool: { ...apiKeyPool.config, enabled: false },
+        };
+      }
       await onSubmit({
         ...values,
         name,
@@ -421,6 +442,20 @@ export function GrokBuildProviderForm({
       return;
     }
 
+    const poolError =
+      supportsApiKeyPool &&
+      apiKeyPool.validate(
+        apiKeyPoolPrimaryKey("grokbuild", { config: finalConfig }),
+      );
+    if (poolError) {
+      toast.error(
+        t(`apiKeyPool.${poolError}`, {
+          defaultValue: apiKeyPoolErrorDefaults[poolError],
+        }),
+      );
+      return;
+    }
+
     if (!sessionIdRotation.valid) {
       toast.error(
         t("providerForm.sessionIdRotationInvalid", {
@@ -469,6 +504,11 @@ export function GrokBuildProviderForm({
       customUserAgent: customUserAgent.trim() || undefined,
       billingMultiplier: billingMultiplier.trim() || undefined,
       sessionIdRotation: sessionIdRotation.config,
+      apiKeyPool: supportsApiKeyPool
+        ? apiKeyPool.config
+        : apiKeyPool.config
+          ? { ...apiKeyPool.config, enabled: false }
+          : undefined,
       localProxyRequestOverrides: requestOverrides.overrides,
       maxOutputTokens:
         Number.isInteger(parsedMaxOutputTokens) && parsedMaxOutputTokens > 0
@@ -604,6 +644,15 @@ export function GrokBuildProviderForm({
               id="grokbuild-session-id-rotation"
               {...sessionIdRotation.fieldProps}
             />
+
+            {supportsApiKeyPool && (
+              <ApiKeyPoolField
+                id="grokbuild-api-key-pool"
+                appId="grokbuild"
+                providerId={providerId}
+                {...apiKeyPool.fieldProps}
+              />
+            )}
 
             <FormItem>
               <FormLabel htmlFor="grokbuild-context-window">

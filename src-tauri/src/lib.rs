@@ -1646,6 +1646,7 @@ pub fn run() {
             // Claude MCP management
             // usage query
             commands::queryProviderUsage,
+            commands::query_api_key_pool_usage,
             commands::testUsageScript,
             // subscription quota
             commands::get_subscription_quota,

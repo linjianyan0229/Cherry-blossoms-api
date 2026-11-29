@@ -6,6 +6,7 @@ import type {
   UniversalProvider,
   UniversalProvidersMap,
   UnreadableEntry,
+  ApiKeyPoolUsage,
 } from "@/types";
 import type { AppId } from "./types";
 import type { RouteSwitchResult } from "@/types/proxy";
@@ -101,6 +102,13 @@ export interface WorkBuddyModelOwner {
 }
 
 export const providersApi = {
+  async queryApiKeyPoolUsage(
+    providerId: string,
+    appId: AppId,
+  ): Promise<ApiKeyPoolUsage[]> {
+    return await invoke("query_api_key_pool_usage", { providerId, app: appId });
+  },
+
   async getAll(appId: AppId): Promise<Record<string, Provider>> {
     return await invoke("get_providers", { app: appId });
   },

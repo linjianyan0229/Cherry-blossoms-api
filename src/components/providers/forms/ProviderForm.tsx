@@ -87,6 +87,12 @@ import {
   useSessionIdRotation,
 } from "./SessionIdRotationField";
 import {
+  ApiKeyPoolField,
+  apiKeyPoolErrorDefaults,
+  apiKeyPoolPrimaryKey,
+  useApiKeyPool,
+} from "./ApiKeyPoolField";
+import {
   BillingMultiplierField,
   isValidBillingMultiplier,
 } from "./BillingMultiplierField";
@@ -1157,6 +1163,53 @@ function ProviderFormFull({
     preferConfigModel: appId === "agy",
   });
 
+  const primaryApiKey = useMemo(() => {
+    if (appId === "codex") {
+      try {
+        return apiKeyPoolPrimaryKey(appId, {
+          auth: JSON.parse(codexAuth || "{}"),
+          config: codexConfig,
+        });
+      } catch {
+        return "";
+      }
+    }
+    if (appId === "gemini") {
+      try {
+        return apiKeyPoolPrimaryKey(appId, { env: envStringToObj(geminiEnv) });
+      } catch {
+        return "";
+      }
+    }
+    return apiKeyPoolPrimaryKey(appId, claudeSettingsConfig);
+  }, [
+    appId,
+    codexAuth,
+    codexConfig,
+    geminiEnv,
+    envStringToObj,
+    claudeSettingsConfig,
+  ]);
+  const apiKeyPool = useApiKeyPool(
+    initialData?.meta?.apiKeyPool,
+    `${appId}:${providerId ?? "new"}`,
+    primaryApiKey,
+  );
+  const usesGoogleOAuthKey =
+    (appId === "gemini" ||
+      (appId === "claude" && localApiFormat === "gemini_native")) &&
+    (primaryApiKey.startsWith("ya29.") || primaryApiKey.startsWith("{"));
+  const supportsApiKeyPool =
+    appHas(appId, "localProxy") &&
+    category !== "official" &&
+    !isCopilotProvider &&
+    !isClaudeCodexOauthProvider &&
+    !isXaiOauthProvider &&
+    !isCodexOfficialProvider &&
+    initialData?.meta?.authBinding?.source !== "managed_account" &&
+    !usesGoogleOAuthKey &&
+    (category !== "cloud_provider" || !!primaryApiKey);
+
   const projectGeminiDraft = useCallback(
     (
       env: Record<string, unknown>,
@@ -1470,6 +1523,15 @@ function ProviderFormFull({
     (appId === "claude" || appId === "codex") && category !== "official";
 
   const handleSubmit = async (values: ProviderFormData) => {
+    const poolError = supportsApiKeyPool && apiKeyPool.validate(primaryApiKey);
+    if (poolError) {
+      toast.error(
+        t(`apiKeyPool.${poolError}`, {
+          defaultValue: apiKeyPoolErrorDefaults[poolError],
+        }),
+      );
+      return;
+    }
     if (supportsSessionIdRotation && !sessionIdRotation.valid) {
       toast.error(
         t("providerForm.sessionIdRotationInvalid", {
@@ -2043,6 +2105,18 @@ function ProviderFormFull({
       settingsConfig = values.settingsConfig.trim();
     }
 
+    const finalPoolError =
+      supportsApiKeyPool &&
+      apiKeyPool.validate(apiKeyPoolPrimaryKey(appId, settingsConfig));
+    if (finalPoolError) {
+      toast.error(
+        t(`apiKeyPool.${finalPoolError}`, {
+          defaultValue: apiKeyPoolErrorDefaults[finalPoolError],
+        }),
+      );
+      return;
+    }
+
     const payload: ProviderFormValues = {
       ...values,
       name: values.name.trim(),
@@ -2269,6 +2343,11 @@ function ProviderFormFull({
       sessionIdRotation: supportsSessionIdRotation
         ? sessionIdRotation.config
         : initialData?.meta?.sessionIdRotation,
+      apiKeyPool: supportsApiKeyPool
+        ? apiKeyPool.config
+        : apiKeyPool.config
+          ? { ...apiKeyPool.config, enabled: false }
+          : undefined,
       localProxyRequestOverrides: shouldApplyLocalProxyRequestOverrides
         ? overridesResult.overrides
         : undefined,
@@ -3231,6 +3310,15 @@ function ProviderFormFull({
             <SessionIdRotationField
               id={`${appId}-session-id-rotation`}
               {...sessionIdRotation.fieldProps}
+            />
+          )}
+
+          {supportsApiKeyPool && (
+            <ApiKeyPoolField
+              id={`${appId}-api-key-pool`}
+              appId={appId}
+              providerId={providerId}
+              {...apiKeyPool.fieldProps}
             />
           )}
 

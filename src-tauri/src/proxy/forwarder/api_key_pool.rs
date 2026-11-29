@@ -1,0 +1,754 @@
+//! Provider-scoped static API key scheduling. Client history and response cursors
+//! remain owned by the client; only the outbound credential is selected here.
+
+use super::*;
+use crate::provider::{ApiKeyCandidate, ApiKeyPool, ApiKeySchedulingStrategy};
+use crate::services::api_key_pool::QuotaSelection;
+use std::collections::{HashMap, HashSet};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+const MAX_SESSIONS: usize = 8192;
+const MAX_POOLS: usize = 512;
+const IDLE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+
+type PoolKey = (String, String);
+type SessionKey = (String, String, Option<String>);
+
+/// Retain the exact credential, not just its index, for retries of one client
+/// request. A later request or a concurrent configuration edit cannot change it.
+#[derive(Clone)]
+pub(super) struct SelectedKey {
+    pub(super) id: String,
+    pub(super) api_key: String,
+    pub(super) rotation_scope: String,
+}
+
+#[derive(Default)]
+pub(super) struct ApiKeyPoolSteps {
+    selections: HashMap<PoolKey, SelectedKey>,
+}
+
+struct PoolState {
+    revision: [u8; 32],
+    next_session: usize,
+    touched: Instant,
+}
+
+struct SessionState {
+    key_id: String,
+    steps: u32,
+    touched: Instant,
+}
+
+#[derive(Default)]
+struct KeyStore {
+    pools: HashMap<PoolKey, PoolState>,
+    sessions: HashMap<SessionKey, SessionState>,
+}
+
+fn store() -> &'static Mutex<KeyStore> {
+    static STORE: OnceLock<Mutex<KeyStore>> = OnceLock::new();
+    STORE.get_or_init(|| Mutex::new(KeyStore::default()))
+}
+
+fn append_hash_field(hash: &mut Sha256, value: &[u8]) {
+    hash.update((value.len() as u64).to_le_bytes());
+    hash.update(value);
+}
+
+fn revision(pool: &ApiKeyPool, candidates: &[ApiKeyCandidate]) -> [u8; 32] {
+    let mut hash = Sha256::new();
+    hash.update([pool.strategy as u8, u8::from(pool.quota_priority)]);
+    for candidate in candidates {
+        append_hash_field(&mut hash, candidate.id.as_bytes());
+        append_hash_field(&mut hash, candidate.api_key.as_bytes());
+        hash.update(candidate.steps.to_le_bytes());
+    }
+    hash.finalize().into()
+}
+
+fn selected(candidate: &ApiKeyCandidate) -> SelectedKey {
+    let mut hash = Sha256::new();
+    append_hash_field(&mut hash, candidate.id.as_bytes());
+    append_hash_field(&mut hash, candidate.api_key.as_bytes());
+    SelectedKey {
+        id: candidate.id.clone(),
+        api_key: candidate.api_key.clone(),
+        rotation_scope: format!("api-key:{:x}", hash.finalize()),
+    }
+}
+
+impl KeyStore {
+    fn forget(&mut self, pool_key: &PoolKey) {
+        if self.pools.remove(pool_key).is_some() {
+            self.sessions
+                .retain(|key, _| (&key.0, &key.1) != (&pool_key.0, &pool_key.1));
+        }
+    }
+
+    fn prepare_pool(&mut self, pool_key: &PoolKey, revision: [u8; 32], now: Instant) {
+        if self.pools.get(pool_key).is_some_and(|state| {
+            state.revision != revision || now.duration_since(state.touched) >= IDLE_TTL
+        }) {
+            self.forget(pool_key);
+        }
+        if self.pools.len() >= MAX_POOLS && !self.pools.contains_key(pool_key) {
+            if let Some(oldest) = self
+                .pools
+                .iter()
+                .min_by_key(|(_, state)| state.touched)
+                .map(|(key, _)| key.clone())
+            {
+                self.forget(&oldest);
+            }
+        }
+        self.pools
+            .entry(pool_key.clone())
+            .or_insert(PoolState {
+                revision,
+                next_session: 0,
+                touched: now,
+            })
+            .touched = now;
+    }
+
+    fn make_session_room(&mut self, session_key: &SessionKey, now: Instant) {
+        if self.sessions.len() < MAX_SESSIONS || self.sessions.contains_key(session_key) {
+            return;
+        }
+        self.sessions
+            .retain(|_, state| now.duration_since(state.touched) < IDLE_TTL);
+        if self.sessions.len() >= MAX_SESSIONS {
+            if let Some(oldest) = self
+                .sessions
+                .iter()
+                .min_by_key(|(_, state)| state.touched)
+                .map(|(key, _)| key.clone())
+            {
+                self.sessions.remove(&oldest);
+            }
+        }
+    }
+
+    /// One reservation is one model dispatch, including failed or canceled
+    /// requests. Selection and increment happen under the same mutex.
+    fn reserve(
+        &mut self,
+        pool_key: PoolKey,
+        client_identity: Option<&str>,
+        pool: &ApiKeyPool,
+        candidates: &[ApiKeyCandidate],
+        quota: &QuotaSelection,
+    ) -> Result<SelectedKey, ProxyError> {
+        let now = Instant::now();
+        self.prepare_pool(&pool_key, revision(pool, candidates), now);
+        let unavailable: HashSet<&str> = quota.unavailable.iter().map(String::as_str).collect();
+        let available: Vec<usize> = candidates
+            .iter()
+            .enumerate()
+            .filter(|(_, candidate)| !unavailable.contains(candidate.id.as_str()))
+            .map(|(index, _)| index)
+            .collect();
+        if available.is_empty() {
+            return Err(ProxyError::AuthError(
+                "All configured API keys are exhausted or invalid; refresh their quota or update the provider keys".into(),
+            ));
+        }
+        let preferred: HashSet<&str> = quota.preferred.iter().map(String::as_str).collect();
+        let prioritized: Vec<usize> = available
+            .iter()
+            .copied()
+            .filter(|index| preferred.contains(candidates[*index].id.as_str()))
+            .collect();
+        let eligible = if prioritized.is_empty() {
+            &available
+        } else {
+            &prioritized
+        };
+        let choose = |start: usize| {
+            (0..candidates.len())
+                .map(|offset| (start + offset) % candidates.len())
+                .find(|index| eligible.contains(index))
+                .expect("at least one API key is eligible")
+        };
+
+        let identity = client_identity
+            .map(str::trim)
+            .filter(|identity| !identity.is_empty())
+            .map(str::to_owned);
+        let session_key = (pool_key.0.clone(), pool_key.1.clone(), identity.clone());
+
+        // Without a stable client identity, session binding degrades to one
+        // new binding per request. Step scheduling uses a provider-wide cycle.
+        if identity.is_none() && pool.strategy == ApiKeySchedulingStrategy::Session {
+            let state = self.pools.get_mut(&pool_key).expect("pool is prepared");
+            let index = choose(state.next_session);
+            state.next_session = (index + 1) % candidates.len();
+            return Ok(selected(&candidates[index]));
+        }
+
+        let existing = self
+            .sessions
+            .get(&session_key)
+            .filter(|state| now.duration_since(state.touched) < IDLE_TTL);
+        let current_index = existing.and_then(|state| {
+            candidates
+                .iter()
+                .position(|candidate| candidate.id == state.key_id)
+        });
+        if let (Some(state), Some(index)) = (existing, current_index) {
+            let candidate = &candidates[index];
+            if !unavailable.contains(candidate.id.as_str())
+                && (pool.strategy == ApiKeySchedulingStrategy::Session
+                    || state.steps < candidate.steps)
+            {
+                let state = self
+                    .sessions
+                    .get_mut(&session_key)
+                    .expect("existing session");
+                state.steps = state.steps.saturating_add(1);
+                state.touched = now;
+                return Ok(selected(candidate));
+            }
+        }
+
+        let start = match current_index {
+            Some(index) => (index + 1) % candidates.len(),
+            None if pool.strategy == ApiKeySchedulingStrategy::Session => {
+                self.pools
+                    .get(&pool_key)
+                    .expect("pool is prepared")
+                    .next_session
+            }
+            None => 0,
+        };
+        let index = choose(start);
+        if pool.strategy == ApiKeySchedulingStrategy::Session {
+            self.pools
+                .get_mut(&pool_key)
+                .expect("pool is prepared")
+                .next_session = (index + 1) % candidates.len();
+        }
+        self.make_session_room(&session_key, now);
+        self.sessions.insert(
+            session_key,
+            SessionState {
+                key_id: candidates[index].id.clone(),
+                steps: 1,
+                touched: now,
+            },
+        );
+        Ok(selected(&candidates[index]))
+    }
+}
+
+impl RequestForwarder {
+    pub(super) async fn select_api_key_pool(
+        &self,
+        app_type: &AppType,
+        provider: &Provider,
+        client_identity: Option<&str>,
+        request_steps: &mut ApiKeyPoolSteps,
+        auth: &mut AuthInfo,
+        official_auth_passthrough: bool,
+    ) -> Result<Option<SelectedKey>, ProxyError> {
+        if !auth.is_static_api_key()
+            || official_auth_passthrough
+            || provider.has_official_category()
+            || provider.uses_managed_account_auth()
+            || provider
+                .meta
+                .as_ref()
+                .and_then(|meta| meta.auth_binding.as_ref())
+                .is_some_and(|binding| {
+                    matches!(
+                        binding.source,
+                        crate::provider::AuthBindingSource::ManagedAccount
+                    )
+                })
+        {
+            return Ok(None);
+        }
+        let pool_key = (app_type.as_str().to_string(), provider.id.clone());
+        let Some(pool) = provider
+            .meta
+            .as_ref()
+            .and_then(|meta| meta.api_key_pool.as_ref())
+            .filter(|pool| pool.enabled)
+        else {
+            store()
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .forget(&pool_key);
+            return Ok(None);
+        };
+        if let Some(selection) = request_steps.selections.get(&pool_key) {
+            auth.api_key.clone_from(&selection.api_key);
+            return Ok(Some(selection.clone()));
+        }
+        let candidates = pool.candidates(&auth.api_key);
+        let quota = if pool.quota_priority {
+            crate::services::api_key_pool::quota_selection(app_type, provider, &candidates).await
+        } else {
+            QuotaSelection::default()
+        };
+        let selection = store()
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .reserve(pool_key.clone(), client_identity, pool, &candidates, &quota)?;
+        auth.api_key.clone_from(&selection.api_key);
+        request_steps.selections.insert(pool_key, selection.clone());
+        log::debug!(
+            "[ApiKeyPool] {} provider={} key={}",
+            app_type.as_str(),
+            provider.id,
+            selection.id
+        );
+        Ok(Some(selection))
+    }
+}
+
+fn replacement_credential_value(value: &str, previous: &str, selected: &str) -> Option<String> {
+    if value == previous {
+        return Some(selected.to_owned());
+    }
+    let (scheme, credential) = value.split_once(' ')?;
+    (matches!(
+        scheme.to_ascii_lowercase().as_str(),
+        "bearer" | "token" | "apikey"
+    ) && credential.trim() == previous)
+        .then(|| format!("{scheme} {selected}"))
+}
+
+fn encoded_path_segment(value: &str) -> String {
+    let mut url = url::Url::parse("https://credential.invalid/").unwrap();
+    url.path_segments_mut().unwrap().pop_if_empty().push(value);
+    url.path_segments().unwrap().last().unwrap().to_owned()
+}
+
+fn decoded_path_segment(value: &str) -> String {
+    // Form decoding also decodes percent escapes. Protect literal path `+`
+    // and `&` first so they are not interpreted as form syntax.
+    let form = format!("value={}", value.replace('+', "%2B").replace('&', "%26"));
+    url::form_urlencoded::parse(form.as_bytes())
+        .next()
+        .unwrap()
+        .1
+        .into_owned()
+}
+
+fn credential_query_name(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "key"
+            | "api_key"
+            | "apikey"
+            | "api-key"
+            | "access_token"
+            | "token"
+            | "authorization"
+            | "x-api-key"
+            | "x-goog-api-key"
+            | "subscription-key"
+    )
+}
+
+/// Some gateways put the saved credential in a URL path/query in addition to
+/// the auth header. Match complete path segments, recognized credential query
+/// fields or userinfo values; never rewrite model names, tenants or the host.
+/// Do not canonicalize URLs that need no change.
+pub(super) fn replace_url_credential(url: &str, previous: &str, selected: &str) -> String {
+    if previous.is_empty() || previous == selected {
+        return url.to_owned();
+    }
+    let Ok(mut parsed) = url::Url::parse(url) else {
+        return url.to_owned();
+    };
+    let mut changed = false;
+    let path = parsed.path().to_owned();
+    let encoded_selected = encoded_path_segment(selected);
+    let next_path = path
+        .split('/')
+        .map(|segment| {
+            if segment == previous
+                || (segment.contains('%') && decoded_path_segment(segment) == previous)
+            {
+                encoded_selected.as_str()
+            } else {
+                segment
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("/");
+    if next_path != path {
+        parsed.set_path(&next_path);
+        changed = true;
+    }
+    let mut query_changed = false;
+    let pairs: Vec<_> = parsed
+        .query_pairs()
+        .map(|(name, value)| {
+            let replacement = credential_query_name(&name)
+                .then(|| replacement_credential_value(&value, previous, selected))
+                .flatten();
+            query_changed |= replacement.is_some();
+            let next = replacement.unwrap_or_else(|| value.into_owned());
+            (name.into_owned(), next)
+        })
+        .collect();
+    changed |= query_changed;
+    if query_changed {
+        parsed.query_pairs_mut().clear().extend_pairs(pairs);
+    }
+    if let Some(password) = parsed.password().map(str::to_owned) {
+        if decoded_path_segment(&password) == previous {
+            let _ = parsed.set_password(Some(selected));
+            changed = true;
+        }
+    }
+    if decoded_path_segment(parsed.username()) == previous {
+        let _ = parsed.set_username(selected);
+        changed = true;
+    }
+    if changed {
+        parsed.into()
+    } else {
+        url.to_owned()
+    }
+}
+
+/// Custom vendor auth headers may be configured through request overrides.
+/// Match a complete credential or a supported auth scheme so short keys cannot
+/// alter an unrelated tenant name or other business header.
+pub(super) fn replace_override_credentials(
+    headers: &mut http::HeaderMap,
+    overrides: Option<&LocalProxyRequestOverrides>,
+    previous: &str,
+    selected: &str,
+) {
+    if previous.is_empty() || previous == selected {
+        return;
+    }
+    let Some(overrides) = overrides else {
+        return;
+    };
+    for raw_name in overrides.headers.keys() {
+        let Ok(name) = http::HeaderName::from_bytes(raw_name.trim().as_bytes()) else {
+            continue;
+        };
+        if is_protected_local_proxy_override_header(&name) {
+            continue;
+        }
+        if let Some(value) = headers.get(&name).and_then(|value| value.to_str().ok()) {
+            if let Some(value) = replacement_credential_value(value, previous, selected) {
+                if let Ok(replacement) = http::HeaderValue::from_str(&value) {
+                    headers.insert(name, replacement);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn pool(strategy: &str) -> ApiKeyPool {
+        serde_json::from_value(json!({
+            "enabled": true,
+            "strategy": strategy,
+            "primarySteps": 1,
+            "keys": [{"id": "secondary", "apiKey": "secondary-key", "steps": 2}]
+        }))
+        .unwrap()
+    }
+
+    fn key(provider: &str) -> PoolKey {
+        ("codex".into(), provider.into())
+    }
+
+    fn reserve(
+        store: &mut KeyStore,
+        provider: &str,
+        identity: Option<&str>,
+        pool: &ApiKeyPool,
+        quota: &QuotaSelection,
+    ) -> String {
+        store
+            .reserve(
+                key(provider),
+                identity,
+                pool,
+                &pool.candidates("primary-key"),
+                quota,
+            )
+            .unwrap()
+            .id
+    }
+
+    #[test]
+    fn new_sessions_bind_round_robin_and_keep_their_key() {
+        let mut store = KeyStore::default();
+        let pool = pool("session");
+        let quota = QuotaSelection::default();
+        assert_eq!(
+            reserve(&mut store, "p", Some("a"), &pool, &quota),
+            "primary"
+        );
+        assert_eq!(
+            reserve(&mut store, "p", Some("b"), &pool, &quota),
+            "secondary"
+        );
+        assert_eq!(
+            reserve(&mut store, "p", Some("c"), &pool, &quota),
+            "primary"
+        );
+        for _ in 0..5 {
+            assert_eq!(
+                reserve(&mut store, "p", Some("b"), &pool, &quota),
+                "secondary"
+            );
+        }
+        assert_eq!(
+            reserve(&mut store, "other", Some("b"), &pool, &quota),
+            "primary"
+        );
+    }
+
+    #[test]
+    fn model_steps_follow_each_keys_configured_interval() {
+        let mut store = KeyStore::default();
+        let pool = pool("roundRobin");
+        let quota = QuotaSelection::default();
+        let ids: Vec<_> = (0..7)
+            .map(|_| reserve(&mut store, "p", Some("a"), &pool, &quota))
+            .collect();
+        assert_eq!(
+            ids,
+            [
+                "primary",
+                "secondary",
+                "secondary",
+                "primary",
+                "secondary",
+                "secondary",
+                "primary"
+            ]
+        );
+        assert_eq!(
+            reserve(&mut store, "p", Some("b"), &pool, &quota),
+            "primary"
+        );
+    }
+
+    #[test]
+    fn anonymous_requests_use_request_binding_or_a_provider_step_cycle() {
+        for (strategy, expected) in [
+            ("session", vec!["primary", "secondary", "primary"]),
+            ("roundRobin", vec!["primary", "secondary", "secondary"]),
+        ] {
+            let mut store = KeyStore::default();
+            let pool = pool(strategy);
+            let ids: Vec<_> = (0..3)
+                .map(|_| reserve(&mut store, "p", None, &pool, &QuotaSelection::default()))
+                .collect();
+            assert_eq!(ids, expected);
+        }
+    }
+
+    #[test]
+    fn quota_priority_is_applied_at_boundaries_and_exhaustion_switches_early() {
+        let mut store = KeyStore::default();
+        let pool = pool("session");
+        let secondary = QuotaSelection {
+            preferred: vec!["secondary".into()],
+            unavailable: vec![],
+        };
+        let primary = QuotaSelection {
+            preferred: vec!["primary".into()],
+            unavailable: vec![],
+        };
+        assert_eq!(
+            reserve(&mut store, "p", Some("a"), &pool, &secondary),
+            "secondary"
+        );
+        assert_eq!(
+            reserve(&mut store, "p", Some("a"), &pool, &primary),
+            "secondary"
+        );
+        assert_eq!(
+            reserve(&mut store, "p", Some("b"), &pool, &primary),
+            "primary"
+        );
+        let exhausted = QuotaSelection {
+            preferred: vec!["primary".into()],
+            unavailable: vec!["secondary".into()],
+        };
+        assert_eq!(
+            reserve(&mut store, "p", Some("a"), &pool, &exhausted),
+            "primary"
+        );
+        let all = QuotaSelection {
+            preferred: vec![],
+            unavailable: vec!["primary".into(), "secondary".into()],
+        };
+        assert!(store
+            .reserve(
+                key("p"),
+                Some("a"),
+                &pool,
+                &pool.candidates("primary-key"),
+                &all
+            )
+            .is_err());
+    }
+
+    #[test]
+    fn quota_ties_keep_the_secondary_strategy_and_unknowns_fall_back() {
+        let mut store = KeyStore::default();
+        let pool = pool("roundRobin");
+        let quota = QuotaSelection {
+            preferred: vec!["secondary".into(), "primary".into()],
+            unavailable: vec![],
+        };
+        let ids: Vec<_> = (0..3)
+            .map(|_| reserve(&mut store, "p", Some("a"), &pool, &quota))
+            .collect();
+        assert_eq!(ids, ["primary", "secondary", "secondary"]);
+        assert_eq!(
+            reserve(
+                &mut store,
+                "p",
+                Some("a"),
+                &pool,
+                &QuotaSelection::default()
+            ),
+            "primary"
+        );
+    }
+
+    #[test]
+    fn configuration_credentials_and_expiration_reset_assignments() {
+        let mut store = KeyStore::default();
+        let mut pool = pool("session");
+        let quota = QuotaSelection::default();
+        assert_eq!(
+            reserve(&mut store, "p", Some("a"), &pool, &quota),
+            "primary"
+        );
+        assert_eq!(
+            reserve(&mut store, "p", Some("b"), &pool, &quota),
+            "secondary"
+        );
+        pool.keys[0].api_key = "replacement-key".into();
+        assert_eq!(
+            reserve(&mut store, "p", Some("b"), &pool, &quota),
+            "primary"
+        );
+        store.prepare_pool(
+            &key("p"),
+            revision(&pool, &pool.candidates("primary-key")),
+            Instant::now() + IDLE_TTL,
+        );
+        assert_eq!(
+            reserve(&mut store, "p", Some("c"), &pool, &quota),
+            "primary"
+        );
+        store.forget(&key("p"));
+        assert!(store.sessions.is_empty());
+    }
+
+    #[test]
+    fn concurrent_steps_preserve_weighted_intervals() {
+        let store = Arc::new(Mutex::new(KeyStore::default()));
+        let barrier = Arc::new(std::sync::Barrier::new(60));
+        let threads: Vec<_> = (0..60)
+            .map(|_| {
+                let store = store.clone();
+                let barrier = barrier.clone();
+                std::thread::spawn(move || {
+                    barrier.wait();
+                    reserve(
+                        &mut store.lock().unwrap(),
+                        "p",
+                        Some("a"),
+                        &pool("roundRobin"),
+                        &QuotaSelection::default(),
+                    )
+                })
+            })
+            .collect();
+        let mut counts = HashMap::new();
+        for thread in threads {
+            *counts.entry(thread.join().unwrap()).or_insert(0) += 1;
+        }
+        assert_eq!(counts["primary"], 20);
+        assert_eq!(counts["secondary"], 40);
+    }
+
+    #[test]
+    fn url_credentials_are_replaced_without_changing_the_host() {
+        assert_eq!(
+            replace_url_credential(
+                "https://primary-key.example/gateway/primary-key/v1?key=primary-key&mode=responses",
+                "primary-key",
+                "secondary-key"
+            ),
+            "https://primary-key.example/gateway/secondary-key/v1?key=secondary-key&mode=responses"
+        );
+        assert_eq!(
+            replace_url_credential(
+                "https://example.test/v1?key=primary%2Bkey",
+                "primary+key",
+                "secondary+key"
+            ),
+            "https://example.test/v1?key=secondary%2Bkey"
+        );
+        assert_eq!(
+            replace_url_credential(
+                "https://example.test/v1?x=hello%20world",
+                "primary-key",
+                "secondary-key"
+            ),
+            "https://example.test/v1?x=hello%20world"
+        );
+        assert_eq!(
+            replace_url_credential(
+                "https://example.test/gateway/primary%2fkey/v1",
+                "primary/key",
+                "secondary/key"
+            ),
+            "https://example.test/gateway/secondary%2Fkey/v1"
+        );
+    }
+
+    #[test]
+    fn short_credentials_do_not_rewrite_business_fields() {
+        let result = replace_url_credential(
+            "https://test.example/gateway/test/v1/test-model?key=test&model=test-model&tenant=testTenant",
+            "test",
+            "alternate",
+        );
+        let parsed = url::Url::parse(&result).unwrap();
+        assert_eq!(parsed.host_str(), Some("test.example"));
+        assert_eq!(parsed.path(), "/gateway/alternate/v1/test-model");
+        let query: HashMap<_, _> = parsed.query_pairs().into_owned().collect();
+        assert_eq!(query["key"], "alternate");
+        assert_eq!(query["model"], "test-model");
+        assert_eq!(query["tenant"], "testTenant");
+        let overrides = LocalProxyRequestOverrides {
+            headers: HashMap::from([
+                ("x-custom-api-token".into(), "Token test".into()),
+                ("x-tenant".into(), "testTenant".into()),
+            ]),
+            body: None,
+        };
+        let mut headers = http::HeaderMap::new();
+        apply_local_proxy_header_overrides(&mut headers, Some(&overrides), false);
+        replace_override_credentials(&mut headers, Some(&overrides), "test", "alternate");
+        assert_eq!(headers["x-custom-api-token"], "Token alternate");
+        assert_eq!(headers["x-tenant"], "testTenant");
+    }
+}

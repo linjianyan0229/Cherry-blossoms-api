@@ -1,0 +1,20 @@
+{
+  "version": "4.0.47",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.47",
+  "items": [
+    {
+      "type": "new",
+      "zh": "供应商可并发发送模型请求，回传首个有效成功响应",
+      "zh-TW": "供應商可並行傳送模型請求，回傳首個有效成功回應",
+      "en": "Providers can send concurrent model requests and return the first valid success",
+      "ja": "モデルリクエストを並列送信し、最初の有効な成功応答を返せます"
+    },
+    {
+      "type": "improve",
+      "zh": "同批并发副本共用一个 Key，按副本计步并轮换上游 ID",
+      "zh-TW": "同批並行副本共用一個 Key，按副本計步並切換上游 ID",
+      "en": "One batch keeps one key, counts each replica and rotates upstream IDs at step limits",
+      "ja": "同じバッチは一つの Key を使い、複製ごとに計数して上流 ID を切り替えます"
+    }
+  ]
+}

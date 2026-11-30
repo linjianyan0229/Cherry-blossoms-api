@@ -74,7 +74,7 @@ export function SessionIdRotationField({
       <p id={`${id}-help`} className="text-xs text-muted-foreground">
         {t("providerForm.sessionIdRotationHelp", {
           defaultValue:
-            "Local proxy only. Each model request counts as one step, including failures, cancellations and tool continuations. Internal proxy retries reuse the same step and ID. Tool execution and SSE chunks do not add steps. After N steps, the next request starts a new ID. Local history is preserved. Requires a stable client session ID; upstream counting may differ.",
+            "Local proxy only. Each dispatched model copy counts as one step, including failures, cancellations and tool continuations. Internal proxy retries reuse that copy’s step and ID. Tool execution, auxiliary requests and SSE chunks do not add steps. After N steps, the next copy starts a new ID. Local history is preserved. Requires a stable client session ID; upstream counting may differ.",
         })}
       </p>
       {enabled && (

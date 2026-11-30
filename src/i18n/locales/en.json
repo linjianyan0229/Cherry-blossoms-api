@@ -67,7 +67,7 @@
     "session": "One key per session",
     "roundRobin": "Rotate by model steps",
     "sessionHelp": "New sessions are assigned keys in order: session A → Key 1, B → Key 2, C → Key 1. A session keeps its assigned key. Without a stable client session ID, each request is assigned a key instead.",
-    "stepsHelp": "Within each session, keys rotate after their configured number of model steps. Failures, cancellations and tool continuations count as steps; internal proxy retries keep the same key. Without a session ID, rotation is counted across requests.",
+    "stepsHelp": "Within each session, keys rotate after their configured number of model steps. Concurrent copies stay on the same key, and each counts as a step; reaching the limit switches keys for the next request batch. Failures, cancellations and tool continuations count; internal retries keep the same key. Without a session ID, steps are counted across requests.",
     "primaryHint": "Key 1 is the primary API key above. Add at least one different key below.",
     "primarySteps": "Key 1 model steps",
     "keyName": "Key {{number}} name (optional)",
@@ -1824,7 +1824,7 @@
   "providerForm": {
     "sessionIdRotation": "Rotate upstream session ID",
     "sessionIdRotationLimit": "Model steps per session ID",
-    "sessionIdRotationHelp": "Local proxy only. Each model request counts as one step, including failures, cancellations and tool continuations. Internal proxy retries reuse the same step and ID. Tool execution and SSE chunks do not add steps. After N steps, the next request starts a new ID. Local history is preserved. Requires a stable client session ID; upstream counting may differ.",
+    "sessionIdRotationHelp": "Local proxy only. Each dispatched model copy counts as one step, including failures, cancellations and tool continuations. Internal proxy retries reuse that copy’s step and ID. Tool execution, auxiliary requests and SSE chunks do not add steps. After N steps, the next copy starts a new ID. Local history is preserved. Requires a stable client session ID; upstream counting may differ.",
     "sessionIdRotationInvalid": "Enter an integer from 1 to 4294967295.",
     "billingMultiplier": "Provider cost multiplier",
     "billingMultiplierHelp": "Every model's reference price for this provider is multiplied by this value to estimate what requests through local routing cost. 0.5 means half price; leave blank for 1×. Only affects future requests; in direct mode (routing off), usage imported from session logs is still counted at 1×.",
@@ -2063,7 +2063,11 @@
     "reasoningEffortOff": "Don't send",
     "reasoningEffortPassthrough": "Send as is",
     "directModeFormatInUse": "This card is in use in direct mode: saving it with this format makes requests fail. Switch to routing or Aggregation first.",
-    "directModeFormatSwitch": "This format doesn't work in direct mode; switch to routing or Aggregation to use this card."
+    "directModeFormatSwitch": "This format doesn't work in direct mode; switch to routing or Aggregation to use this card.",
+    "requestConcurrency": "Concurrent requests",
+    "requestConcurrencyCount": "Concurrent request count",
+    "requestConcurrencyHelp": "Local proxy only. Send copies of each model request concurrently using the same key. Return the first valid successful response and cancel the others. Each copy counts as a model step. Auxiliary requests are not copied. More requests may increase usage and cost; cancellation does not guarantee that the upstream stops billing.",
+    "requestConcurrencyInvalid": "Enter an integer from 1 to 32."
   },
   "copilot": {
     "automaticFormat": "Selected automatically by routing",

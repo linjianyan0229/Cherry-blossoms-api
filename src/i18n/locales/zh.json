@@ -67,7 +67,7 @@
     "session": "每个会话固定一个 Key",
     "roundRobin": "按模型步数轮换 Key",
     "sessionHelp": "新会话按顺序分配：会话 A → Key 1，B → Key 2，C → Key 1。会话内保持同一个 Key。客户端没有稳定的会话 ID 时，改为按请求轮流分配。",
-    "stepsHelp": "每个会话内，按各 Key 设置的模型步数轮流使用。失败、取消和工具续答也计步；代理内部重试沿用本步的 Key。没有会话 ID 时，按请求累计轮换。",
+    "stepsHelp": "每个会话内，Key 达到所设模型步数后轮换。同一批并发副本固定使用一个 Key，每个副本都计步，达到阈值后下一批请求换 Key。失败、取消和工具续调计步；内部重试保留同一个 Key。没有会话 ID 时，跨请求累计步数。",
     "primaryHint": "Key 1 为上方的主 API Key。请在下方添加至少一个不同的 Key。",
     "primarySteps": "Key 1 模型步数",
     "keyName": "Key {{number}} 名称（可选）",
@@ -1824,7 +1824,7 @@
   "providerForm": {
     "sessionIdRotation": "轮换上游会话 ID",
     "sessionIdRotationLimit": "每个 ID 的模型步骤数",
-    "sessionIdRotationHelp": "仅本地路由生效。每次模型请求计 1 步，失败、取消和工具续调均计数；代理内部重试沿用同一步及 ID。工具执行和 SSE 数据块不额外计步。满 N 步后下一次请求使用新 ID，本地历史保持完整。需要客户端提供稳定会话 ID；上游内部计数可能不同。",
+    "sessionIdRotationHelp": "仅对本地代理生效。每个已发送模型副本计一步，包括失败、取消和工具结果后的续调；代理内部重试复用该副本的步骤和 ID。工具执行、辅助请求和 SSE 数据块不计步。达到 N 步后，下一个副本使用新 ID，保留本地历史。需要稳定的客户端会话 ID；上游计步可能不同。",
     "sessionIdRotationInvalid": "请输入 1 到 4294967295 的整数。",
     "billingMultiplier": "供应商费用倍率",
     "billingMultiplierHelp": "该供应商所有模型的参考价都乘以这个值，用来估算经本地路由的请求花了多少钱。0.5 即半价，留空为 1 倍。只影响之后的请求；不开路由（直连）时从会话记录导入的用量仍按 1 倍统计。",
@@ -2063,7 +2063,11 @@
     "reasoningEffortOff": "不发送",
     "reasoningEffortPassthrough": "原样发送",
     "directModeFormatInUse": "这张卡正在直连使用：改成这种格式后保存，请求会失败。请先切到路由或聚合。",
-    "directModeFormatSwitch": "直连模式下用不了这种格式，切到路由或聚合后才能用这张卡。"
+    "directModeFormatSwitch": "直连模式下用不了这种格式，切到路由或聚合后才能用这张卡。",
+    "requestConcurrency": "并发请求",
+    "requestConcurrencyCount": "并发请求数",
+    "requestConcurrencyHelp": "仅对本地代理生效。将每次模型请求同时发送多个副本，同一批使用同一个 Key，回传首个有效成功响应并取消其余请求。每个副本计一个模型步数，辅助请求不复制。增加请求可能增加用量和费用，取消不保证上游停止计费。",
+    "requestConcurrencyInvalid": "请输入 1 到 32 的整数。"
   },
   "copilot": {
     "automaticFormat": "由路由按模型自动选择",

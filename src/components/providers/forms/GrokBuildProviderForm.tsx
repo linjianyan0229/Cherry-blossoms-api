@@ -37,6 +37,10 @@ import {
   useSessionIdRotation,
 } from "./SessionIdRotationField";
 import {
+  RequestConcurrencyField,
+  useRequestConcurrency,
+} from "./RequestConcurrencyField";
+import {
   ApiKeyPoolField,
   apiKeyPoolErrorDefaults,
   apiKeyPoolPrimaryKey,
@@ -179,6 +183,10 @@ export function GrokBuildProviderForm({
   const sessionIdRotation = useSessionIdRotation(
     initialData?.meta?.sessionIdRotation,
     providerId,
+  );
+  const requestConcurrency = useRequestConcurrency(
+    initialData?.meta?.requestConcurrency,
+    providerId ?? initialData,
   );
   const apiKeyPool = useApiKeyPool(
     initialData?.meta?.apiKeyPool,
@@ -456,6 +464,14 @@ export function GrokBuildProviderForm({
       return;
     }
 
+    if (!requestConcurrency.valid) {
+      toast.error(
+        t("providerForm.requestConcurrencyInvalid", {
+          defaultValue: "Enter an integer from 1 to 32.",
+        }),
+      );
+      return;
+    }
     if (!sessionIdRotation.valid) {
       toast.error(
         t("providerForm.sessionIdRotationInvalid", {
@@ -504,6 +520,7 @@ export function GrokBuildProviderForm({
       customUserAgent: customUserAgent.trim() || undefined,
       billingMultiplier: billingMultiplier.trim() || undefined,
       sessionIdRotation: sessionIdRotation.config,
+      requestConcurrency: requestConcurrency.config,
       apiKeyPool: supportsApiKeyPool
         ? apiKeyPool.config
         : apiKeyPool.config
@@ -638,6 +655,11 @@ export function GrokBuildProviderForm({
               onLocalProxyHeadersOverrideChange={setHeadersOverride}
               localProxyBodyOverride={bodyOverride}
               onLocalProxyBodyOverrideChange={setBodyOverride}
+            />
+
+            <RequestConcurrencyField
+              id="grokbuild-request-concurrency"
+              {...requestConcurrency.fieldProps}
             />
 
             <SessionIdRotationField

@@ -94,6 +94,10 @@ import {
   useSessionIdRotation,
 } from "./SessionIdRotationField";
 import {
+  RequestConcurrencyField,
+  useRequestConcurrency,
+} from "./RequestConcurrencyField";
+import {
   ApiKeyPoolField,
   apiKeyPoolErrorDefaults,
   apiKeyPoolPrimaryKey,
@@ -803,6 +807,10 @@ function ProviderFormFull({
     `${appId}:${providerId ?? "new"}`,
   );
   const supportsSessionIdRotation = appHas(appId, "localProxy");
+  const requestConcurrency = useRequestConcurrency(
+    initialData?.meta?.requestConcurrency,
+    `${appId}:${providerId ?? "new"}`,
+  );
   const [billingMultiplier, setBillingMultiplier] = useState(
     initialData?.meta?.billingMultiplier ?? "",
   );
@@ -1571,6 +1579,14 @@ function ProviderFormFull({
       toast.error(
         t(`apiKeyPool.${poolError}`, {
           defaultValue: apiKeyPoolErrorDefaults[poolError],
+        }),
+      );
+      return;
+    }
+    if (supportsSessionIdRotation && !requestConcurrency.valid) {
+      toast.error(
+        t("providerForm.requestConcurrencyInvalid", {
+          defaultValue: "Enter an integer from 1 to 32.",
         }),
       );
       return;
@@ -2401,6 +2417,9 @@ function ProviderFormFull({
       sessionIdRotation: supportsSessionIdRotation
         ? sessionIdRotation.config
         : initialData?.meta?.sessionIdRotation,
+      requestConcurrency: supportsSessionIdRotation
+        ? requestConcurrency.config
+        : initialData?.meta?.requestConcurrency,
       apiKeyPool: supportsApiKeyPool
         ? apiKeyPool.config
         : apiKeyPool.config
@@ -3364,6 +3383,13 @@ function ProviderFormFull({
               model={geminiModel}
               onModelChange={handleGeminiModelChange}
               speedTestEndpoints={speedTestEndpoints}
+            />
+          )}
+
+          {supportsSessionIdRotation && (
+            <RequestConcurrencyField
+              id={`${appId}-request-concurrency`}
+              {...requestConcurrency.fieldProps}
             />
           )}
 

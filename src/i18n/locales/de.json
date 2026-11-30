@@ -67,7 +67,7 @@
     "session": "Ein Schlüssel pro Sitzung",
     "roundRobin": "Nach Modellschritten wechseln",
     "sessionHelp": "Neue Sitzungen erhalten der Reihe nach Schlüssel: Sitzung A → Schlüssel 1, B → Schlüssel 2, C → Schlüssel 1. Eine Sitzung behält ihren Schlüssel. Ohne stabile Sitzungs-ID des Clients wird stattdessen pro Anfrage zugewiesen.",
-    "stepsHelp": "Innerhalb jeder Sitzung wird nach der für den Schlüssel eingestellten Anzahl an Modellschritten gewechselt. Fehler, Abbrüche und Fortsetzungen nach Werkzeugaufrufen zählen mit; interne Proxy-Wiederholungen verwenden denselben Schlüssel. Ohne Sitzungs-ID wird über alle Anfragen hinweg gezählt.",
+    "stepsHelp": "Innerhalb jeder Sitzung wechseln die Schlüssel nach der eingestellten Anzahl von Modellschritten. Parallele Kopien einer Gruppe bleiben beim selben Schlüssel und zählen einzeln; nach Erreichen des Limits wechselt die nächste Anfragegruppe den Schlüssel. Fehler, Abbrüche und Werkzeugfortsetzungen zählen mit; interne Wiederholungen behalten den Schlüssel. Ohne Sitzungs-ID werden Schritte über Anfragen hinweg gezählt.",
     "primaryHint": "Schlüssel 1 ist der Hauptschlüssel oben. Fügen Sie unten mindestens einen anderen Schlüssel hinzu.",
     "primarySteps": "Modellschritte für Schlüssel 1",
     "keyName": "Name für Schlüssel {{number}} (optional)",
@@ -1824,7 +1824,7 @@
   "providerForm": {
     "sessionIdRotation": "Upstream-Sitzungs-ID wechseln",
     "sessionIdRotationLimit": "Modellschritte pro Sitzungs-ID",
-    "sessionIdRotationHelp": "Nur über den lokalen Proxy. Jede Modellanfrage zählt als ein Schritt, einschließlich Fehlern, Abbrüchen und Fortsetzungen nach Werkzeugaufrufen. Interne Proxy-Wiederholungen verwenden denselben Schritt und dieselbe ID. Werkzeugausführung und SSE-Blöcke zählen nicht mit. Nach N Schritten verwendet die nächste Anfrage eine neue ID. Lokaler Verlauf bleibt erhalten. Erfordert eine stabile Sitzungs-ID des Clients; Upstream kann anders zählen.",
+    "sessionIdRotationHelp": "Nur über den lokalen Proxy. Jede gesendete Modellkopie zählt als Schritt, auch bei Fehlern, Abbrüchen und Fortsetzungen nach Werkzeugergebnissen. Interne Wiederholungen verwenden Schritt und ID dieser Kopie erneut. Werkzeugausführung, Hilfsanfragen und SSE-Blöcke zählen nicht. Nach N Schritten nutzt die nächste Kopie eine neue ID. Der lokale Verlauf bleibt erhalten. Eine stabile Client-Sitzungs-ID ist erforderlich; der Anbieter kann anders zählen.",
     "sessionIdRotationInvalid": "Geben Sie eine ganze Zahl zwischen 1 und 4294967295 ein.",
     "billingMultiplier": "Kostenfaktor des Anbieters",
     "billingMultiplierHelp": "Der Referenzpreis jedes Modells dieses Anbieters wird mit diesem Wert multipliziert, um die Kosten von Anfragen über das lokale Routing zu schätzen. 0,5 bedeutet halber Preis; leer lassen für 1×. Gilt nur für künftige Anfragen; im Direktmodus (Routing aus) wird aus Sitzungsprotokollen importierte Nutzung weiter mit 1× gezählt.",
@@ -2063,7 +2063,11 @@
     "reasoningEffortOff": "Nicht senden",
     "reasoningEffortPassthrough": "Unverändert senden",
     "directModeFormatInUse": "Diese Karte wird im Direktmodus verwendet: Wenn Sie sie mit diesem Format speichern, schlagen Anfragen fehl. Wechseln Sie zuerst zu Routing oder Aggregation.",
-    "directModeFormatSwitch": "Dieses Format funktioniert im Direktmodus nicht; wechseln Sie zu Routing oder Aggregation, um diese Karte zu verwenden."
+    "directModeFormatSwitch": "Dieses Format funktioniert im Direktmodus nicht; wechseln Sie zu Routing oder Aggregation, um diese Karte zu verwenden.",
+    "requestConcurrency": "Parallele Anfragen",
+    "requestConcurrencyCount": "Anzahl paralleler Anfragen",
+    "requestConcurrencyHelp": "Nur über den lokalen Proxy. Kopien jeder Modellanfrage werden gleichzeitig mit demselben Schlüssel gesendet. Die erste gültige erfolgreiche Antwort wird zurückgegeben, die übrigen werden abgebrochen. Jede Kopie zählt als Modellschritt; Hilfsanfragen werden nicht kopiert. Mehr Anfragen können Verbrauch und Kosten erhöhen. Ein Abbruch garantiert keinen Stopp der Abrechnung beim Anbieter.",
+    "requestConcurrencyInvalid": "Geben Sie eine ganze Zahl von 1 bis 32 ein."
   },
   "copilot": {
     "automaticFormat": "Wird automatisch vom Routing gewählt",

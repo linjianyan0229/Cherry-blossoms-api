@@ -30,6 +30,10 @@ import {
   useSessionIdRotation,
 } from "./SessionIdRotationField";
 import {
+  RequestConcurrencyField,
+  useRequestConcurrency,
+} from "./RequestConcurrencyField";
+import {
   ApiKeyPoolField,
   apiKeyPoolErrorDefaults,
   apiKeyPoolPrimaryKey,
@@ -278,6 +282,10 @@ export function ClaudeDesktopProviderForm({
   const { t } = useTranslation();
   const sessionIdRotation = useSessionIdRotation(
     initialData?.meta?.sessionIdRotation,
+    initialData,
+  );
+  const requestConcurrency = useRequestConcurrency(
+    initialData?.meta?.requestConcurrency,
     initialData,
   );
   const initialMode = isOAuthProviderType(initialData?.meta?.providerType)
@@ -812,6 +820,14 @@ export function ClaudeDesktopProviderForm({
       });
       return;
     }
+    if (effectiveMode === "proxy" && !requestConcurrency.valid) {
+      toast.error(
+        t("providerForm.requestConcurrencyInvalid", {
+          defaultValue: "Enter an integer from 1 to 32.",
+        }),
+      );
+      return;
+    }
     if (effectiveMode === "proxy" && !sessionIdRotation.valid) {
       toast.error(
         t("providerForm.sessionIdRotationInvalid", {
@@ -1026,6 +1042,7 @@ export function ClaudeDesktopProviderForm({
       ...(initialData?.meta ?? {}),
       claudeDesktopMode: effectiveMode,
       sessionIdRotation: sessionIdRotation.config,
+      requestConcurrency: requestConcurrency.config,
       apiKeyPool: supportsApiKeyPool
         ? apiKeyPool.config
         : apiKeyPool.config
@@ -1366,6 +1383,10 @@ export function ClaudeDesktopProviderForm({
                       />
                     )}
 
+                  <RequestConcurrencyField
+                    id="claude-desktop-request-concurrency"
+                    {...requestConcurrency.fieldProps}
+                  />
                   <SessionIdRotationField
                     id="claude-desktop-session-id-rotation"
                     {...sessionIdRotation.fieldProps}

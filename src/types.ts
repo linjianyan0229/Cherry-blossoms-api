@@ -248,6 +248,8 @@ export interface ProviderMeta {
   localProxyRequestOverrides?: LocalProxyRequestOverrides;
   // Local proxy only; model steps include failures/cancellations; internal retries count once.
   sessionIdRotation?: SessionIdRotation;
+  // Local proxy only. Concurrent copies use one key and each consume a model step.
+  requestConcurrency?: RequestConcurrency;
   // Local proxy only. The existing native API key remains the primary key.
   apiKeyPool?: ApiKeyPool;
   // Whether this provider is currently projected into an additive app's live config.
@@ -266,6 +268,12 @@ export interface SessionIdRotation {
   enabled: boolean;
   // Model steps per upstream ID; positive u32, also validated by Rust.
   maxCalls: number;
+}
+
+export interface RequestConcurrency {
+  enabled: boolean;
+  // Concurrent copies of a model request; integer from 1 to 32.
+  count: number;
 }
 
 export type ApiKeySchedulingStrategy = "session" | "roundRobin";

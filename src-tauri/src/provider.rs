@@ -571,6 +571,49 @@ pub struct SessionIdRotation {
     pub max_calls: std::num::NonZeroU32,
 }
 
+pub const MAX_REQUEST_CONCURRENCY: u32 = 32;
+
+fn default_request_concurrency_count() -> u32 {
+    10
+}
+
+fn deserialize_request_concurrency_count<'de, D>(deserializer: D) -> Result<u32, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let count = u32::deserialize(deserializer)?;
+    if (1..=MAX_REQUEST_CONCURRENCY).contains(&count) {
+        Ok(count)
+    } else {
+        Err(serde::de::Error::custom(
+            "Request concurrency must be an integer from 1 to 32.",
+        ))
+    }
+}
+
+/// Race copies of one prepared model request through the local proxy.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestConcurrency {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(
+        default = "default_request_concurrency_count",
+        deserialize_with = "deserialize_request_concurrency_count"
+    )]
+    pub count: u32,
+}
+
+impl RequestConcurrency {
+    pub fn effective_count(&self) -> u32 {
+        if self.enabled && (1..=MAX_REQUEST_CONCURRENCY).contains(&self.count) {
+            self.count
+        } else {
+            1
+        }
+    }
+}
+
 /// How static API keys are assigned by the local proxy.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -852,6 +895,9 @@ pub struct ProviderMeta {
     /// Static-key scheduling shared by route and aggregation proxy modes.
     #[serde(rename = "apiKeyPool", skip_serializing_if = "Option::is_none")]
     pub api_key_pool: Option<ApiKeyPool>,
+    /// Concurrent copies use one selected key and count each model dispatch.
+    #[serde(rename = "requestConcurrency", skip_serializing_if = "Option::is_none")]
+    pub request_concurrency: Option<RequestConcurrency>,
     /// 累加模式应用中，该 provider 是否已写入 live config。
     /// `None` 表示旧数据/未知状态，`Some(false)` 表示明确仅存在于数据库中。
     #[serde(rename = "liveConfigManaged", skip_serializing_if = "Option::is_none")]
@@ -1466,6 +1512,58 @@ mod tests {
 
     fn key_pool(value: serde_json::Value) -> ApiKeyPool {
         serde_json::from_value(value).unwrap()
+    }
+
+    #[test]
+    fn request_concurrency_defaults_bounds_and_metadata_roundtrip() {
+        use super::RequestConcurrency;
+        let off: RequestConcurrency = serde_json::from_value(json!({})).unwrap();
+        assert!(!off.enabled);
+        assert_eq!(off.count, 10);
+        assert_eq!(off.effective_count(), 1);
+        for count in [1, 10, 32] {
+            let config: RequestConcurrency =
+                serde_json::from_value(json!({"enabled": true, "count": count})).unwrap();
+            assert_eq!(config.effective_count(), count);
+        }
+        for count in [
+            json!(0),
+            json!(33),
+            json!(-1),
+            json!(1.5),
+            json!("10"),
+            json!(null),
+        ] {
+            assert!(serde_json::from_value::<RequestConcurrency>(
+                json!({"enabled": true, "count": count})
+            )
+            .is_err());
+        }
+        let meta: ProviderMeta = serde_json::from_value(json!({
+            "requestConcurrency": {"enabled": true, "count": 10},
+            "sessionIdRotation": {"enabled": true, "maxCalls": 100},
+            "customUserAgent": "test-agent"
+        }))
+        .unwrap();
+        let encoded = serde_json::to_value(meta).unwrap();
+        assert_eq!(
+            encoded["requestConcurrency"],
+            json!({"enabled": true, "count": 10})
+        );
+        assert_eq!(encoded["sessionIdRotation"]["maxCalls"], 100);
+        assert_eq!(encoded["customUserAgent"], "test-agent");
+        assert!(serde_json::to_value(ProviderMeta::default())
+            .unwrap()
+            .get("requestConcurrency")
+            .is_none());
+        assert_eq!(
+            RequestConcurrency {
+                enabled: true,
+                count: u32::MAX
+            }
+            .effective_count(),
+            1
+        );
     }
 
     #[test]

@@ -67,7 +67,7 @@
     "session": "每個對話固定一個 Key",
     "roundRobin": "依模型步數輪換 Key",
     "sessionHelp": "新對話依序分配：對話 A → Key 1，B → Key 2，C → Key 1。對話內維持同一個 Key。用戶端沒有穩定的對話 ID 時，改為依請求輪流分配。",
-    "stepsHelp": "每個對話內，依各 Key 設定的模型步數輪流使用。失敗、取消和工具續答也計步；代理內部重試沿用本步的 Key。沒有對話 ID 時，依請求累計輪換。",
+    "stepsHelp": "每個工作階段內，Key 達到設定的模型步數後輪替。同一批並行副本固定使用相同 Key，每個副本皆計步，達到門檻後下一批請求換 Key。失敗、取消與工具續調計步；內部重試保留相同 Key。沒有工作階段 ID 時，跨請求累計步數。",
     "primaryHint": "Key 1 為上方的主要 API Key。請在下方新增至少一個不同的 Key。",
     "primarySteps": "Key 1 模型步數",
     "keyName": "Key {{number}} 名稱（選填）",
@@ -1824,7 +1824,7 @@
   "providerForm": {
     "sessionIdRotation": "輪換上游對話 ID",
     "sessionIdRotationLimit": "每個對話 ID 的模型步數",
-    "sessionIdRotationHelp": "僅在本機代理生效。每次模型請求計為一步，包括失敗、取消和工具續答；代理內部重試沿用同一步和 ID，工具執行及 SSE 分片不計步。達到 N 步後，下次請求使用新 ID，本機歷史保留。需要穩定的用戶端對話 ID；上游的計數方式可能不同。",
+    "sessionIdRotationHelp": "僅對本機代理生效。每個已傳送模型副本計一步，包括失敗、取消與工具結果後的續調；代理內部重試沿用該副本的步數與 ID。工具執行、輔助請求與 SSE 資料塊不計步。達到 N 步後，下一個副本使用新 ID，保留本機歷史。需要穩定的用戶端工作階段 ID；上游計步可能不同。",
     "sessionIdRotationInvalid": "請輸入 1 到 4294967295 的整數。",
     "billingMultiplier": "供應商費用倍率",
     "billingMultiplierHelp": "該供應商所有模型的參考價都乘以這個值，用來估算經本機路由的請求花了多少錢。0.5 即半價，留空為 1 倍。只影響之後的請求；不開路由（直連）時從會話記錄匯入的用量仍按 1 倍統計。",
@@ -2063,7 +2063,11 @@
     "reasoningEffortOff": "不送出",
     "reasoningEffortPassthrough": "原樣送出",
     "directModeFormatInUse": "這張卡正在直連使用：改成這種格式後儲存，請求會失敗。請先切到路由或聚合。",
-    "directModeFormatSwitch": "直連模式下用不了這種格式，切到路由或聚合後才能用這張卡。"
+    "directModeFormatSwitch": "直連模式下用不了這種格式，切到路由或聚合後才能用這張卡。",
+    "requestConcurrency": "並行請求",
+    "requestConcurrencyCount": "並行請求數",
+    "requestConcurrencyHelp": "僅對本機代理生效。將每次模型請求同時傳送多個副本，同一批使用相同 Key，回傳首個有效成功回應並取消其餘請求。每個副本計一個模型步數，輔助請求不複製。增加請求可能增加用量和費用，取消不保證上游停止計費。",
+    "requestConcurrencyInvalid": "請輸入 1 到 32 的整數。"
   },
   "copilot": {
     "automaticFormat": "由路由依模型自動選擇",

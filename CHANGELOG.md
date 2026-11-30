@@ -5,6 +5,19 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.47] - 2026-11-30
+
+### Added / 新增
+
+- Providers can opt into concurrent model requests in the local proxy, using a configurable count from 1 to 32 (default input: 10). The first response that passes the existing HTTP and response checks is returned; remaining attempts are canceled. The setting defaults off and applies in both routing and aggregation modes.
+  供应商新增并发请求开关，可在本地代理中把一次模型请求并发为 1～32 个副本，默认输入 10、默认关闭。回传首个通过已有 HTTP 和响应检查的成功副本，取消其余尝试，支持路由和聚合模式。
+- All replicas in one batch retain the same selected API key. Each dispatched replica consumes a model step, including failures and cancellations; internal repair retries retain their replica reservation. Key scheduling reserves the batch atomically, while upstream session ID rotation assigns each replica to the appropriate counting segment. Local history and `previous_response_id` remain unchanged.
+  同批副本固定使用已选 Key；每个发送副本计一个模型步骤，失败和取消也计步，内部修复重试复用对应副本的预约。Key 调度按批次原子计步，上游会话 ID 按副本分段，本地历史和 `previous_response_id` 保留。
+- Auxiliary requests such as standalone search, dedicated compaction, model discovery and token counting keep their existing single-request behavior. Direct connections also remain single requests. Canceling a replica does not guarantee that the upstream stops generation or waives usage charges.
+  独立搜索、专用压缩、模型发现和 token 计数等辅助请求保持单次调用；直连也保持单次请求。取消副本不能保证上游停止生成或免除用量费用。
+
+See [the concurrent request guide](docs/guides/concurrent-requests-zh.md) and the [v4.0.47 release notes](docs/release-notes/v4.0.47-zh.md).
+
 ## [4.0.46] - 2026-11-30
 
 This fork integrates upstream v4.0.45 at be8dddcd, preserving multi-key scheduling, independent session IDs and the existing updater channel.

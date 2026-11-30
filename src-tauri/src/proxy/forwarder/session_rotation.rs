@@ -33,25 +33,37 @@ struct Segment {
 /// session ID and API key; each provider/key keeps its own ID and counter.
 #[derive(Default)]
 pub(super) struct SessionRotationSteps {
-    ids: HashMap<SessionKey, String>,
+    ids: HashMap<(SessionKey, usize), String>,
     pub(super) api_keys: super::api_key_pool::ApiKeyPoolSteps,
 }
 
 impl SessionRotationSteps {
+    #[cfg(test)]
     fn get_or_reserve(
         &mut self,
         key: SessionKey,
         initial_id: &str,
         limit: Option<u32>,
     ) -> Option<String> {
-        if let Some(id) = self.ids.get(&key) {
+        self.get_or_reserve_replica(key, initial_id, limit, 0)
+    }
+
+    fn get_or_reserve_replica(
+        &mut self,
+        key: SessionKey,
+        initial_id: &str,
+        limit: Option<u32>,
+        replica_index: usize,
+    ) -> Option<String> {
+        let request_key = (key.clone(), replica_index);
+        if let Some(id) = self.ids.get(&request_key) {
             return Some(id.clone());
         }
         let id = store()
             .lock()
             .unwrap_or_else(|error| error.into_inner())
             .reserve(key.clone(), initial_id, limit)?;
-        self.ids.insert(key, id.clone());
+        self.ids.insert(request_key, id.clone());
         Some(id)
     }
 }
@@ -175,7 +187,7 @@ pub(super) fn counts_as_model_call(method: &http::Method, endpoint: &str) -> boo
 
 impl RequestForwarder {
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn rotate_upstream_session(
+    pub(super) fn rotate_upstream_session_replica(
         &self,
         app_type: &AppType,
         provider: &Provider,
@@ -184,6 +196,7 @@ impl RequestForwarder {
         rotation_steps: &mut SessionRotationSteps,
         headers: &mut http::HeaderMap,
         body: &mut Value,
+        replica_index: usize,
     ) {
         let Some(client_identity) = client_identity else {
             return;
@@ -207,7 +220,8 @@ impl RequestForwarder {
             .iter()
             .find_map(|name| headers.get(*name)?.to_str().ok().filter(|s| !s.is_empty()))
             .unwrap_or(client_identity);
-        let Some(id) = rotation_steps.get_or_reserve(key, initial_id, limit) else {
+        let Some(id) = rotation_steps.get_or_reserve_replica(key, initial_id, limit, replica_index)
+        else {
             return;
         };
         rewrite_identity(headers, body, &id);
@@ -283,6 +297,38 @@ mod tests {
 
     fn key(app: &str, provider: &str, session: &str) -> SessionKey {
         (app.into(), provider.into(), session.into(), String::new())
+    }
+
+    #[test]
+    fn concurrent_replicas_split_at_the_session_limit_and_retries_reuse_each_slot() {
+        let key = key("codex", "p", &uuid::Uuid::new_v4().to_string());
+        let mut batch = SessionRotationSteps::default();
+        let ids: Vec<_> = (0..6)
+            .map(|index| {
+                batch
+                    .get_or_reserve_replica(key.clone(), "original", Some(2), index)
+                    .unwrap()
+            })
+            .collect();
+        assert_eq!(ids[0], ids[1]);
+        assert_eq!(ids[2], ids[3]);
+        assert_eq!(ids[4], ids[5]);
+        assert_ne!(ids[0], ids[2]);
+        assert_ne!(ids[2], ids[4]);
+        let mut later = SessionRotationSteps::default();
+        let next = later
+            .get_or_reserve(key.clone(), "original", Some(2))
+            .unwrap();
+        assert_ne!(next, ids[4]);
+        for (index, expected) in ids.iter().enumerate() {
+            assert_eq!(
+                batch
+                    .get_or_reserve_replica(key.clone(), "original", Some(2), index)
+                    .as_ref(),
+                Some(expected)
+            );
+        }
+        assert_eq!(store().lock().unwrap().sessions[&key].steps, 1);
     }
 
     #[test]

@@ -67,7 +67,7 @@
     "session": "Oturum başına bir anahtar",
     "roundRobin": "Model adımlarına göre değiştir",
     "sessionHelp": "Yeni oturumlara sırayla anahtar atanır: oturum A → Anahtar 1, B → Anahtar 2, C → Anahtar 1. Oturum atanan anahtarı korur. İstemcinin kararlı bir oturum kimliği yoksa her isteğe anahtar atanır.",
-    "stepsHelp": "Her oturumda anahtar, kendisi için ayarlanan model adımı sayısına ulaşıldığında değiştirilir. Hatalar, iptaller ve araçlardan sonraki devam yanıtları da sayılır; proxy içi yeniden denemeler aynı anahtarı kullanır. Oturum kimliği yoksa isteklerin tamamı üzerinden sayılır.",
+    "stepsHelp": "Her oturumda anahtarlar belirlenen model adımı sayısına ulaştığında değişir. Aynı eşzamanlı gruptaki kopyalar aynı anahtarı kullanır ve ayrı ayrı sayılır; sınıra ulaşıldığında sonraki istek grubunda anahtar değişir. Başarısızlıklar, iptaller ve araç devam çağrıları sayılır; dahili yeniden denemeler aynı anahtarı korur. Oturum kimliği yoksa adımlar istekler arasında birikir.",
     "primaryHint": "Anahtar 1, yukarıdaki birincil API anahtarıdır. Aşağıya en az bir farklı anahtar ekleyin.",
     "primarySteps": "Anahtar 1 model adımı sayısı",
     "keyName": "Anahtar {{number}} adı (isteğe bağlı)",
@@ -1753,7 +1753,7 @@
   "providerForm": {
     "sessionIdRotation": "Üst sunucu oturum kimliğini değiştir",
     "sessionIdRotationLimit": "Oturum kimliği başına model adımı",
-    "sessionIdRotationHelp": "Yalnızca yerel proxy üzerinden geçerlidir. Hatalar, iptaller ve araçlardan sonraki devam yanıtları dahil her model isteği bir adım sayılır. Proxy içi yeniden denemeler aynı adımı ve kimliği kullanır. Araç yürütme ve SSE parçaları adım eklemez. N adımdan sonraki istek yeni bir kimlik kullanır. Yerel geçmiş korunur. Kararlı bir istemci oturum kimliği gerekir; üst sunucunun sayımı farklı olabilir.",
+    "sessionIdRotationHelp": "Yalnızca yerel proxy üzerinden geçerlidir. Gönderilen her model kopyası; başarısızlık, iptal ve araç sonuçlarından sonraki devam çağrıları dahil bir adım sayılır. Dahili yeniden denemeler o kopyanın adımını ve kimliğini kullanır. Araç çalıştırma, yardımcı istekler ve SSE blokları sayılmaz. N adımdan sonra sonraki kopya yeni kimlik kullanır. Yerel geçmiş korunur. Sabit istemci oturum kimliği gerekir; sağlayıcının sayımı farklı olabilir.",
     "sessionIdRotationInvalid": "1 ile 4294967295 arasında bir tam sayı girin.",
     "billingMultiplier": "Sağlayıcı maliyet çarpanı",
     "billingMultiplierHelp": "Bu sağlayıcıdaki her modelin referans fiyatı, yerel yönlendirmeden geçen isteklerin maliyetini tahmin etmek için bu değerle çarpılır. 0.5 yarı fiyat demektir; 1× için boş bırakın. Yalnızca sonraki istekleri etkiler; doğrudan modda (yönlendirme kapalı) oturum kayıtlarından içe aktarılan kullanım yine 1× olarak sayılır.",
@@ -1992,7 +1992,11 @@
     "reasoningEffortOff": "Gönderme",
     "reasoningEffortPassthrough": "Olduğu gibi gönder",
     "directModeFormatInUse": "Bu kart doğrudan modda kullanılıyor: bu formatta kaydedilmesi isteklerin başarısız olmasına neden olur. Önce yönlendirmeye veya Birleştirme'ya geçin.",
-    "directModeFormatSwitch": "Bu biçim doğrudan modda çalışmaz; Bu kartı kullanmak için yönlendirmeye veya Birleştirme'ya geçin."
+    "directModeFormatSwitch": "Bu biçim doğrudan modda çalışmaz; Bu kartı kullanmak için yönlendirmeye veya Birleştirme'ya geçin.",
+    "requestConcurrency": "Eşzamanlı istekler",
+    "requestConcurrencyCount": "Eşzamanlı istek sayısı",
+    "requestConcurrencyHelp": "Yalnızca yerel proxy üzerinden geçerlidir. Her model isteğinin kopyaları aynı anahtarla eşzamanlı gönderilir. İlk geçerli başarılı yanıt döndürülür ve diğerleri iptal edilir. Her kopya bir model adımı sayılır; yardımcı istekler kopyalanmaz. Daha fazla istek kullanım ve maliyeti artırabilir; iptal, sağlayıcının ücretlendirmeyi durduracağını garanti etmez.",
+    "requestConcurrencyInvalid": "1 ile 32 arasında bir tam sayı girin."
   },
   "copilot": {
     "autoModelName": "GitHub Copilot Auto",

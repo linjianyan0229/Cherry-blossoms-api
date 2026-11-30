@@ -15,6 +15,9 @@ mod session_rotation;
 #[path = "api_key_pool_tests.rs"]
 mod api_key_pool;
 
+#[path = "concurrency_tests.rs"]
+mod concurrency;
+
 #[test]
 fn opencode_upstream_host_matching() {
     // With or without a port, and subdomains, count as OpenCode; other
@@ -498,7 +501,7 @@ async fn streaming_header_wait_uses_first_byte_timeout_on_hyper_path() {
             &http::Method::POST,
             http::HeaderMap::new(),
             &http::Extensions::new(),
-            b"{}".to_vec(),
+            Bytes::from_static(b"{}"),
             true, // streaming
             true, // preserve_exact_header_case → hyper path
             None,

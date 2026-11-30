@@ -3,6 +3,7 @@
 //! 负责将请求转发到上游Provider，支持故障转移
 
 mod api_key_pool;
+mod concurrency;
 mod copilot;
 mod diagnostics;
 mod endpoint;
@@ -1557,6 +1558,17 @@ impl RequestForwarder {
             headers,
             &body,
         );
+        let model_request = session_rotation::counts_as_model_call(method, endpoint);
+        let replica_count = if model_request {
+            provider
+                .meta
+                .as_ref()
+                .and_then(|meta| meta.request_concurrency.as_ref())
+                .map(crate::provider::RequestConcurrency::effective_count)
+                .unwrap_or(1)
+        } else {
+            1
+        };
         // 使用适配器提取 base_url
         let mut base_url = adapter.extract_base_url(provider)?;
 
@@ -2440,13 +2452,14 @@ impl RequestForwarder {
             // synchronously to send_upstream; internal retries reuse its lease.
             let previous = auth.api_key.clone();
             let selection = if session_rotation::counts_as_model_call(method, endpoint) {
-                self.select_api_key_pool(
+                self.select_api_key_pool_for_replicas(
                     app_type,
                     provider,
                     rotation_identity.as_deref(),
                     &mut rotation_steps.api_keys,
                     &mut auth,
                     codex_official_auth_passthrough,
+                    replica_count,
                 )
                 .await?
             } else {
@@ -2655,28 +2668,61 @@ impl RequestForwarder {
 
         reject_proxy_placeholder_for_managed_account_upstream(&url, &ordered_headers)?;
 
-        // Count a model step at its first dispatch, even if it fails or is canceled.
-        // Retries within this client request reuse the ID without counting again.
-        if session_rotation::counts_as_model_call(method, endpoint) {
-            self.rotate_upstream_session(
-                app_type,
-                provider,
-                rotation_identity.as_deref(),
-                selected_api_key
-                    .as_ref()
-                    .map(|(_, selected)| selected.rotation_scope.as_str()),
-                rotation_steps,
-                &mut ordered_headers,
-                &mut filtered_body,
-            );
+        let hold_opaque_state = matches!(app_type, AppType::Codex | AppType::GrokBuild)
+            && !codex_responses_to_chat
+            && !codex_responses_to_anthropic
+            && request_is_streaming
+            && self.rectifier_config.enabled
+            && carries_opaque_state(&filtered_body);
+        let mut replicas = Vec::with_capacity(replica_count as usize);
+        let mut shared_body: Option<Bytes> = None;
+        let mut first_body_hash = String::new();
+        for replica_index in 0..replica_count as usize {
+            // Always copy the unrotated template; one replica's ID must never
+            // become the next replica's client-owned initial identity.
+            let mut replica_headers = ordered_headers.clone();
+            let mut replica_body = filtered_body.clone();
+            if model_request {
+                self.rotate_upstream_session_replica(
+                    app_type,
+                    provider,
+                    rotation_identity.as_deref(),
+                    selected_api_key
+                        .as_ref()
+                        .map(|(_, selected)| selected.rotation_scope.as_str()),
+                    rotation_steps,
+                    &mut replica_headers,
+                    &mut replica_body,
+                    replica_index,
+                );
+            }
+            let serialized = if matches!(method, &http::Method::GET | &http::Method::HEAD) {
+                Vec::new()
+            } else {
+                serde_json::to_vec(&replica_body).map_err(|e| {
+                    ProxyError::Internal(format!("Failed to serialize request body: {e}"))
+                })?
+            };
+            let body = match shared_body
+                .as_ref()
+                .filter(|bytes| bytes.as_ref() == serialized)
+            {
+                Some(bytes) => bytes.clone(),
+                None => {
+                    let bytes = Bytes::from(serialized);
+                    shared_body = Some(bytes.clone());
+                    bytes
+                }
+            };
+            if replica_index == 0 {
+                first_body_hash = short_value_hash(Some(&replica_body));
+            }
+            replicas.push(concurrency::PreparedReplica {
+                headers: replica_headers,
+                body,
+                opaque_state_request: hold_opaque_state.then_some(replica_body),
+            });
         }
-        let body_bytes = if matches!(method, &http::Method::GET | &http::Method::HEAD) {
-            Vec::new()
-        } else {
-            serde_json::to_vec(&filtered_body).map_err(|e| {
-                ProxyError::Internal(format!("Failed to serialize request body: {e}"))
-            })?
-        };
 
         // 日志目标 URL 的脱敏分两种情形：
         // - 有已知密钥(log_secrets 非空)：记录脱敏后的完整 URL，剥 userinfo/query
@@ -2698,18 +2744,10 @@ impl RequestForwarder {
         log::info!("[{tag}] >>> 请求目标: {target_for_log} (model={request_model})");
         log::debug!(
             "[{tag}] >>> 请求体已准备: bytes={}, hash={} (content omitted)",
-            body_bytes.len(),
-            short_value_hash(Some(&filtered_body))
+            replicas[0].body.len(),
+            first_body_hash
         );
-
-        // 序列化后释放工作副本；只有带着上游签发状态的流式请求，判流内拒绝时还要用请求体。
-        let opaque_state_request = (matches!(app_type, AppType::Codex | AppType::GrokBuild)
-            && !codex_responses_to_chat
-            && !codex_responses_to_anthropic
-            && request_is_streaming
-            && self.rectifier_config.enabled
-            && carries_opaque_state(&filtered_body))
-        .then_some(filtered_body);
+        drop(filtered_body);
 
         let preserve_exact_header_case = should_preserve_exact_header_case(
             adapter.name(),
@@ -2718,31 +2756,27 @@ impl RequestForwarder {
             is_copilot,
         );
 
+        let unauthorized = std::sync::atomic::AtomicBool::new(false);
         let response = self
-            .send_upstream(
+            .send_prepared_replicas(
                 &url,
                 &target_for_log,
                 method,
-                ordered_headers,
                 extensions,
-                body_bytes,
+                replicas,
                 request_is_streaming,
                 preserve_exact_header_case,
+                codex_responses_to_anthropic,
+                resolved_claude_api_format.as_deref(),
                 auto_deadline,
+                quota_token,
+                headers,
+                &unauthorized,
             )
-            .await?;
-
-        // Official responses (errors included) carry the account's usage headers;
-        // they feed the next request's quota check without an extra lookup.
-        if let Some(token) = quota_token {
-            super::codex_quota_protection::observe_response(token, headers, response.headers());
-        }
-
-        // 检查响应状态
-        let status = response.status();
+            .await;
 
         if let Some(route) = &auto_route {
-            if status == http::StatusCode::UNAUTHORIZED {
+            if response.is_err() && unauthorized.load(std::sync::atomic::Ordering::Relaxed) {
                 if let Some(auth) = self.copilot_auth() {
                     auth.read()
                         .await
@@ -2753,37 +2787,28 @@ impl RequestForwarder {
                     .invalidate_if_token_matches(&route.key, &route.session_token)
                     .await;
                 *retry_auto = true;
-            } else if status.is_success() {
+            } else if response.is_ok() {
                 self.copilot_auto_sessions.touch(&route.key).await;
             }
         }
 
-        if status.is_success() {
-            let mut response = self
-                .validate_success_response(
-                    response,
-                    request_is_streaming,
-                    codex_responses_to_anthropic,
-                    resolved_claude_api_format.as_deref(),
-                    opaque_state_request.as_ref(),
-                    auto_deadline,
-                )
-                .await?;
-            if let Some(route) = auto_route {
-                if route.compaction {
-                    let sessions = self.copilot_auto_sessions.clone();
-                    response = response.with_success_terminal_hook(Box::new(move || {
-                        Box::pin(async move {
-                            sessions
-                                .invalidate_if_token_matches(&route.key, &route.session_token)
-                                .await;
-                        })
-                    }));
+        match response {
+            Ok(mut response) => {
+                if let Some(route) = auto_route {
+                    if route.compaction {
+                        let sessions = self.copilot_auto_sessions.clone();
+                        response = response.with_success_terminal_hook(Box::new(move || {
+                            Box::pin(async move {
+                                sessions
+                                    .invalidate_if_token_matches(&route.key, &route.session_token)
+                                    .await;
+                            })
+                        }));
+                    }
                 }
+                Ok((response, resolved_claude_api_format, outbound_model))
             }
-            Ok((response, resolved_claude_api_format, outbound_model))
-        } else {
-            Err(upstream_error(response).await?)
+            Err(error) => Err(error),
         }
     }
 

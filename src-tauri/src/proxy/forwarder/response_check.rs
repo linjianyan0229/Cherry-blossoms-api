@@ -45,6 +45,88 @@ pub(super) fn responses_error_envelope_message(body: &[u8]) -> Option<String> {
     Some(format!("{error_type}: {message}"))
 }
 
+fn concurrent_json_outcome(body: &[u8]) -> Option<Result<(), ProxyError>> {
+    let value: Value = serde_json::from_slice(body).ok()?;
+    if !value.as_object().is_some_and(|object| !object.is_empty()) {
+        return Some(Err(ProxyError::TransformError(
+            "Concurrent upstream returned no model response object".into(),
+        )));
+    }
+    let failure = responses_error_envelope_message(body).or_else(|| {
+        (value.get("type").and_then(Value::as_str) == Some("error"))
+            .then(|| codex_anthropic_error_envelope_message(body))
+            .flatten()
+    });
+    Some(match failure {
+        Some(message) => Err(
+            responses_envelope_opaque_rejection(body).unwrap_or_else(|| {
+                ProxyError::TransformError(format!(
+                    "Concurrent upstream returned a 2xx failure: {message}"
+                ))
+            }),
+        ),
+        None => Ok(()),
+    })
+}
+
+fn concurrent_stream_outcome(block: &str) -> Option<Result<(), ProxyError>> {
+    let mut named_event = None;
+    let mut data_lines = Vec::new();
+    for line in block.lines() {
+        if let Some(event) = crate::proxy::sse::strip_sse_field(line, "event") {
+            named_event = Some(event.trim());
+        } else if let Some(data) = crate::proxy::sse::strip_sse_field(line, "data") {
+            data_lines.push(data);
+        }
+    }
+    if data_lines.is_empty() {
+        return None;
+    }
+    let data = data_lines.join("\n");
+    if data.trim() == "[DONE]" {
+        return Some(Err(ProxyError::ForwardFailed(
+            "Concurrent stream ended before producing a response".into(),
+        )));
+    }
+    let value: Value = serde_json::from_str(&data).ok()?;
+    let event = named_event
+        .filter(|event| !event.is_empty())
+        .or_else(|| value.get("type").and_then(Value::as_str))
+        .unwrap_or("");
+    let lifecycle_or_keepalive = matches!(
+        event,
+        "response.created"
+            | "response.in_progress"
+            | "response.queued"
+            | "ping"
+            | "keepalive"
+            | "keep-alive"
+            | "heartbeat"
+    );
+    // Empty heartbeat/lifecycle documents carry no output but are valid SSE.
+    // Nonempty documents still pass through failure-envelope validation.
+    if lifecycle_or_keepalive && value.as_object().is_some_and(serde_json::Map::is_empty) {
+        return None;
+    }
+    if let Some(Err(error)) = concurrent_json_outcome(data.as_bytes()) {
+        return Some(Err(error));
+    }
+    if lifecycle_or_keepalive {
+        return None;
+    }
+    if matches!(event, "error" | "response.failed") {
+        return Some(Err(ProxyError::TransformError(format!(
+            "Concurrent upstream emitted {event} before output"
+        ))));
+    }
+    if let Some(outcome) = inspect_responses_start_event(block) {
+        return Some(outcome);
+    }
+    // Chat Completions does not name SSE events. A nonempty JSON response is
+    // sufficient to commit; comments, keepalives, and empty documents are not.
+    (!value.as_object().is_some_and(serde_json::Map::is_empty)).then_some(Ok(()))
+}
+
 /// [`Forwarder::hold_opaque_state_stream`] 看到一个完整 SSE 块之后怎么做。
 pub(super) enum StreamStart {
     /// 生命周期事件（或不是 JSON），接着读。
@@ -204,6 +286,110 @@ pub(super) fn inspect_responses_start_event(block: &str) -> Option<Result<(), Pr
 }
 
 impl RequestForwarder {
+    /// Concurrent candidates must prove they carry a response, even when the
+    /// serial path's optional body/first-chunk timeout is disabled. Replay all
+    /// inspected bytes so choosing a winner cannot truncate its first chunk.
+    pub(super) async fn validate_concurrent_success_response(
+        &self,
+        response: ProxyResponse,
+        request_is_streaming: bool,
+    ) -> Result<ProxyResponse, ProxyError> {
+        let status = response.status();
+        let headers = response.headers().clone();
+        if !request_is_streaming || response.is_json() {
+            let encoding = get_content_encoding(&headers);
+            let raw = response.bytes_with_limit(MAX_RESPONSE_BODY_BYTES).await?;
+            let decoded = match encoding {
+                Some(encoding) => {
+                    decompress_body_with_limit(&encoding, &raw, MAX_RESPONSE_BODY_BYTES)
+                        .ok()
+                        .flatten()
+                        .unwrap_or_else(|| raw.to_vec())
+                }
+                None => raw.to_vec(),
+            };
+            if decoded.iter().all(u8::is_ascii_whitespace) {
+                return Err(ProxyError::ForwardFailed(
+                    "Concurrent upstream returned an empty successful response".into(),
+                ));
+            }
+            concurrent_json_outcome(&decoded).ok_or_else(|| {
+                ProxyError::TransformError(
+                    "Concurrent upstream returned an invalid JSON model response".into(),
+                )
+            })??;
+            return Ok(ProxyResponse::buffered(status, headers, raw));
+        }
+
+        const MAX_PRIME_BYTES: usize = 256 * 1024;
+        // Both transports retain compressed bytes; the streaming processors
+        // also do not decode SSE. Requests advertise identity, so a compressed
+        // candidate cannot be validated safely and must remain failover-safe.
+        if let Some(encoding) = get_content_encoding(&headers) {
+            return Err(ProxyError::TransformError(format!(
+                "Concurrent SSE requires identity encoding; upstream returned {encoding}"
+            )));
+        }
+        let mut stream = Box::pin(response.bytes_stream());
+        let mut replay_chunks = Vec::new();
+        let mut sse = crate::proxy::sse::SseBuffer::new();
+        let mut held_bytes = 0usize;
+        while let Some(chunk) = stream.next().await {
+            let chunk = chunk.map_err(|error| {
+                ProxyError::ForwardFailed(format!(
+                    "Failed while validating concurrent stream start: {error}"
+                ))
+            })?;
+            if chunk.is_empty() {
+                continue;
+            }
+            if chunk.len() > MAX_PRIME_BYTES.saturating_sub(held_bytes) {
+                return Err(ProxyError::ForwardFailed(
+                    "Concurrent stream exceeded the priming limit before producing a valid response"
+                        .into(),
+                ));
+            }
+            held_bytes += chunk.len();
+            sse.push_bytes(&chunk);
+            replay_chunks.push(chunk);
+            let pending = sse.pending().trim();
+            let looks_json = matches!(pending.as_bytes().first(), Some(b'{') | Some(b'['));
+            if looks_json {
+                if let Some(outcome) = concurrent_json_outcome(pending.as_bytes()) {
+                    outcome?;
+                    let replay =
+                        futures::stream::iter(replay_chunks.into_iter().map(Ok)).chain(stream);
+                    return Ok(ProxyResponse::streamed(status, headers, replay));
+                }
+            } else {
+                while let Some(block) = sse.next_block() {
+                    if let Some(outcome) = concurrent_stream_outcome(block) {
+                        outcome?;
+                        let replay =
+                            futures::stream::iter(replay_chunks.into_iter().map(Ok)).chain(stream);
+                        return Ok(ProxyResponse::streamed(status, headers, replay));
+                    }
+                }
+            }
+            if held_bytes >= MAX_PRIME_BYTES {
+                return Err(ProxyError::ForwardFailed(
+                    "Concurrent stream produced no valid response within the priming limit".into(),
+                ));
+            }
+        }
+        if let Some(outcome) = concurrent_stream_outcome(sse.pending().trim()) {
+            outcome?;
+            return Ok(ProxyResponse::streamed(
+                status,
+                headers,
+                futures::stream::iter(replay_chunks.into_iter().map(Ok)),
+            ));
+        }
+        Err(ProxyError::ForwardFailed(
+            "Concurrent stream ended before producing a valid response".into(),
+        ))
+    }
+
     /// 故障转移开启时，成功不能只看上游响应头。
     ///
     /// - 非流式：先把完整 body 读到内存，读超时/连接中断会回到 retry loop 尝试下一家。

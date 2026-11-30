@@ -176,6 +176,7 @@ impl KeyStore {
 
     /// One reservation is one model dispatch, including failed or canceled
     /// requests. Selection and increment happen under the same mutex.
+    #[cfg(test)]
     fn reserve(
         &mut self,
         pool_key: PoolKey,
@@ -184,6 +185,21 @@ impl KeyStore {
         candidates: &[ApiKeyCandidate],
         quota: &QuotaSelection,
     ) -> Result<SelectedKey, ProxyError> {
+        self.reserve_for_replicas(pool_key, client_identity, pool, candidates, quota, 1)
+    }
+
+    /// Keep a batch on one key, even when it crosses that key's step limit.
+    /// The next client request observes the full batch before choosing its key.
+    fn reserve_for_replicas(
+        &mut self,
+        pool_key: PoolKey,
+        client_identity: Option<&str>,
+        pool: &ApiKeyPool,
+        candidates: &[ApiKeyCandidate],
+        quota: &QuotaSelection,
+        replica_count: u32,
+    ) -> Result<SelectedKey, ProxyError> {
+        let replica_count = replica_count.clamp(1, crate::provider::MAX_REQUEST_CONCURRENCY);
         let now = Instant::now();
         self.prepare_pool(&pool_key, revision(pool, candidates), now);
         let unavailable: HashSet<&str> = quota.unavailable.iter().map(String::as_str).collect();
@@ -250,7 +266,7 @@ impl KeyStore {
                     .sessions
                     .get_mut(&session_key)
                     .expect("existing session");
-                state.steps = state.steps.saturating_add(1);
+                state.steps = state.steps.saturating_add(replica_count);
                 state.touched = now;
                 return Ok(selected(candidate));
             }
@@ -278,7 +294,7 @@ impl KeyStore {
             session_key,
             SessionState {
                 key_id: candidates[index].id.clone(),
-                steps: 1,
+                steps: replica_count,
                 touched: now,
             },
         );
@@ -350,6 +366,7 @@ impl RequestForwarder {
         }
     }
 
+    #[cfg(test)]
     pub(super) async fn select_api_key_pool(
         &self,
         app_type: &AppType,
@@ -358,6 +375,29 @@ impl RequestForwarder {
         request_steps: &mut ApiKeyPoolSteps,
         auth: &mut AuthInfo,
         official_auth_passthrough: bool,
+    ) -> Result<Option<SelectedKey>, ProxyError> {
+        self.select_api_key_pool_for_replicas(
+            app_type,
+            provider,
+            client_identity,
+            request_steps,
+            auth,
+            official_auth_passthrough,
+            1,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(super) async fn select_api_key_pool_for_replicas(
+        &self,
+        app_type: &AppType,
+        provider: &Provider,
+        client_identity: Option<&str>,
+        request_steps: &mut ApiKeyPoolSteps,
+        auth: &mut AuthInfo,
+        official_auth_passthrough: bool,
+        replica_count: u32,
     ) -> Result<Option<SelectedKey>, ProxyError> {
         if !pool_auth_eligible(auth, provider, official_auth_passthrough) {
             return Ok(None);
@@ -388,7 +428,14 @@ impl RequestForwarder {
         let selection = store()
             .lock()
             .unwrap_or_else(|error| error.into_inner())
-            .reserve(pool_key.clone(), client_identity, pool, &candidates, &quota)?;
+            .reserve_for_replicas(
+                pool_key.clone(),
+                client_identity,
+                pool,
+                &candidates,
+                &quota,
+                replica_count,
+            )?;
         auth.api_key.clone_from(&selection.api_key);
         request_steps.selections.insert(pool_key, selection.clone());
         log::debug!(
@@ -606,6 +653,87 @@ mod tests {
         assert_eq!(
             reserve(&mut store, "other", Some("b"), &pool, &quota),
             "primary"
+        );
+    }
+
+    #[test]
+    fn concurrent_batch_counts_all_copies_on_one_key_and_rotates_the_next_request() {
+        let mut store = KeyStore::default();
+        let mut pool = pool("roundRobin");
+        pool.primary_steps = std::num::NonZeroU32::new(3).unwrap();
+        let candidates = pool.candidates("primary-key");
+        let quota = QuotaSelection::default();
+        let first = store
+            .reserve_for_replicas(key("p"), Some("a"), &pool, &candidates, &quota, 10)
+            .unwrap();
+        assert_eq!(first.id, "primary");
+        let session_key = ("codex".to_string(), "p".to_string(), Some("a".to_string()));
+        assert_eq!(store.sessions[&session_key].steps, 10);
+        assert_eq!(
+            store
+                .bound_key(&key("p"), Some("a"), &pool, &candidates)
+                .unwrap()
+                .id,
+            "primary"
+        );
+        assert_eq!(store.sessions[&session_key].steps, 10);
+        let next = store
+            .reserve_for_replicas(key("p"), Some("a"), &pool, &candidates, &quota, 4)
+            .unwrap();
+        assert_eq!(next.id, "secondary");
+        assert_eq!(store.sessions[&session_key].steps, 4);
+        assert_eq!(
+            reserve(&mut store, "p", Some("a"), &pool, &quota),
+            "primary"
+        );
+    }
+
+    #[test]
+    fn concurrent_batch_reservation_is_atomic_between_client_requests() {
+        let mut pool = pool("roundRobin");
+        pool.primary_steps = std::num::NonZeroU32::new(10).unwrap();
+        pool.keys[0].steps = std::num::NonZeroU32::new(10).unwrap();
+        let store = Arc::new(Mutex::new(KeyStore::default()));
+        let barrier = Arc::new(std::sync::Barrier::new(20));
+        let workers: Vec<_> = (0..20)
+            .map(|_| {
+                let pool = pool.clone();
+                let store = store.clone();
+                let barrier = barrier.clone();
+                std::thread::spawn(move || {
+                    barrier.wait();
+                    store
+                        .lock()
+                        .unwrap()
+                        .reserve_for_replicas(
+                            key("p"),
+                            Some("a"),
+                            &pool,
+                            &pool.candidates("primary-key"),
+                            &QuotaSelection::default(),
+                            7,
+                        )
+                        .unwrap()
+                        .id
+                })
+            })
+            .collect();
+        let mut counts = HashMap::new();
+        for worker in workers {
+            *counts.entry(worker.join().unwrap()).or_insert(0) += 1;
+        }
+        assert_eq!(counts["primary"], 10);
+        assert_eq!(counts["secondary"], 10);
+        assert_eq!(
+            store
+                .lock()
+                .unwrap()
+                .sessions
+                .values()
+                .next()
+                .unwrap()
+                .steps,
+            14
         );
     }
 

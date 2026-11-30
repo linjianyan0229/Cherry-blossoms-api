@@ -372,7 +372,7 @@ export function ApiKeyPoolField({
                   })
                 : t("apiKeyPool.stepsHelp", {
                     defaultValue:
-                      "Within each session, keys rotate after their configured number of model steps. Failures, cancellations and tool continuations count as steps; internal proxy retries keep the same key. Without a session ID, rotation is counted across requests.",
+                      "Within each session, keys rotate after their configured number of model steps. Concurrent copies stay on the same key, and each counts as a step; reaching the limit switches keys for the next request batch. Failures, cancellations and tool continuations count; internal retries keep the same key. Without a session ID, steps are counted across requests.",
                   })}
             </p>
           </div>

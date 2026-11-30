@@ -15,7 +15,7 @@ impl RequestForwarder {
         method: &http::Method,
         headers: http::HeaderMap,
         extensions: &Extensions,
-        body_bytes: Vec<u8>,
+        body_bytes: Bytes,
         request_is_streaming: bool,
         preserve_exact_header_case: bool,
         deadline: Option<tokio::time::Instant>,
@@ -112,7 +112,7 @@ impl RequestForwarder {
                 method.clone(),
                 headers,
                 extensions.clone(),
-                body_bytes,
+                body_bytes.to_vec(),
                 send_timeout,
                 upstream_proxy_url.as_deref(),
             );

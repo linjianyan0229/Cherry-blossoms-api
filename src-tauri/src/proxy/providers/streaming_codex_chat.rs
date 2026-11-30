@@ -17,6 +17,7 @@ use super::{
 };
 use crate::proxy::json_canonical::canonicalize_tool_arguments_str;
 use crate::proxy::sse::{strip_sse_field, SseBuffer};
+use crate::proxy::upstream_request_log::UpstreamRequestReporter;
 use bytes::Bytes;
 use futures::stream::{Stream, StreamExt};
 use serde_json::{json, Value};
@@ -767,9 +768,20 @@ fn chat_delta_reasoning_text(delta: &Value) -> Option<String> {
 
 /// Create a stream that converts Chat Completions SSE chunks into Responses SSE
 /// events while restoring Codex tool namespace/custom/tool_search metadata.
+#[cfg(test)]
 pub fn create_responses_sse_stream_from_chat_with_context<E: std::error::Error + Send + 'static>(
     stream: impl Stream<Item = Result<Bytes, E>> + Send + 'static,
     tool_context: CodexToolContext,
+) -> impl Stream<Item = Result<Bytes, std::io::Error>> + Send {
+    create_responses_sse_stream_from_chat_with_reporter(stream, tool_context, None)
+}
+
+pub(crate) fn create_responses_sse_stream_from_chat_with_reporter<
+    E: std::error::Error + Send + 'static,
+>(
+    stream: impl Stream<Item = Result<Bytes, E>> + Send + 'static,
+    tool_context: CodexToolContext,
+    upstream_reporter: Option<UpstreamRequestReporter>,
 ) -> impl Stream<Item = Result<Bytes, std::io::Error>> + Send {
     async_stream::stream! {
         let mut sse = SseBuffer::new();
@@ -782,6 +794,9 @@ pub fn create_responses_sse_stream_from_chat_with_context<E: std::error::Error +
             match chunk {
                 Ok(bytes) => {
                     if let Err(error) = sse.try_push_bytes(&bytes) {
+                        if let Some(reporter) = &upstream_reporter {
+                            reporter.body_failed();
+                        }
                         yield Ok(state.failed_event(error.to_string(), Some("stream_error".to_string())));
                         return;
                     }
@@ -808,7 +823,15 @@ pub fn create_responses_sse_stream_from_chat_with_context<E: std::error::Error +
 
                         let data = data_parts.join("\n");
                         if data.trim() == "[DONE]" {
-                            for event in state.finalize() {
+                            let events = state.finalize();
+                            if let (Some(reporter), Some(terminal)) = (&upstream_reporter, events.last()) {
+                                if terminal.starts_with(b"event: response.completed\n") {
+                                    reporter.protocol_completed();
+                                } else {
+                                    reporter.body_failed();
+                                }
+                            }
+                            for event in events {
                                 yield Ok(event);
                             }
                             // [DONE] is terminal, including failed/incomplete finalization.

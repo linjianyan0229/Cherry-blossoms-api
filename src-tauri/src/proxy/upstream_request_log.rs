@@ -221,7 +221,7 @@ fn start_in(
             store,
             id,
             accepted: AtomicBool::new(false),
-            eof: AtomicBool::new(false),
+            body_completed: AtomicBool::new(false),
         }),
     }
 }
@@ -230,7 +230,7 @@ struct AttemptState {
     store: Arc<Mutex<LogStore>>,
     id: String,
     accepted: AtomicBool,
-    eof: AtomicBool,
+    body_completed: AtomicBool,
 }
 
 impl AttemptState {
@@ -252,7 +252,7 @@ impl AttemptState {
     }
 
     fn complete(&self) {
-        self.eof.store(true, Ordering::Release);
+        self.body_completed.store(true, Ordering::Release);
         if self.accepted.load(Ordering::Acquire) {
             self.update(|row| {
                 if !row.status.terminal() {
@@ -278,6 +278,11 @@ pub(crate) struct UpstreamRequestReporter {
 }
 
 impl UpstreamRequestReporter {
+    /// A converter consumed the protocol terminal and will stop reading upstream.
+    pub(crate) fn protocol_completed(&self) {
+        self.state.complete();
+    }
+
     pub(crate) fn timeout(&self) {
         self.state.fail("Upstream response timed out");
     }
@@ -337,7 +342,7 @@ impl AttemptGuard {
 
     pub fn accept(self, response: ProxyResponse) -> ProxyResponse {
         self.state.accepted.store(true, Ordering::Release);
-        if self.state.eof.load(Ordering::Acquire) {
+        if self.state.body_completed.load(Ordering::Acquire) {
             self.state.complete();
         }
         ProxyResponse::WithUpstreamRequestLog {

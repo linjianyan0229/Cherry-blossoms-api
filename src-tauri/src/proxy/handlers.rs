@@ -23,12 +23,12 @@ use super::{
         codex_chat_common::extract_reasoning_field_text,
         codex_chat_history::record_responses_sse_stream,
         get_adapter, get_claude_api_format,
-        streaming::create_anthropic_sse_stream,
+        streaming::create_anthropic_sse_stream_with_reporter,
         streaming_codex_anthropic::{
             create_responses_sse_stream_from_anthropic_with_context,
             responses_sse_events_from_anthropic_message,
         },
-        streaming_codex_chat::create_responses_sse_stream_from_chat_with_context,
+        streaming_codex_chat::create_responses_sse_stream_from_chat_with_reporter,
         streaming_gemini::create_anthropic_sse_stream_from_gemini,
         streaming_responses::create_anthropic_sse_stream_from_responses_with_web_search_options,
         transform, transform_codex_anthropic, transform_codex_chat,
@@ -706,7 +706,7 @@ async fn handle_claude_transform(
                 ctx.tag,
                 None,
                 ctx.streaming_timeout_config(),
-                upstream_reporter.map(|reporter| {
+                upstream_reporter.clone().map(|reporter| {
                     ActiveConnectionGuard::for_upstream_log(state.status.clone(), reporter)
                 }),
                 Some(Box::new(move || {
@@ -737,7 +737,10 @@ async fn handle_claude_transform(
                 tool_schema_hints.clone(),
             )))
         } else {
-            Box::new(Box::pin(create_anthropic_sse_stream(stream)))
+            Box::new(Box::pin(create_anthropic_sse_stream_with_reporter(
+                stream,
+                upstream_reporter,
+            )))
         };
 
         // 创建使用量收集器；关闭 usage logging 时不要再解析转换后的 SSE。
@@ -1834,6 +1837,7 @@ async fn handle_codex_chat_to_responses_transform(
     connection_guard: Option<ActiveConnectionGuard>,
     tool_context: transform_codex_chat::CodexToolContext,
 ) -> Result<axum::response::Response, ProxyError> {
+    let upstream_reporter = response.upstream_reporter();
     let (response, mut terminal_hook) = response.take_success_terminal_hook();
     let status = response.status();
 
@@ -1847,7 +1851,11 @@ async fn handle_codex_chat_to_responses_transform(
 
     if is_stream || response.is_sse() {
         let stream = response.bytes_stream();
-        let sse_stream = create_responses_sse_stream_from_chat_with_context(stream, tool_context);
+        let sse_stream = create_responses_sse_stream_from_chat_with_reporter(
+            stream,
+            tool_context,
+            upstream_reporter,
+        );
         let sse_stream = record_responses_sse_stream(
             sse_stream,
             state.codex_chat_history.clone(),
@@ -5060,6 +5068,110 @@ mod copilot_native_responses_tests {
             let (_, events) = body_and_events(response).await;
             assert!(events.iter().any(|e| e["type"] == "message_stop"));
             assert_eq!(fired.load(Ordering::Relaxed), finish == "stop");
+        }
+    }
+
+    #[tokio::test]
+    async fn chat_conversions_distinguish_protocol_completion_from_early_client_disconnect() {
+        use crate::proxy::upstream_request_log::{
+            self, UpstreamRequestContext, UpstreamRequestStatus,
+        };
+        use futures::StreamExt;
+
+        for (app_type, terminal_event) in
+            [("claude", "message_stop"), ("codex", "response.completed")]
+        {
+            for completed in [true, false] {
+                let (state, ctx) = context(true).await;
+                let group = uuid::Uuid::new_v4().to_string();
+                let chunk = json!({"id":"chat", "model":"chat-model", "choices":[{"index":0,
+                    "delta":{"role":"assistant", "content":"Hello"}, "finish_reason":"stop"}]});
+                let mut wire = format!("data: {chunk}\n\n");
+                if completed {
+                    wire.push_str("data: [DONE]\n\n");
+                }
+                let wire_len = wire.len() as u64;
+                // Both paths leave the transport open. Only [DONE] allows the
+                // converter to finish, while dropping a partial response cancels it.
+                let stream = futures::stream::once(async { Ok(Bytes::from(wire)) })
+                    .chain(futures::stream::pending::<Result<Bytes, std::io::Error>>());
+                let mut headers = axum::http::HeaderMap::new();
+                headers.insert("content-type", "text/event-stream".parse().unwrap());
+                let guard = upstream_request_log::start(
+                    &UpstreamRequestContext {
+                        request_group_id: group.clone(),
+                        batch_id: uuid::Uuid::new_v4().to_string(),
+                        app_type: app_type.into(),
+                        provider_id: ctx.provider.id.clone(),
+                        provider_name: ctx.provider.name.clone(),
+                        model: ctx.request_model.clone(),
+                        method: "POST".into(),
+                        endpoint: "/chat/completions".into(),
+                        target: "https://example.com".into(),
+                        replica_count: 1,
+                    },
+                    1,
+                    20,
+                );
+                let observed = guard.observe_response(ProxyResponse::streamed(
+                    StatusCode::OK,
+                    headers,
+                    stream,
+                ));
+                let accepted = guard.accept(observed);
+                accepted.mark_upstream_selected();
+                let response = if app_type == "claude" {
+                    handle_claude_transform(
+                        accepted,
+                        &ctx,
+                        &state,
+                        ClaudeResponseContext::from_request(&json!({})),
+                        true,
+                        "openai_chat",
+                        None,
+                    )
+                    .await
+                } else {
+                    handle_codex_chat_to_responses_transform(
+                        accepted,
+                        &ctx,
+                        &state,
+                        true,
+                        None,
+                        transform_codex_chat::CodexToolContext::default(),
+                    )
+                    .await
+                }
+                .unwrap();
+
+                if completed {
+                    let (_, events) = tokio::time::timeout(
+                        std::time::Duration::from_secs(3),
+                        body_and_events(response),
+                    )
+                    .await
+                    .unwrap();
+                    assert!(events.iter().any(|event| event["type"] == terminal_event));
+                } else {
+                    let mut body = response.into_body();
+                    assert!(body.frame().await.unwrap().unwrap().is_data());
+                    drop(body);
+                }
+
+                let activity = upstream_request_log::snapshot()
+                    .logs
+                    .into_iter()
+                    .find(|row| row.request_group_id == group)
+                    .unwrap();
+                assert!(activity.selected);
+                assert_eq!(activity.response_bytes, wire_len);
+                let expected = if completed {
+                    UpstreamRequestStatus::Success
+                } else {
+                    UpstreamRequestStatus::Cancelled
+                };
+                assert_eq!(activity.status, expected, "{app_type}");
+            }
         }
     }
 

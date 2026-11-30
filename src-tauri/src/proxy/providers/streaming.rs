@@ -5,6 +5,7 @@
 use super::codex_chat_common::{chat_content_segments, ChatContentSegment};
 use super::inline_think::InlineThinkSplitter;
 use crate::proxy::sse::{strip_sse_field, SseBuffer};
+use crate::proxy::upstream_request_log::UpstreamRequestReporter;
 use bytes::Bytes;
 use futures::stream::{Stream, StreamExt};
 use serde::{Deserialize, Serialize};
@@ -241,8 +242,16 @@ fn open_block_stop_events(
 }
 
 /// 创建 Anthropic SSE 流
+#[cfg(test)]
 pub fn create_anthropic_sse_stream<E: std::error::Error + Send + 'static>(
     stream: impl Stream<Item = Result<Bytes, E>> + Send + 'static,
+) -> impl Stream<Item = Result<Bytes, std::io::Error>> + Send {
+    create_anthropic_sse_stream_with_reporter(stream, None)
+}
+
+pub(crate) fn create_anthropic_sse_stream_with_reporter<E: std::error::Error + Send + 'static>(
+    stream: impl Stream<Item = Result<Bytes, E>> + Send + 'static,
+    upstream_reporter: Option<UpstreamRequestReporter>,
 ) -> impl Stream<Item = Result<Bytes, std::io::Error>> + Send {
     async_stream::stream! {
         let mut sse = SseBuffer::new();
@@ -271,6 +280,9 @@ pub fn create_anthropic_sse_stream<E: std::error::Error + Send + 'static>(
             match chunk {
                 Ok(bytes) => {
                     if let Err(error) = sse.try_push_bytes(&bytes) {
+                        if let Some(reporter) = &upstream_reporter {
+                            reporter.body_failed();
+                        }
                         let event = json!({
                             "type": "error",
                             "error": { "type": "stream_error", "message": error.to_string() },
@@ -332,6 +344,9 @@ pub fn create_anthropic_sse_stream<E: std::error::Error + Send + 'static>(
                                     let sse_data = format!("event: message_stop\ndata: {}\n\n",
                                         serde_json::to_string(&event).unwrap_or_default());
                                     log::debug!("[Claude/OpenRouter] >>> Anthropic SSE: message_stop");
+                                    if let Some(reporter) = &upstream_reporter {
+                                        reporter.protocol_completed();
+                                    }
                                     yield Ok(Bytes::from(sse_data));
                                     // [DONE] is terminal; do not read or emit anything after message_stop.
                                     return;

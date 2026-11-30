@@ -87,7 +87,7 @@ jobs:
       - name: Build preview bundles
         env:
           BUNDLES: ${{ matrix.bundles }}
-          LINUXDEPLOY_EXCLUDED_LIBRARIES: 'libwayland-client.so*'
+          LINUXDEPLOY_EXCLUDED_LIBRARIES: 'libwayland-*.so*;libXcursor.so*;libxkbcommon.so*'
         run: |
           # 只覆盖本次构建：不生成更新包，macOS 用本地 ad-hoc 签名，不需要证书或公证。
           config="$RUNNER_TEMP/tauri.preview.json"

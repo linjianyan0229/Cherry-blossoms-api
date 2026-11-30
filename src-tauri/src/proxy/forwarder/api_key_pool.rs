@@ -27,6 +27,7 @@ pub(super) struct SelectedKey {
 #[derive(Default)]
 pub(super) struct ApiKeyPoolSteps {
     selections: HashMap<PoolKey, SelectedKey>,
+    unbound_auxiliary: HashSet<PoolKey>,
 }
 
 struct PoolState {
@@ -80,6 +81,48 @@ fn selected(candidate: &ApiKeyCandidate) -> SelectedKey {
 }
 
 impl KeyStore {
+    /// Auxiliary requests may reuse a live conversation binding, but must not
+    /// reserve a step, create a binding, refresh its lifetime or consult quota.
+    fn bound_key(
+        &self,
+        pool_key: &PoolKey,
+        client_identity: Option<&str>,
+        pool: &ApiKeyPool,
+        candidates: &[ApiKeyCandidate],
+    ) -> Option<SelectedKey> {
+        self.bound_key_at(pool_key, client_identity, pool, candidates, Instant::now())
+    }
+
+    fn bound_key_at(
+        &self,
+        pool_key: &PoolKey,
+        client_identity: Option<&str>,
+        pool: &ApiKeyPool,
+        candidates: &[ApiKeyCandidate],
+        now: Instant,
+    ) -> Option<SelectedKey> {
+        let identity = client_identity.map(str::trim).filter(|id| !id.is_empty())?;
+        let pool_state = self.pools.get(pool_key)?;
+        if pool_state.revision != revision(pool, candidates)
+            || now.duration_since(pool_state.touched) >= IDLE_TTL
+        {
+            return None;
+        }
+        let session_key = (
+            pool_key.0.clone(),
+            pool_key.1.clone(),
+            Some(identity.to_owned()),
+        );
+        let session = self.sessions.get(&session_key)?;
+        if now.duration_since(session.touched) >= IDLE_TTL {
+            return None;
+        }
+        candidates
+            .iter()
+            .find(|candidate| candidate.id == session.key_id)
+            .map(selected)
+    }
+
     fn forget(&mut self, pool_key: &PoolKey) {
         if self.pools.remove(pool_key).is_some() {
             self.sessions
@@ -243,7 +286,70 @@ impl KeyStore {
     }
 }
 
+fn pool_auth_eligible(
+    auth: &AuthInfo,
+    provider: &Provider,
+    official_auth_passthrough: bool,
+) -> bool {
+    auth.is_static_api_key()
+        && !official_auth_passthrough
+        && !provider.has_official_category()
+        && !provider.uses_managed_account_auth()
+        && !provider
+            .meta
+            .as_ref()
+            .and_then(|meta| meta.auth_binding.as_ref())
+            .is_some_and(|binding| {
+                matches!(
+                    binding.source,
+                    crate::provider::AuthBindingSource::ManagedAccount
+                )
+            })
+}
+
 impl RequestForwarder {
+    pub(super) fn reuse_api_key_pool_binding(
+        &self,
+        app_type: &AppType,
+        provider: &Provider,
+        client_identity: Option<&str>,
+        request_steps: &mut ApiKeyPoolSteps,
+        auth: &mut AuthInfo,
+        official_auth_passthrough: bool,
+    ) -> Option<SelectedKey> {
+        if !pool_auth_eligible(auth, provider, official_auth_passthrough) {
+            return None;
+        }
+        let pool = provider
+            .meta
+            .as_ref()
+            .and_then(|meta| meta.api_key_pool.as_ref())
+            .filter(|pool| pool.enabled)?;
+        let pool_key = (app_type.as_str().to_owned(), provider.id.clone());
+        if let Some(selection) = request_steps.selections.get(&pool_key) {
+            auth.api_key.clone_from(&selection.api_key);
+            return Some(selection.clone());
+        }
+        if request_steps.unbound_auxiliary.contains(&pool_key) {
+            return None;
+        }
+        let candidates = pool.candidates(&auth.api_key);
+        let selection = store()
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .bound_key(&pool_key, client_identity, pool, &candidates);
+        if let Some(selection) = selection {
+            auth.api_key.clone_from(&selection.api_key);
+            request_steps.selections.insert(pool_key, selection.clone());
+            Some(selection)
+        } else {
+            // A late internal retry must keep the original default credential
+            // even if another model request creates a binding in the meantime.
+            request_steps.unbound_auxiliary.insert(pool_key);
+            None
+        }
+    }
+
     pub(super) async fn select_api_key_pool(
         &self,
         app_type: &AppType,
@@ -253,21 +359,7 @@ impl RequestForwarder {
         auth: &mut AuthInfo,
         official_auth_passthrough: bool,
     ) -> Result<Option<SelectedKey>, ProxyError> {
-        if !auth.is_static_api_key()
-            || official_auth_passthrough
-            || provider.has_official_category()
-            || provider.uses_managed_account_auth()
-            || provider
-                .meta
-                .as_ref()
-                .and_then(|meta| meta.auth_binding.as_ref())
-                .is_some_and(|binding| {
-                    matches!(
-                        binding.source,
-                        crate::provider::AuthBindingSource::ManagedAccount
-                    )
-                })
-        {
+        if !pool_auth_eligible(auth, provider, official_auth_passthrough) {
             return Ok(None);
         }
         let pool_key = (app_type.as_str().to_string(), provider.id.clone());
@@ -540,6 +632,102 @@ mod tests {
         assert_eq!(
             reserve(&mut store, "p", Some("b"), &pool, &quota),
             "primary"
+        );
+    }
+
+    #[test]
+    fn auxiliary_binding_reads_do_not_advance_or_create_sessions() {
+        let mut store = KeyStore::default();
+        let pool = pool("roundRobin");
+        let candidates = pool.candidates("primary-key");
+        let pool_key = key("p");
+        assert!(store
+            .bound_key(&pool_key, Some("a"), &pool, &candidates)
+            .is_none());
+        assert!(store.pools.is_empty() && store.sessions.is_empty());
+        let quota = QuotaSelection::default();
+        assert_eq!(
+            reserve(&mut store, "p", Some("a"), &pool, &quota),
+            "primary"
+        );
+        assert_eq!(
+            reserve(&mut store, "p", Some("a"), &pool, &quota),
+            "secondary"
+        );
+        let session_key = (pool_key.0.clone(), pool_key.1.clone(), Some("a".into()));
+        let touched = store.sessions[&session_key].touched;
+        let pool_touched = store.pools[&pool_key].touched;
+        for _ in 0..5 {
+            assert_eq!(
+                store
+                    .bound_key(&pool_key, Some(" a "), &pool, &candidates)
+                    .unwrap()
+                    .api_key,
+                "secondary-key"
+            );
+        }
+        assert!(store
+            .bound_key(&pool_key, None, &pool, &candidates)
+            .is_none());
+        assert!(store
+            .bound_key(&pool_key, Some("missing"), &pool, &candidates)
+            .is_none());
+        assert_eq!(store.sessions.len(), 1);
+        assert_eq!(store.sessions[&session_key].steps, 1);
+        assert_eq!(store.sessions[&session_key].touched, touched);
+        assert_eq!(store.pools[&pool_key].touched, pool_touched);
+        assert_eq!(
+            reserve(&mut store, "p", Some("a"), &pool, &quota),
+            "secondary"
+        );
+        assert_eq!(
+            store
+                .bound_key(&pool_key, Some("a"), &pool, &candidates)
+                .unwrap()
+                .id,
+            "secondary",
+            "a completed interval remains bound until the next model dispatch"
+        );
+        assert_eq!(
+            reserve(&mut store, "p", Some("a"), &pool, &quota),
+            "primary"
+        );
+    }
+
+    #[test]
+    fn auxiliary_binding_reads_ignore_changed_or_expired_pools() {
+        let mut store = KeyStore::default();
+        let mut pool = pool("session");
+        let quota = QuotaSelection::default();
+        reserve(&mut store, "p", Some("a"), &pool, &quota);
+        reserve(&mut store, "p", Some("b"), &pool, &quota);
+        let pool_key = key("p");
+        let candidates = pool.candidates("primary-key");
+        assert_eq!(
+            store
+                .bound_key(&pool_key, Some("b"), &pool, &candidates)
+                .unwrap()
+                .id,
+            "secondary"
+        );
+        pool.keys[0].api_key = "replacement-key".into();
+        assert!(store
+            .bound_key(&pool_key, Some("b"), &pool, &pool.candidates("primary-key"))
+            .is_none());
+        pool.keys[0].api_key = "secondary-key".into();
+        let expired_at = Instant::now() + IDLE_TTL;
+        assert!(store
+            .bound_key_at(&pool_key, Some("b"), &pool, &candidates, expired_at)
+            .is_none());
+        // A recently used pool can still contain an expired conversation.
+        store.pools.get_mut(&pool_key).unwrap().touched = expired_at;
+        assert!(store
+            .bound_key_at(&pool_key, Some("b"), &pool, &candidates, expired_at)
+            .is_none());
+        assert_eq!(
+            store.sessions.len(),
+            2,
+            "reads must not mutate stale bindings"
         );
     }
 

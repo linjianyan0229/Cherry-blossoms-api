@@ -23,6 +23,9 @@ const FAILURE_TTL: Duration = Duration::from_secs(15);
 const QUERY_TIMEOUT: Duration = Duration::from_secs(10);
 const MAX_PARALLEL_QUERIES: usize = 4;
 const MAX_CACHE_ENTRIES: usize = 1024;
+// Usage-template names are account query types, not provider identities.
+const ACCOUNT_USAGE_QUERY_TEMPLATES: &[&str] =
+    &["github_copilot", "official_subscription", "newapi"];
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -118,12 +121,12 @@ fn resolve_query(app: &AppType, provider: &Provider) -> Result<QueryConfig, &'st
     }
 
     let template = script.template_type.as_deref().unwrap_or("");
+    if ACCOUNT_USAGE_QUERY_TEMPLATES.contains(&template) {
+        return Err("This account-level usage query cannot compare individual API keys.");
+    }
     let kind = match template {
         "balance" => QueryKind::Balance,
         "token_plan" => QueryKind::CodingPlan,
-        "github_copilot" | "official_subscription" | "newapi" => {
-            return Err("This account-level usage query cannot compare individual API keys.");
-        }
         _ if script.code.contains("{{apiKey}}") => QueryKind::Script,
         _ => {
             return Err("The usage script must authenticate with {{apiKey}} to compare individual API keys.");

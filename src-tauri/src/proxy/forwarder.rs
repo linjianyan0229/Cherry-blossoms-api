@@ -2438,22 +2438,30 @@ impl RequestForwarder {
             // All asynchronous quota work finishes before the atomic model-step
             // reservation. From here the prepared static-key request proceeds
             // synchronously to send_upstream; internal retries reuse its lease.
-            if session_rotation::counts_as_model_call(method, endpoint) {
-                let previous = auth.api_key.clone();
-                if let Some(selection) = self
-                    .select_api_key_pool(
-                        app_type,
-                        provider,
-                        rotation_identity.as_deref(),
-                        &mut rotation_steps.api_keys,
-                        &mut auth,
-                        codex_official_auth_passthrough,
-                    )
-                    .await?
-                {
-                    url = api_key_pool::replace_url_credential(&url, &previous, &selection.api_key);
-                    selected_api_key = Some((previous, selection));
-                }
+            let previous = auth.api_key.clone();
+            let selection = if session_rotation::counts_as_model_call(method, endpoint) {
+                self.select_api_key_pool(
+                    app_type,
+                    provider,
+                    rotation_identity.as_deref(),
+                    &mut rotation_steps.api_keys,
+                    &mut auth,
+                    codex_official_auth_passthrough,
+                )
+                .await?
+            } else {
+                self.reuse_api_key_pool_binding(
+                    app_type,
+                    provider,
+                    rotation_identity.as_deref(),
+                    &mut rotation_steps.api_keys,
+                    &mut auth,
+                    codex_official_auth_passthrough,
+                )
+            };
+            if let Some(selection) = selection {
+                url = api_key_pool::replace_url_credential(&url, &previous, &selection.api_key);
+                selected_api_key = Some((previous, selection));
             }
             // GitHub Copilot 特殊处理：从 CopilotAuthManager 获取真实 token
             if auth.strategy == AuthStrategy::GitHubCopilot {

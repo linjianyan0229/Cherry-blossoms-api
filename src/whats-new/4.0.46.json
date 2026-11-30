@@ -1,0 +1,34 @@
+{
+  "version": "4.0.46",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.46",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "Antigravity 供应商切换同步 CLI 和桌面配置",
+      "zh-TW": "Antigravity 供應商切換同步 CLI 和桌面設定",
+      "en": "Antigravity switching updates CLI and desktop configuration",
+      "ja": "Antigravity の切り替えで CLI とデスクトップ設定を同期"
+    },
+    {
+      "type": "new",
+      "zh": "Claude Desktop 模型映射支持完整 URL",
+      "zh-TW": "Claude Desktop 模型映射支援完整 URL",
+      "en": "Claude Desktop model mapping supports full endpoint URLs",
+      "ja": "Claude Desktop のモデルマッピングでフル URL に対応"
+    },
+    {
+      "type": "improve",
+      "zh": "Skills 复用发现缓存，Windows 支持目录联接",
+      "zh-TW": "Skills 重用探索快取，Windows 支援目錄聯接",
+      "en": "Skills reuse discovery caches and support Windows directory junctions",
+      "ja": "Skills の探索キャッシュと Windows ジャンクションに対応"
+    },
+    {
+      "type": "fix",
+      "zh": "辅助请求不再计模型步数，保留多 Key 独立计数",
+      "zh-TW": "輔助請求不再計模型步數，保留多 Key 獨立計數",
+      "en": "Auxiliary requests no longer consume model steps; per-key counters remain independent",
+      "ja": "補助リクエストをステップ計数から除外し、キー別計数を維持"
+    }
+  ]
+}

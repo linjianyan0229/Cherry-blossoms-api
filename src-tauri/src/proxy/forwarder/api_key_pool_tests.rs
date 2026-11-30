@@ -309,6 +309,171 @@ async fn api_key_pool_wire_discovery_and_counting_do_not_advance_and_disabled_re
 }
 
 #[tokio::test]
+async fn api_key_pool_wire_auxiliary_requests_preserve_key_and_session_rotation_steps() {
+    let upstream = upstream().await;
+    let app = AppType::Codex;
+    let mut provider = provider(&upstream.url, &app, "openai_responses", "roundRobin");
+    provider.meta.as_mut().unwrap().session_id_rotation = Some(SessionIdRotation {
+        enabled: true,
+        max_calls: NonZeroU32::new(2).unwrap(),
+    });
+    for (endpoint, session) in [
+        ("/alpha/search", Some("session")),
+        ("/v1/responses", Some("session")),
+        ("/v1/responses/?beta=true", Some("session")),
+        ("/alpha/search/?query=test", Some("session")),
+        ("/v1/responses/compact/?beta=true", Some("session")),
+        ("/v1/responses", Some("session")),
+        // Anonymous auxiliary work uses the default even while this provider's
+        // stable conversation is bound to the secondary credential.
+        ("/alpha/search", None),
+        ("/v1/responses", Some("session")),
+    ] {
+        let mut request = body(&app, "hello");
+        request["previous_response_id"] = json!("resp_previous");
+        dispatch(
+            &app,
+            &provider,
+            session,
+            http::Method::POST,
+            endpoint,
+            request,
+            false,
+        )
+        .await
+        .unwrap();
+    }
+    let requests = upstream.requests.lock().await;
+    let keys: Vec<_> = requests
+        .iter()
+        .map(|request| outbound_key(request, "authorization"))
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            "primary-key",
+            "primary-key",
+            "secondary-key",
+            "secondary-key",
+            "secondary-key",
+            "secondary-key",
+            "primary-key",
+            "primary-key"
+        ]
+    );
+    for index in [0, 3, 4] {
+        assert_eq!(
+            requests[index].headers["session_id"], "session",
+            "auxiliary identity stays client-owned"
+        );
+    }
+    assert_eq!(
+        requests[1].headers["session_id"],
+        requests[7].headers["session_id"]
+    );
+    assert_eq!(
+        requests[2].headers["session_id"],
+        requests[5].headers["session_id"]
+    );
+    assert_ne!(
+        requests[1].headers["session_id"],
+        requests[2].headers["session_id"]
+    );
+    for request in requests.iter() {
+        assert_eq!(request.body["previous_response_id"], "resp_previous");
+    }
+}
+
+#[tokio::test]
+async fn api_key_pool_auxiliary_late_retry_keeps_bound_or_default_key() {
+    let app = AppType::Codex;
+    let provider = provider(
+        "https://example.invalid",
+        &app,
+        "openai_responses",
+        "roundRobin",
+    );
+    let forwarder = test_forwarder(Duration::from_secs(5), Duration::from_secs(5));
+    let mut auxiliary_steps = super::super::api_key_pool::ApiKeyPoolSteps::default();
+    let mut auxiliary_auth = AuthInfo::new("primary-key".into(), AuthStrategy::Bearer);
+    assert!(forwarder
+        .reuse_api_key_pool_binding(
+            &app,
+            &provider,
+            Some("session"),
+            &mut auxiliary_steps,
+            &mut auxiliary_auth,
+            false
+        )
+        .is_none());
+    for _ in 0..2 {
+        let mut steps = super::super::api_key_pool::ApiKeyPoolSteps::default();
+        let mut auth = AuthInfo::new("primary-key".into(), AuthStrategy::Bearer);
+        forwarder
+            .select_api_key_pool(
+                &app,
+                &provider,
+                Some("session"),
+                &mut steps,
+                &mut auth,
+                false,
+            )
+            .await
+            .unwrap();
+    }
+    assert!(forwarder
+        .reuse_api_key_pool_binding(
+            &app,
+            &provider,
+            Some("session"),
+            &mut auxiliary_steps,
+            &mut auxiliary_auth,
+            false
+        )
+        .is_none());
+    assert_eq!(auxiliary_auth.api_key, "primary-key");
+    let mut bound_steps = super::super::api_key_pool::ApiKeyPoolSteps::default();
+    let mut bound_auth = AuthInfo::new("primary-key".into(), AuthStrategy::Bearer);
+    let bound = forwarder
+        .reuse_api_key_pool_binding(
+            &app,
+            &provider,
+            Some("session"),
+            &mut bound_steps,
+            &mut bound_auth,
+            false,
+        )
+        .unwrap();
+    assert_eq!(bound.id, "secondary");
+    for _ in 0..2 {
+        let mut steps = super::super::api_key_pool::ApiKeyPoolSteps::default();
+        let mut auth = AuthInfo::new("primary-key".into(), AuthStrategy::Bearer);
+        forwarder
+            .select_api_key_pool(
+                &app,
+                &provider,
+                Some("session"),
+                &mut steps,
+                &mut auth,
+                false,
+            )
+            .await
+            .unwrap();
+    }
+    let retry = forwarder
+        .reuse_api_key_pool_binding(
+            &app,
+            &provider,
+            Some("session"),
+            &mut bound_steps,
+            &mut bound_auth,
+            false,
+        )
+        .unwrap();
+    assert_eq!(retry.api_key, bound.api_key);
+}
+
+#[tokio::test]
 async fn api_key_pool_wire_failures_and_cancellations_keep_their_model_step() {
     use axum::response::IntoResponse;
     let requests = Arc::new(tokio::sync::Mutex::new(Vec::new()));

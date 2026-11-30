@@ -537,41 +537,83 @@ describe("provider API key pool forms", () => {
     ).toBe("primary-secret");
   });
 
-  it("saves multiple keys through Claude Desktop model mapping", async () => {
-    vi.spyOn(providersApi, "getClaudeDesktopDefaultRoutes").mockResolvedValue(
-      [],
-    );
-    const submit = vi.fn();
-    render(
-      <QueryClientProvider client={createTestQueryClient()}>
-        <ClaudeDesktopProviderForm
-          providerId="desktop-relay"
-          submitLabel="save-desktop"
-          onSubmit={submit}
-          onCancel={vi.fn()}
-          initialData={{
-            ...initialData,
-            meta: {
-              apiKeyPool: pool,
-              claudeDesktopMode: "proxy",
-              claudeDesktopModelRoutes: {
-                "claude-sonnet-4-6": { model: "model-a" },
+  it.each([false, true])(
+    "saves and reopens Claude Desktop's key pool with full URL enabled=%s",
+    async (isFullUrl) => {
+      vi.spyOn(providersApi, "getClaudeDesktopDefaultRoutes").mockResolvedValue(
+        [],
+      );
+      const submit = vi.fn();
+      const endpoint = isFullUrl
+        ? "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+        : "https://example.com/v1";
+      const view = render(
+        <QueryClientProvider client={createTestQueryClient()}>
+          <ClaudeDesktopProviderForm
+            providerId="desktop-relay"
+            submitLabel="save-desktop"
+            onSubmit={submit}
+            onCancel={vi.fn()}
+            initialData={{
+              ...initialData,
+              settingsConfig: {
+                env: {
+                  ANTHROPIC_AUTH_TOKEN: "primary-secret",
+                  ANTHROPIC_BASE_URL: endpoint,
+                },
               },
-            },
-          }}
-        />
-      </QueryClientProvider>,
-    );
-    expect(
-      await screen.findByRole("switch", { name: switchName }),
-    ).toBeChecked();
-    const value = await save(submit, "save-desktop");
-    expect(value.meta.apiKeyPool).toEqual(pool);
-    expect(value.meta.claudeDesktopMode).toBe("proxy");
-    expect(
-      apiKeyPoolPrimaryKey("claude-desktop", JSON.parse(value.settingsConfig)),
-    ).toBe("primary-secret");
-  });
+              meta: {
+                apiKeyPool: pool,
+                apiFormat: "openai_chat",
+                claudeDesktopMode: "proxy",
+                claudeDesktopModelRoutes: {
+                  "claude-sonnet-4-6": { model: "model-a" },
+                },
+              },
+            }}
+          />
+        </QueryClientProvider>,
+      );
+      expect(
+        await screen.findByRole("switch", { name: switchName }),
+      ).toBeChecked();
+      if (isFullUrl) {
+        fireEvent.click(screen.getByRole("switch", { name: "完整 URL" }));
+      }
+      const value = await save(submit, "save-desktop");
+      expect(value.meta.apiKeyPool).toEqual(pool);
+      expect(value.meta.claudeDesktopMode).toBe("proxy");
+      expect(value.meta.isFullUrl).toBe(isFullUrl || undefined);
+      expect(JSON.parse(value.settingsConfig).env.ANTHROPIC_BASE_URL).toBe(
+        endpoint,
+      );
+      expect(
+        apiKeyPoolPrimaryKey(
+          "claude-desktop",
+          JSON.parse(value.settingsConfig),
+        ),
+      ).toBe("primary-secret");
+
+      view.unmount();
+      renderProvider({
+        appId: "claude-desktop",
+        providerId: "desktop-relay",
+        initialData: {
+          name: value.name,
+          category: "third_party",
+          settingsConfig: JSON.parse(value.settingsConfig),
+          meta: value.meta,
+        },
+      });
+      expect(
+        await screen.findByRole("switch", { name: switchName }),
+      ).toBeChecked();
+      expect(screen.getByRole("switch", { name: "完整 URL" })).toHaveAttribute(
+        "aria-checked",
+        String(isFullUrl),
+      );
+    },
+  );
 
   it("refreshes saved per-key quotas without displaying credential material", async () => {
     const query = vi

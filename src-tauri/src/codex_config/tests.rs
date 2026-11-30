@@ -3483,7 +3483,10 @@ fn resolve_catalog_rejects_symlink_escaping_config_dir() {
     #[cfg(unix)]
     let linked = std::os::unix::fs::symlink(&outside_dir, base_dir.join("link"));
     #[cfg(windows)]
-    let linked = std::os::windows::fs::symlink_dir(&outside_dir, base_dir.join("link"));
+    let linked = crate::services::skill::SkillService::create_test_directory_link(
+        &outside_dir,
+        &base_dir.join("link"),
+    );
     if let Err(err) = linked {
         // Windows 在 \\wsl.localhost 上建不了符号链接（Incorrect function），夹具无从构造
         assert!(crate::config::is_wsl_path(temp.path()), "symlink: {err}");

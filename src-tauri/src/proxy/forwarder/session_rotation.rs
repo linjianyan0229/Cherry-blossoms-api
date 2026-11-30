@@ -152,7 +152,8 @@ pub(super) fn client_identity(
         })
 }
 
-/// Token counting and model discovery do not invoke the model.
+/// Only model generation endpoints consume a step. Auxiliary POST requests
+/// (search, compaction, token counting, etc.) do not invoke the model here.
 pub(super) fn counts_as_model_call(method: &http::Method, endpoint: &str) -> bool {
     let path = endpoint
         .split('?')
@@ -160,8 +161,16 @@ pub(super) fn counts_as_model_call(method: &http::Method, endpoint: &str) -> boo
         .unwrap_or(endpoint)
         .trim_end_matches('/');
     *method == http::Method::POST
-        && !path.ends_with(":countTokens")
-        && !path.ends_with("/count_tokens")
+        && [
+            "/messages",
+            "/responses",
+            "/chat/completions",
+            "/completions",
+            ":generateContent",
+            ":streamGenerateContent",
+        ]
+        .iter()
+        .any(|suffix| path.ends_with(suffix))
 }
 
 impl RequestForwarder {
@@ -567,5 +576,49 @@ mod tests {
         }
         assert!(!counts_as_model_call(&http::Method::GET, "/v1/models"));
         assert!(counts_as_model_call(&http::Method::POST, "/v1/responses"));
+    }
+
+    #[test]
+    fn only_generation_endpoints_consume_model_steps() {
+        for endpoint in [
+            "/v1/messages",
+            "/v1/messages/?beta=true",
+            "/responses",
+            "/v1/responses/?stream=true",
+            "/v1/chat/completions",
+            "/v1/completions/",
+            "/v1beta/models/gemini-2.5-pro:generateContent?key=test",
+            "/v1beta/models/gemini-2.5-pro:streamGenerateContent/?alt=sse",
+        ] {
+            assert!(
+                counts_as_model_call(&http::Method::POST, endpoint),
+                "{endpoint}"
+            );
+            for method in [http::Method::GET, http::Method::PUT, http::Method::DELETE] {
+                assert!(
+                    !counts_as_model_call(&method, endpoint),
+                    "{method} {endpoint}"
+                );
+            }
+        }
+        for endpoint in [
+            "/alpha/search",
+            "/alpha/search/?query=test",
+            "/responses/compact",
+            "/v1/responses/compact/?beta=true",
+            "/v1/messages/count_tokens",
+            "/v1beta/models/gemini-2.5-pro:countTokens",
+            "/v1/models",
+            "/v1/embeddings",
+            "/v1/files",
+            "/v1/batches",
+            "/v1/chat/completions/extra",
+            "/v1/not-responses",
+        ] {
+            assert!(
+                !counts_as_model_call(&http::Method::POST, endpoint),
+                "{endpoint}"
+            );
+        }
     }
 }

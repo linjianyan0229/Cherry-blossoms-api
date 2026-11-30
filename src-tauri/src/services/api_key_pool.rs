@@ -958,7 +958,7 @@ mod tests {
             .as_mut()
             .unwrap()
             .code
-            .push_str("\n");
+            .push('\n');
         assert_ne!(
             original,
             cache_key(

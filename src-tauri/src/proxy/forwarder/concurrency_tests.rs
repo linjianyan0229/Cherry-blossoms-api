@@ -446,7 +446,7 @@ async fn concurrent_wire_oversized_complete_success_block_cannot_win() {
     const PRIME_LIMIT: usize = 256 * 1024;
     const WINNER: &str = "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"valid-winner\"}}\n\n";
     let mut prefix = "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"oversized\",\"padding\":\"".to_owned();
-    prefix.extend(std::iter::repeat('x').take(PRIME_LIMIT - 64 - prefix.len()));
+    prefix.extend(std::iter::repeat_n('x', PRIME_LIMIT - 64 - prefix.len()));
     let suffix = format!("{}\"}}}}\n\n", "x".repeat(128));
     assert!(prefix.len() < PRIME_LIMIT);
     assert!(prefix.len() + suffix.len() > PRIME_LIMIT);
@@ -538,14 +538,57 @@ async fn concurrent_wire_compressed_sse_is_not_automatically_decoded() {
 
 #[tokio::test]
 async fn concurrent_wire_all_failed_preserves_upstream_error() {
-    let upstream = upstream(3, |_| Reply::Json(503, "upstream unavailable".into(), 0)).await;
-    let provider = provider(&upstream.url, 3);
+    let upstream = upstream(2, |index| match index {
+        0 => Reply::Json(503, "upstream unavailable".into(), 0),
+        _ => Reply::Json(429, "rate limited".into(), 50),
+    })
+    .await;
+    let provider = provider(&upstream.url, 2);
     match dispatch(&provider, "/v1/messages", false, false).await {
         Err(ProxyError::UpstreamError { status, body }) => {
             assert_eq!(status, 503);
             assert_eq!(body.as_deref(), Some("upstream unavailable"));
         }
         _ => panic!("all failed replicas must return the original upstream error"),
+    }
+}
+
+#[tokio::test]
+async fn concurrent_wire_all_failed_retries_on_the_key_error_after_a_503() {
+    for status in [401, 402, 403, 429] {
+        let upstream = upstream(2, move |index| match index {
+            0 => Reply::Json(503, "upstream unavailable".into(), 0),
+            1 => Reply::Json(status, "key rejected".into(), 50),
+            _ => Reply::Json(200, valid_body("secondary-key-winner"), 0),
+        })
+        .await;
+        let mut provider = provider(&upstream.url, 2);
+        provider.meta.as_mut().unwrap().api_key_pool = Some(
+            serde_json::from_value(json!({
+                "enabled": true, "strategy": "session",
+                "keys": [{"id": "secondary", "apiKey": "secondary-key", "steps": 1}]
+            }))
+            .unwrap(),
+        );
+
+        let response = dispatch(&provider, "/v1/messages", false, false)
+            .await
+            .unwrap_or_else(|error| panic!("expected key retry after HTTP {status}: {error}"));
+        assert!(body(response).await.contains("secondary-key-winner"));
+        let seen = upstream.seen.lock().await;
+        let keys: Vec<_> = seen
+            .iter()
+            .map(|request| request.headers["authorization"].to_str().unwrap())
+            .collect();
+        assert_eq!(
+            keys,
+            [
+                "Bearer primary-key",
+                "Bearer primary-key",
+                "Bearer secondary-key",
+                "Bearer secondary-key",
+            ]
+        );
     }
 }
 

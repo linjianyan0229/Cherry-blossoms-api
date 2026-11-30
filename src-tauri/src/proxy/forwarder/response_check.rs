@@ -47,7 +47,7 @@ pub(super) fn responses_error_envelope_message(body: &[u8]) -> Option<String> {
 
 fn concurrent_json_outcome(body: &[u8]) -> Option<Result<(), ProxyError>> {
     let value: Value = serde_json::from_slice(body).ok()?;
-    if !value.as_object().is_some_and(|object| !object.is_empty()) {
+    if value.as_object().is_none_or(serde_json::Map::is_empty) {
         return Some(Err(ProxyError::TransformError(
             "Concurrent upstream returned no model response object".into(),
         )));

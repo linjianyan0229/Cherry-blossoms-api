@@ -12,8 +12,14 @@ const MAX_SESSIONS: usize = 8192;
 const MAX_POOLS: usize = 512;
 const IDLE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
 
-type PoolKey = (String, String);
+pub(super) type PoolKey = (String, String);
 type SessionKey = (String, String, Option<String>);
+type RestKey = (PoolKey, String, Option<String>);
+
+const DEFAULT_RATE_LIMIT_REST: Duration = Duration::from_secs(60);
+const MAX_RATE_LIMIT_REST: Duration = Duration::from_secs(30 * 60);
+const AUTH_FAILURE_REST: Duration = Duration::from_secs(30 * 60);
+const MAX_RETRY_AFTER: Duration = Duration::from_secs(60 * 60);
 
 /// Retain the exact credential, not just its index, for retries of one client
 /// request. A later request or a concurrent configuration edit cannot change it.
@@ -28,6 +34,15 @@ pub(super) struct SelectedKey {
 pub(super) struct ApiKeyPoolSteps {
     selections: HashMap<PoolKey, SelectedKey>,
     unbound_auxiliary: HashSet<PoolKey>,
+    attempted: HashMap<PoolKey, HashSet<String>>,
+}
+
+#[derive(Clone)]
+pub(super) struct FailureContext {
+    pool_key: PoolKey,
+    revision: [u8; 32],
+    key_id: String,
+    model: Option<String>,
 }
 
 struct PoolState {
@@ -42,10 +57,18 @@ struct SessionState {
     touched: Instant,
 }
 
+#[derive(Clone, Copy)]
+struct KeyRest {
+    until: Instant,
+    failures: u32,
+    last_failure: Instant,
+}
+
 #[derive(Default)]
 struct KeyStore {
     pools: HashMap<PoolKey, PoolState>,
     sessions: HashMap<SessionKey, SessionState>,
+    rests: HashMap<RestKey, KeyRest>,
 }
 
 fn store() -> &'static Mutex<KeyStore> {
@@ -78,6 +101,140 @@ fn selected(candidate: &ApiKeyCandidate) -> SelectedKey {
         api_key: candidate.api_key.clone(),
         rotation_scope: format!("api-key:{:x}", hash.finalize()),
     }
+}
+
+pub(super) fn failure_context(
+    app_type: &AppType,
+    provider: &Provider,
+    primary_key: &str,
+    selection: &SelectedKey,
+    model: Option<&str>,
+) -> Option<FailureContext> {
+    let pool = provider.meta.as_ref()?.api_key_pool.as_ref()?;
+    let candidates = pool.candidates(primary_key);
+    Some(FailureContext {
+        pool_key: (app_type.as_str().to_owned(), provider.id.clone()),
+        revision: revision(pool, &candidates),
+        key_id: selection.id.clone(),
+        model: model.map(str::to_owned).filter(|model| !model.is_empty()),
+    })
+}
+
+fn retry_after_duration(
+    value: Option<&str>,
+    now: chrono::DateTime<chrono::Utc>,
+) -> Option<Duration> {
+    let seconds = value
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .or_else(|| {
+            value
+                .and_then(|value| chrono::DateTime::parse_from_rfc2822(value.trim()).ok())
+                .map(|until| (until.timestamp() - now.timestamp()).max(0) as u64)
+        })?;
+    (seconds > 0).then(|| Duration::from_secs(seconds).min(MAX_RETRY_AFTER))
+}
+
+fn note_failure(context: &FailureContext, status: u16, retry_after: Option<&str>) {
+    let scope = match status {
+        401 | 402 => None,
+        403 | 429 => context.model.clone(),
+        _ => return,
+    };
+    let pool_key = context.pool_key.clone();
+    let now = Instant::now();
+    let wall_now = chrono::Utc::now();
+    let mut store = store().lock().unwrap_or_else(|error| error.into_inner());
+    if store
+        .pools
+        .get(&pool_key)
+        .is_none_or(|pool| pool.revision != context.revision)
+    {
+        return;
+    }
+    let key = (pool_key, context.key_id.clone(), scope);
+    let previous = store.rests.get(&key).copied();
+    let failures = previous
+        .filter(|rest| now.duration_since(rest.last_failure) < Duration::from_secs(30 * 60))
+        .map_or(1, |rest| rest.failures.saturating_add(1));
+    let cooldown = match status {
+        429 => DEFAULT_RATE_LIMIT_REST
+            .saturating_mul(1_u32 << failures.saturating_sub(1).min(5))
+            .min(MAX_RATE_LIMIT_REST),
+        _ => AUTH_FAILURE_REST,
+    };
+    let cooldown = retry_after_duration(retry_after, wall_now).map_or(cooldown, |upstream| {
+        upstream.max(cooldown).min(MAX_RETRY_AFTER)
+    });
+    store.rests.insert(
+        key,
+        KeyRest {
+            until: now + cooldown,
+            failures,
+            last_failure: now,
+        },
+    );
+}
+
+fn note_success(context: &FailureContext) {
+    let mut store = store().lock().unwrap_or_else(|error| error.into_inner());
+    if store
+        .pools
+        .get(&context.pool_key)
+        .is_none_or(|pool| pool.revision != context.revision)
+    {
+        return;
+    }
+    store.rests.retain(|(pool_key, key_id, model), _| {
+        pool_key != &context.pool_key
+            || key_id != &context.key_id
+            || model
+                .as_deref()
+                .is_some_and(|model| Some(model) != context.model.as_deref())
+    });
+}
+
+impl ApiKeyPoolSteps {
+    pub(super) fn discard_selection_for_key_retry(&mut self, pool_key: &PoolKey) -> bool {
+        self.selections.remove(pool_key).is_some()
+    }
+
+    pub(super) fn has_selection(&self, pool_key: &PoolKey) -> bool {
+        self.selections.contains_key(pool_key)
+    }
+
+    pub(super) fn attempted_count(&self, pool_key: &PoolKey) -> usize {
+        self.attempted.get(pool_key).map_or(0, HashSet::len)
+    }
+
+    fn was_attempted(&self, pool_key: &PoolKey) -> HashSet<String> {
+        self.attempted.get(pool_key).cloned().unwrap_or_default()
+    }
+
+    fn record_attempt(&mut self, pool_key: PoolKey, key_id: String) {
+        self.attempted.entry(pool_key).or_default().insert(key_id);
+    }
+}
+
+pub(super) fn observe_upstream_failure(
+    context: &FailureContext,
+    status: u16,
+    retry_after: Option<&str>,
+) {
+    note_failure(context, status, retry_after);
+}
+
+pub(super) fn observe_upstream_success(context: &FailureContext) {
+    note_success(context);
+}
+
+pub(super) fn should_retry_on_next_key(error: &ProxyError) -> bool {
+    matches!(
+        error,
+        ProxyError::UpstreamError {
+            status: 401 | 402 | 403 | 429,
+            ..
+        }
+    )
 }
 
 impl KeyStore {
@@ -124,10 +281,10 @@ impl KeyStore {
     }
 
     fn forget(&mut self, pool_key: &PoolKey) {
-        if self.pools.remove(pool_key).is_some() {
-            self.sessions
-                .retain(|key, _| (&key.0, &key.1) != (&pool_key.0, &pool_key.1));
-        }
+        self.pools.remove(pool_key);
+        self.sessions
+            .retain(|key, _| (&key.0, &key.1) != (&pool_key.0, &pool_key.1));
+        self.rests.retain(|(key, _, _), _| key != pool_key);
     }
 
     fn prepare_pool(&mut self, pool_key: &PoolKey, revision: [u8; 32], now: Instant) {
@@ -190,6 +347,7 @@ impl KeyStore {
 
     /// Keep a batch on one key, even when it crosses that key's step limit.
     /// The next client request observes the full batch before choosing its key.
+    #[cfg(test)]
     fn reserve_for_replicas(
         &mut self,
         pool_key: PoolKey,
@@ -199,14 +357,43 @@ impl KeyStore {
         quota: &QuotaSelection,
         replica_count: u32,
     ) -> Result<SelectedKey, ProxyError> {
+        self.reserve_for_replicas_excluding(
+            pool_key,
+            client_identity,
+            pool,
+            candidates,
+            quota,
+            replica_count,
+            None,
+            &HashSet::new(),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn reserve_for_replicas_excluding(
+        &mut self,
+        pool_key: PoolKey,
+        client_identity: Option<&str>,
+        pool: &ApiKeyPool,
+        candidates: &[ApiKeyCandidate],
+        quota: &QuotaSelection,
+        replica_count: u32,
+        model: Option<&str>,
+        attempted: &HashSet<String>,
+    ) -> Result<SelectedKey, ProxyError> {
         let replica_count = replica_count.clamp(1, crate::provider::MAX_REQUEST_CONCURRENCY);
         let now = Instant::now();
         self.prepare_pool(&pool_key, revision(pool, candidates), now);
+        self.rests.retain(|_, rest| {
+            now < rest.until || now.duration_since(rest.last_failure) < Duration::from_secs(30 * 60)
+        });
         let unavailable: HashSet<&str> = quota.unavailable.iter().map(String::as_str).collect();
         let available: Vec<usize> = candidates
             .iter()
             .enumerate()
-            .filter(|(_, candidate)| !unavailable.contains(candidate.id.as_str()))
+            .filter(|(_, candidate)| {
+                !unavailable.contains(candidate.id.as_str()) && !attempted.contains(&candidate.id)
+            })
             .map(|(index, _)| index)
             .collect();
         if available.is_empty() {
@@ -214,16 +401,53 @@ impl KeyStore {
                 "All configured API keys are exhausted or invalid; refresh their quota or update the provider keys".into(),
             ));
         }
-        let preferred: HashSet<&str> = quota.preferred.iter().map(String::as_str).collect();
-        let prioritized: Vec<usize> = available
+        let rest_until_by_id: HashMap<String, Instant> = candidates
+            .iter()
+            .filter_map(|candidate| {
+                let shared = self
+                    .rests
+                    .get(&(pool_key.clone(), candidate.id.clone(), None))
+                    .map(|rest| rest.until);
+                let model_rest = model.and_then(|model| {
+                    self.rests
+                        .get(&(
+                            pool_key.clone(),
+                            candidate.id.clone(),
+                            Some(model.to_owned()),
+                        ))
+                        .map(|rest| rest.until)
+                });
+                shared
+                    .into_iter()
+                    .chain(model_rest)
+                    .max()
+                    .map(|until| (candidate.id.clone(), until))
+            })
+            .collect();
+        let rest_until = |candidate: &ApiKeyCandidate| rest_until_by_id.get(&candidate.id).copied();
+        let ready: Vec<usize> = available
             .iter()
             .copied()
-            .filter(|index| preferred.contains(candidates[*index].id.as_str()))
+            .filter(|index| rest_until(&candidates[*index]).is_none_or(|until| now >= until))
             .collect();
-        let eligible = if prioritized.is_empty() {
-            &available
+        let eligible = if !ready.is_empty() {
+            let preferred: HashSet<&str> = quota.preferred.iter().map(String::as_str).collect();
+            let preferred_ready: Vec<usize> = ready
+                .iter()
+                .copied()
+                .filter(|index| preferred.contains(candidates[*index].id.as_str()))
+                .collect();
+            if preferred_ready.is_empty() {
+                ready
+            } else {
+                preferred_ready
+            }
         } else {
-            &prioritized
+            // When every key is resting, recover as soon as possible regardless of quota rank.
+            vec![*available
+                .iter()
+                .min_by_key(|index| rest_until(&candidates[**index]).unwrap_or(now))
+                .expect("at least one API key is eligible")]
         };
         let choose = |start: usize| {
             (0..candidates.len())
@@ -259,6 +483,8 @@ impl KeyStore {
         if let (Some(state), Some(index)) = (existing, current_index) {
             let candidate = &candidates[index];
             if !unavailable.contains(candidate.id.as_str())
+                && !attempted.contains(&candidate.id)
+                && rest_until(candidate).is_none_or(|until| now >= until)
                 && (pool.strategy == ApiKeySchedulingStrategy::Session
                     || state.steps < candidate.steps)
             {
@@ -302,7 +528,7 @@ impl KeyStore {
     }
 }
 
-fn pool_auth_eligible(
+pub(super) fn pool_auth_eligible(
     auth: &AuthInfo,
     provider: &Provider,
     official_auth_passthrough: bool,
@@ -321,6 +547,24 @@ fn pool_auth_eligible(
                     crate::provider::AuthBindingSource::ManagedAccount
                 )
             })
+}
+
+pub(super) fn retry_candidate_count(
+    provider: &Provider,
+    auth: &AuthInfo,
+    official_auth_passthrough: bool,
+) -> usize {
+    if !pool_auth_eligible(auth, provider, official_auth_passthrough) {
+        return 1;
+    }
+    provider
+        .meta
+        .as_ref()
+        .and_then(|meta| meta.api_key_pool.as_ref())
+        .filter(|pool| pool.enabled)
+        .map(|pool| pool.candidates(&auth.api_key).len())
+        .unwrap_or(1)
+        .max(1)
 }
 
 impl RequestForwarder {
@@ -384,6 +628,7 @@ impl RequestForwarder {
             auth,
             official_auth_passthrough,
             1,
+            None,
         )
         .await
     }
@@ -398,6 +643,7 @@ impl RequestForwarder {
         auth: &mut AuthInfo,
         official_auth_passthrough: bool,
         replica_count: u32,
+        model: Option<&str>,
     ) -> Result<Option<SelectedKey>, ProxyError> {
         if !pool_auth_eligible(auth, provider, official_auth_passthrough) {
             return Ok(None);
@@ -420,6 +666,7 @@ impl RequestForwarder {
             return Ok(Some(selection.clone()));
         }
         let candidates = pool.candidates(&auth.api_key);
+        let attempted = request_steps.was_attempted(&pool_key);
         let quota = if pool.quota_priority {
             crate::services::api_key_pool::quota_selection(app_type, provider, &candidates).await
         } else {
@@ -428,15 +675,18 @@ impl RequestForwarder {
         let selection = store()
             .lock()
             .unwrap_or_else(|error| error.into_inner())
-            .reserve_for_replicas(
+            .reserve_for_replicas_excluding(
                 pool_key.clone(),
                 client_identity,
                 pool,
                 &candidates,
                 &quota,
                 replica_count,
+                model,
+                &attempted,
             )?;
         auth.api_key.clone_from(&selection.api_key);
+        request_steps.record_attempt(pool_key.clone(), selection.id.clone());
         request_steps.selections.insert(pool_key, selection.clone());
         log::debug!(
             "[ApiKeyPool] {} provider={} key={}",
@@ -463,7 +713,7 @@ fn replacement_credential_value(value: &str, previous: &str, selected: &str) -> 
 fn encoded_path_segment(value: &str) -> String {
     let mut url = url::Url::parse("https://credential.invalid/").unwrap();
     url.path_segments_mut().unwrap().pop_if_empty().push(value);
-    url.path_segments().unwrap().last().unwrap().to_owned()
+    url.path_segments().unwrap().next_back().unwrap().to_owned()
 }
 
 fn decoded_path_segment(value: &str) -> String {
@@ -943,6 +1193,152 @@ mod tests {
             ),
             "primary"
         );
+    }
+
+    #[test]
+    fn key_rest_is_model_scoped_and_prefers_the_soonest_rest_over_quota() {
+        let mut store = KeyStore::default();
+        let pool = pool("session");
+        let candidates = pool.candidates("primary-key");
+        let pool_key = key("rested");
+        let now = Instant::now();
+        store.prepare_pool(&pool_key, revision(&pool, &candidates), now);
+        store.rests.insert(
+            (pool_key.clone(), "primary".into(), Some("model-a".into())),
+            KeyRest {
+                until: now + Duration::from_secs(60),
+                failures: 1,
+                last_failure: now,
+            },
+        );
+
+        let model_b = store
+            .reserve_for_replicas_excluding(
+                pool_key.clone(),
+                Some("session"),
+                &pool,
+                &candidates,
+                &QuotaSelection::default(),
+                1,
+                Some("model-b"),
+                &HashSet::new(),
+            )
+            .unwrap();
+        assert_eq!(model_b.id, "primary");
+
+        let model_a = store
+            .reserve_for_replicas_excluding(
+                pool_key.clone(),
+                Some("other-session"),
+                &pool,
+                &candidates,
+                &QuotaSelection::default(),
+                1,
+                Some("model-a"),
+                &HashSet::new(),
+            )
+            .unwrap();
+        assert_eq!(model_a.id, "secondary");
+
+        store.rests.insert(
+            (pool_key.clone(), "secondary".into(), Some("model-a".into())),
+            KeyRest {
+                until: now + Duration::from_secs(30),
+                failures: 1,
+                last_failure: now,
+            },
+        );
+        let quota = QuotaSelection {
+            preferred: vec!["primary".into()],
+            unavailable: vec![],
+        };
+        let retried = store
+            .reserve_for_replicas_excluding(
+                pool_key,
+                Some("retry-session"),
+                &pool,
+                &candidates,
+                &quota,
+                1,
+                Some("model-a"),
+                &HashSet::new(),
+            )
+            .unwrap();
+        assert_eq!(retried.id, "secondary");
+    }
+
+    #[test]
+    fn successful_model_clears_only_its_own_and_shared_key_rests() {
+        let mut key_store = store().lock().unwrap_or_else(|error| error.into_inner());
+        let pool = pool("session");
+        let candidates = pool.candidates("primary-key");
+        let pool_key = key("success-clears-scoped-rests");
+        let pool_revision = revision(&pool, &candidates);
+        key_store.prepare_pool(&pool_key, pool_revision, Instant::now());
+        for scope in [None, Some("model-a".to_owned()), Some("model-b".to_owned())] {
+            key_store.rests.insert(
+                (pool_key.clone(), "primary".into(), scope),
+                KeyRest {
+                    until: Instant::now() + Duration::from_secs(60),
+                    failures: 1,
+                    last_failure: Instant::now(),
+                },
+            );
+        }
+        drop(key_store);
+
+        note_success(&FailureContext {
+            pool_key: pool_key.clone(),
+            revision: pool_revision,
+            key_id: "primary".into(),
+            model: Some("model-a".into()),
+        });
+
+        let mut key_store = store().lock().unwrap_or_else(|error| error.into_inner());
+        assert!(!key_store
+            .rests
+            .contains_key(&(pool_key.clone(), "primary".into(), None)));
+        assert!(!key_store.rests.contains_key(&(
+            pool_key.clone(),
+            "primary".into(),
+            Some("model-a".into())
+        )));
+        assert!(key_store.rests.contains_key(&(
+            pool_key.clone(),
+            "primary".into(),
+            Some("model-b".into())
+        )));
+        key_store.forget(&pool_key);
+    }
+
+    #[test]
+    fn retry_after_supports_seconds_and_http_dates() {
+        let now = chrono::Utc::now();
+        assert_eq!(
+            retry_after_duration(Some("90"), now),
+            Some(Duration::from_secs(90))
+        );
+        let future = now + chrono::Duration::seconds(45);
+        let header = future.to_rfc2822();
+        assert!(retry_after_duration(Some(&header), now)
+            .is_some_and(|duration| (44..=46).contains(&duration.as_secs())));
+        assert_eq!(retry_after_duration(Some("not a date"), now), None);
+    }
+
+    #[test]
+    fn key_retries_ignore_client_request_errors() {
+        assert!(should_retry_on_next_key(&ProxyError::UpstreamError {
+            status: 429,
+            body: Some("rate limited".into()),
+        }));
+        assert!(should_retry_on_next_key(&ProxyError::UpstreamError {
+            status: 401,
+            body: None,
+        }));
+        assert!(!should_retry_on_next_key(&ProxyError::UpstreamError {
+            status: 400,
+            body: Some("conversation has reached the 100-turn limit".into()),
+        }));
     }
 
     #[test]

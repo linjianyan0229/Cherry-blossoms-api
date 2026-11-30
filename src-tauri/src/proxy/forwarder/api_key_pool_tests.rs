@@ -1,5 +1,6 @@
 use super::*;
 use crate::provider::{ApiKeyPool, ProviderMeta, SessionIdRotation};
+use axum::response::IntoResponse;
 use std::num::NonZeroU32;
 
 struct Seen {
@@ -14,6 +15,10 @@ struct Upstream {
 }
 
 async fn upstream() -> Upstream {
+    upstream_with_status(|_, _| http::StatusCode::OK).await
+}
+
+async fn upstream_with_status(status: fn(&Seen, usize) -> http::StatusCode) -> Upstream {
     let requests = Arc::new(tokio::sync::Mutex::new(Vec::new()));
     let captured = requests.clone();
     let app = axum::Router::new().fallback(move |request: axum::extract::Request| {
@@ -21,17 +26,28 @@ async fn upstream() -> Upstream {
         async move {
             let (parts, body) = request.into_parts();
             let body = axum::body::to_bytes(body, 1024 * 1024).await.unwrap();
-            captured.lock().await.push(Seen {
+            let seen = Seen {
                 headers: parts.headers,
                 body: serde_json::from_slice(&body).unwrap_or(Value::Null),
                 uri: parts.uri.to_string(),
-            });
+            };
+            let code = {
+                let mut rows = captured.lock().await;
+                let code = status(&seen, rows.len());
+                rows.push(seen);
+                code
+            };
+            if !code.is_success() {
+                return (code, axum::Json(json!({"error": {"message": "rejected"}})))
+                    .into_response();
+            }
             axum::Json(json!({
                 "id": "resp_test", "object": "response", "status": "completed", "output": [],
                 "choices": [{"message": {"role": "assistant", "content": "ok"}}],
                 "type": "message", "role": "assistant",
                 "content": [{"type": "text", "text": "ok"}], "stop_reason": "end_turn"
             }))
+            .into_response()
         }
     });
     Upstream {
@@ -169,6 +185,207 @@ async fn api_key_pool_wire_binds_sessions_in_stack_and_preserves_response_cursor
     for request in requests.iter() {
         assert_eq!(request.body["previous_response_id"], "resp_previous");
     }
+}
+
+#[tokio::test]
+async fn api_key_pool_retries_a_limited_key_and_keeps_the_session_on_the_winner() {
+    let requests = Arc::new(tokio::sync::Mutex::new(Vec::new()));
+    let captured = requests.clone();
+    let app = axum::Router::new().fallback(move |request: axum::extract::Request| {
+        let captured = captured.clone();
+        async move {
+            let (parts, body) = request.into_parts();
+            let body = axum::body::to_bytes(body, 1024 * 1024).await.unwrap();
+            let authorization = parts
+                .headers
+                .get(http::header::AUTHORIZATION)
+                .unwrap()
+                .to_str()
+                .unwrap()
+                .to_owned();
+            captured.lock().await.push(Seen {
+                headers: parts.headers,
+                body: serde_json::from_slice(&body).unwrap_or(Value::Null),
+                uri: parts.uri.to_string(),
+            });
+            if authorization == "Bearer primary-key" {
+                (
+                    http::StatusCode::TOO_MANY_REQUESTS,
+                    [(http::header::RETRY_AFTER, "120")],
+                    axum::Json(json!({"error": {"message": "rate limited"}})),
+                )
+                    .into_response()
+            } else {
+                axum::Json(json!({
+                    "id": "resp_test", "object": "response", "status": "completed", "output": [],
+                    "choices": [{"message": {"role": "assistant", "content": "ok"}}],
+                    "type": "message", "role": "assistant",
+                    "content": [{"type": "text", "text": "ok"}], "stop_reason": "end_turn"
+                }))
+                .into_response()
+            }
+        }
+    });
+    let app_type = AppType::Codex;
+    let upstream = Upstream {
+        url: serve_upstream(app).await,
+        requests,
+    };
+    let provider = provider(&upstream.url, &app_type, "openai_responses", "session");
+
+    for text in ["first request", "continue session"] {
+        dispatch(
+            &app_type,
+            &provider,
+            Some("limited-session"),
+            http::Method::POST,
+            "/v1/responses",
+            body(&app_type, text),
+            false,
+        )
+        .await
+        .unwrap();
+    }
+
+    let requests = upstream.requests.lock().await;
+    let keys: Vec<_> = requests
+        .iter()
+        .map(|request| outbound_key(request, "authorization"))
+        .collect();
+    assert_eq!(keys, ["primary-key", "secondary-key", "secondary-key"]);
+}
+
+#[tokio::test]
+async fn api_key_pool_auxiliary_401_does_not_rotate_and_keeps_the_model_binding() {
+    let app = AppType::Codex;
+    let upstream = upstream_with_status(|_, index| {
+        if index == 1 {
+            http::StatusCode::UNAUTHORIZED
+        } else {
+            http::StatusCode::OK
+        }
+    })
+    .await;
+    let provider = provider(&upstream.url, &app, "openai_responses", "session");
+    let session = Some("auxiliary-rejection-session");
+    for endpoint in ["/v1/responses", "/v1/responses/compact", "/v1/responses"] {
+        let result = dispatch(
+            &app,
+            &provider,
+            session,
+            http::Method::POST,
+            endpoint,
+            body(&app, "hello"),
+            false,
+        )
+        .await;
+        result.unwrap();
+    }
+    let requests = upstream.requests.lock().await;
+    let sent: Vec<_> = requests
+        .iter()
+        .map(|request| {
+            (
+                request.uri.as_str(),
+                request.headers["authorization"].to_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        sent,
+        [
+            ("/v1/responses", "Bearer primary-key"),
+            ("/v1/responses/compact", "Bearer primary-key"),
+            ("/v1/responses/compact", "Bearer primary-key"),
+            ("/v1/responses", "Bearer primary-key"),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn api_key_pool_gemini_cooldown_uses_the_model_in_the_url() {
+    const MODEL_A: &str = "/v1beta/models/model-a:generateContent";
+    const MODEL_B: &str = "/v1beta/models/model-b:generateContent";
+    let app = AppType::Gemini;
+    let upstream = upstream_with_status(|seen, _| {
+        if seen.uri == MODEL_A && seen.headers["x-goog-api-key"] == "primary-key" {
+            http::StatusCode::TOO_MANY_REQUESTS
+        } else {
+            http::StatusCode::OK
+        }
+    })
+    .await;
+    let provider = provider(&upstream.url, &app, "gemini_native", "session");
+    for (session, endpoint) in [("first", MODEL_A), ("second", MODEL_A), ("third", MODEL_B)] {
+        dispatch(
+            &app,
+            &provider,
+            Some(session),
+            http::Method::POST,
+            endpoint,
+            json!({"contents": [{"role": "user", "parts": [{"text": "hello"}]}]}),
+            false,
+        )
+        .await
+        .unwrap();
+    }
+    let requests = upstream.requests.lock().await;
+    let sent: Vec<_> = requests
+        .iter()
+        .map(|request| {
+            (
+                request.uri.as_str(),
+                request.headers["x-goog-api-key"].to_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        sent,
+        [
+            (MODEL_A, "primary-key"),
+            (MODEL_A, "secondary-key"),
+            (MODEL_A, "secondary-key"),
+            (MODEL_B, "primary-key"),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn api_key_pool_does_not_retry_a_session_turn_limit_error() {
+    let requests = Arc::new(tokio::sync::Mutex::new(0usize));
+    let counted = requests.clone();
+    let app = axum::Router::new().fallback(move |_request: axum::extract::Request| {
+        let counted = counted.clone();
+        async move {
+            *counted.lock().await += 1;
+            (
+                http::StatusCode::BAD_REQUEST,
+                axum::Json(json!({
+                    "error": {"message": "Current session has reached its 100-turn limit"}
+                })),
+            )
+        }
+    });
+    let app_type = AppType::Codex;
+    let upstream_url = serve_upstream(app).await;
+    let provider = provider(&upstream_url, &app_type, "openai_responses", "session");
+
+    let result = dispatch(
+        &app_type,
+        &provider,
+        Some("turn-limited-session"),
+        http::Method::POST,
+        "/v1/responses",
+        body(&app_type, "hello"),
+        false,
+    )
+    .await;
+
+    assert!(matches!(
+        result,
+        Err(ProxyError::UpstreamError { status: 400, .. })
+    ));
+    assert_eq!(*requests.lock().await, 1);
 }
 
 #[tokio::test]

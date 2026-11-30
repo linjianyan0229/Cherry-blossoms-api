@@ -5,6 +5,17 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.49] - 2026-11-30
+
+### Changed / 改进
+
+- When a provider's static API key returns HTTP 401, 402, 403 or 429, the local proxy can retry the model request with another key from the same pool. With session binding enabled, subsequent requests use the key that succeeded.
+  静态 API Key 返回 HTTP 401、402、403 或 429 时，本地代理可用同一供应商的其他 Key 重试模型请求。按会话分配时，后续请求沿用成功的 Key。
+- HTTP 401 and 402 put the key on cooldown across models. HTTP 403 and 429 put it on cooldown for the affected model. Concurrent replicas share a key and try another only after the batch fails. An HTTP 400 session turn limit is returned to the client.
+  401、402 按整个 Key 冷却，403、429 按模型冷却。同批并发副本使用同一 Key，整批失败后才尝试换 Key。上游以 400 返回会话轮数上限时，客户端会收到原错误。
+
+See the [v4.0.49 release notes](docs/release-notes/v4.0.49-zh.md).
+
 ## [4.0.48] - 2026-11-30
 
 ### Added / 新增

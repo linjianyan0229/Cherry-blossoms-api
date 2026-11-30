@@ -8,6 +8,7 @@ pub(super) struct PreparedReplica {
     pub(super) headers: http::HeaderMap,
     pub(super) body: Bytes,
     pub(super) opaque_state_request: Option<Value>,
+    pub(super) api_key_failure: Option<super::api_key_pool::FailureContext>,
 }
 
 /// Poll all candidates once before selecting a winner. No task is detached:
@@ -15,10 +16,22 @@ pub(super) struct PreparedReplica {
 /// response body as well. Subsequent readiness is handled by FuturesUnordered.
 async fn first_valid_response<'a>(
     candidates: Vec<BoxFuture<'a, Result<ProxyResponse, ProxyError>>>,
+    prefer_key_failure: bool,
 ) -> Result<ProxyResponse, ProxyError> {
     let mut candidates: Vec<_> = candidates.into_iter().map(Some).collect();
     let mut pending = FuturesUnordered::new();
-    let mut first_error = None;
+    let mut selected_error = None;
+    let mut retain_error = |error| {
+        // A failed replica can expose a credential rejection even when a
+        // different replica fails first. Keep it in case no replica succeeds.
+        if selected_error.as_ref().is_none_or(|previous| {
+            prefer_key_failure
+                && super::api_key_pool::should_retry_on_next_key(&error)
+                && !super::api_key_pool::should_retry_on_next_key(previous)
+        }) {
+            selected_error = Some(error);
+        }
+    };
     let mut winner = None;
     std::future::poll_fn(|cx| {
         for slot in &mut candidates {
@@ -32,9 +45,7 @@ async fn first_valid_response<'a>(
                 }
                 std::task::Poll::Ready(Err(error)) => {
                     *slot = None;
-                    if first_error.is_none() {
-                        first_error = Some(error);
-                    }
+                    retain_error(error);
                 }
                 std::task::Poll::Pending => {}
             }
@@ -52,11 +63,10 @@ async fn first_valid_response<'a>(
     while let Some(result) = pending.next().await {
         match result {
             Ok(response) => return Ok(response),
-            Err(error) if first_error.is_none() => first_error = Some(error),
-            Err(_) => {}
+            Err(error) => retain_error(error),
         }
     }
-    Err(first_error.unwrap_or_else(|| {
+    Err(selected_error.unwrap_or_else(|| {
         ProxyError::Internal("No concurrent request candidates were prepared".into())
     }))
 }
@@ -92,10 +102,16 @@ impl RequestForwarder {
             let configured = tokio::time::Instant::now() + budget;
             deadline.map(|at| at.min(configured)).unwrap_or(configured)
         });
+        let api_key_failure = replicas
+            .first()
+            .and_then(|replica| replica.api_key_failure.clone());
+        let failure_observations =
+            Arc::new(std::sync::Mutex::new(Vec::<(u16, Option<String>)>::new()));
         let candidates = replicas
             .into_iter()
             .enumerate()
             .map(|(replica_index, replica)| {
+                let failure_observations = failure_observations.clone();
                 async move {
                     // Create the row when this actual upstream attempt starts,
                     // before waiting for a connection or response headers.
@@ -130,6 +146,17 @@ impl RequestForwarder {
                             unauthorized.store(true, Ordering::Relaxed);
                         }
                         if !response.status().is_success() {
+                            if replica.api_key_failure.is_some() {
+                                let retry_after = response
+                                    .headers()
+                                    .get(http::header::RETRY_AFTER)
+                                    .and_then(|value| value.to_str().ok())
+                                    .map(str::to_owned);
+                                failure_observations
+                                    .lock()
+                                    .unwrap_or_else(|error| error.into_inner())
+                                    .push((response.status().as_u16(), retry_after));
+                            }
                             return Err(upstream_error(response).await?);
                         }
                         let response = self
@@ -173,7 +200,32 @@ impl RequestForwarder {
                 .boxed()
             })
             .collect();
-        let response = first_valid_response(candidates).await?;
+        let response = match first_valid_response(candidates, api_key_failure.is_some()).await {
+            Ok(response) => {
+                if let Some(context) = api_key_failure {
+                    super::api_key_pool::observe_upstream_success(&context);
+                }
+                response
+            }
+            Err(error) => {
+                if let (Some(context), ProxyError::UpstreamError { status, .. }) =
+                    (api_key_failure.as_ref(), &error)
+                {
+                    let retry_after = failure_observations
+                        .lock()
+                        .unwrap_or_else(|error| error.into_inner())
+                        .iter()
+                        .find(|(observed_status, _)| observed_status == status)
+                        .and_then(|(_, retry_after)| retry_after.clone());
+                    super::api_key_pool::observe_upstream_failure(
+                        context,
+                        *status,
+                        retry_after.as_deref(),
+                    );
+                }
+                return Err(error);
+            }
+        };
         response.mark_upstream_selected();
         Ok(response)
     }

@@ -1,0 +1,20 @@
+{
+  "version": "4.0.49",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.49",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "模型请求遇到 Key 认证、权限或配额错误时，可自动换 Key 重试",
+      "zh-TW": "模型請求遇到 Key 驗證、權限或配額錯誤時，可自動換 Key 重試",
+      "en": "Model requests can retry with another provider key after an auth, permission or quota error",
+      "ja": "認証・権限・利用枠のエラー時に、同じプロバイダーの別のキーで再試行します"
+    },
+    {
+      "type": "improve",
+      "zh": "某个模型返回 403 或 429 时，其他模型仍可使用同一 Key",
+      "zh-TW": "某個模型回傳 403 或 429 時，其他模型仍可使用同一 Key",
+      "en": "A 403 or 429 on one model leaves the same key available for other models",
+      "ja": "あるモデルが 403 や 429 を返しても、他のモデルでは同じキーを使えます"
+    }
+  ]
+}

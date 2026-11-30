@@ -1566,17 +1566,101 @@ impl RequestForwarder {
                     is_managed_copilot_request(attempt.app_type, attempt.provider, &url)
                 }))
         .then(|| body.clone());
-        let mut retry_auto = false;
-        let result = self
-            .forward_once(
-                attempt,
-                body,
-                rotation_steps,
-                codex_upstream_format_out,
-                started,
-                &mut retry_auto,
-            )
-            .await;
+        let pool_key = (
+            attempt.app_type.as_str().to_owned(),
+            attempt.provider.id.clone(),
+        );
+        let key_attempt_limit =
+            if session_rotation::counts_as_model_call(attempt.method, attempt.endpoint) {
+                let official_auth_passthrough = matches!(attempt.app_type, AppType::Codex)
+                    && super::providers::is_codex_official_provider(attempt.provider);
+                attempt
+                    .adapter
+                    .extract_auth(attempt.provider)
+                    .map(|auth| {
+                        api_key_pool::retry_candidate_count(
+                            attempt.provider,
+                            &auth,
+                            official_auth_passthrough,
+                        )
+                    })
+                    .unwrap_or(1)
+            } else {
+                1
+            };
+        // Keep a replay only when a key pool can actually retry this model call.
+        // The ordinary path moves the prepared body straight into `forward_once`
+        // so long conversation histories are not cloned on every request.
+        let retry_body = (original_body.is_none() && key_attempt_limit > 1).then(|| body.clone());
+        let mut first_body = Some(body);
+        let mut last_key_error = None;
+        let (result, retry_auto) = loop {
+            let mut retry_auto = false;
+            let body = first_body.take().map_or_else(
+                || {
+                    original_body
+                        .map(|original| {
+                            original.replay().map(|mut body| {
+                                self.prepare_provider_body(&mut body, attempt.provider);
+                                body
+                            })
+                        })
+                        .unwrap_or_else(|| {
+                            retry_body.clone().ok_or_else(|| {
+                                ProxyError::Internal("Missing API key retry request body".into())
+                            })
+                        })
+                },
+                Ok,
+            );
+            let result = match body {
+                Ok(body) => {
+                    self.forward_once(
+                        attempt,
+                        body,
+                        rotation_steps,
+                        codex_upstream_format_out,
+                        started,
+                        &mut retry_auto,
+                    )
+                    .await
+                }
+                Err(error) => Err(error),
+            };
+            if retry_auto {
+                break (result, true);
+            }
+
+            match result {
+                Err(error) if api_key_pool::should_retry_on_next_key(&error) => {
+                    if rotation_steps.api_keys.attempted_count(&pool_key) < key_attempt_limit
+                        && rotation_steps
+                            .api_keys
+                            .discard_selection_for_key_retry(&pool_key)
+                    {
+                        log::info!(
+                            "[{}] Provider {} rejected one configured API key with HTTP {}; trying the next key",
+                            attempt.app_type.as_str(),
+                            attempt.provider.id,
+                            match &error {
+                                ProxyError::UpstreamError { status, .. } => status,
+                                _ => unreachable!(),
+                            }
+                        );
+                        last_key_error = Some(error);
+                        continue;
+                    }
+                    break (Err(error), false);
+                }
+                Err(error)
+                    if matches!(error, ProxyError::AuthError(_))
+                        && !rotation_steps.api_keys.has_selection(&pool_key) =>
+                {
+                    break (Err(last_key_error.take().unwrap_or(error)), false);
+                }
+                other => break (other, false),
+            }
+        };
         if retry_auto {
             let body = if let Some(original) = original_body {
                 let mut replay = original.replay()?;
@@ -2140,6 +2224,13 @@ impl RequestForwarder {
             .and_then(|m| m.as_str())
             .filter(|m| !m.is_empty())
             .map(str::to_string);
+        if outbound_model.is_none()
+            && (matches!(app_type, AppType::Gemini)
+                || matches!(resolved_claude_api_format.as_deref(), Some("gemini_native")))
+        {
+            outbound_model =
+                crate::proxy::handler_context::extract_gemini_model_from_path(&effective_endpoint);
+        }
         self.set_last_outbound_model(outbound_model.clone());
 
         // Codex→Anthropic: when the model name carries the [1m] marker, strip the
@@ -2530,6 +2621,7 @@ impl RequestForwarder {
                     &mut auth,
                     codex_official_auth_passthrough,
                     replica_count,
+                    outbound_model.as_deref(),
                 )
                 .await?
             } else {
@@ -2744,6 +2836,20 @@ impl RequestForwarder {
             && request_is_streaming
             && self.rectifier_config.enabled
             && carries_opaque_state(&filtered_body);
+        let request_model = filtered_body
+            .get("model")
+            .and_then(|v| v.as_str())
+            .or(outbound_model.as_deref())
+            .unwrap_or("<none>");
+        let api_key_failure = selected_api_key.as_ref().and_then(|(previous, selected)| {
+            api_key_pool::failure_context(
+                app_type,
+                provider,
+                previous,
+                selected,
+                Some(request_model),
+            )
+        });
         let mut replicas = Vec::with_capacity(replica_count as usize);
         let mut shared_body: Option<Bytes> = None;
         let mut first_body_hash = String::new();
@@ -2791,6 +2897,7 @@ impl RequestForwarder {
                 headers: replica_headers,
                 body,
                 opaque_state_request: hold_opaque_state.then_some(replica_body),
+                api_key_failure: api_key_failure.clone(),
             });
         }
 
@@ -2807,10 +2914,6 @@ impl RequestForwarder {
 
         // 输出请求信息日志
         let tag = adapter.name();
-        let request_model = filtered_body
-            .get("model")
-            .and_then(|v| v.as_str())
-            .unwrap_or("<none>");
         log::info!("[{tag}] >>> 请求目标: {target_for_log} (model={request_model})");
         log::debug!(
             "[{tag}] >>> 请求体已准备: bytes={}, hash={} (content omitted)",

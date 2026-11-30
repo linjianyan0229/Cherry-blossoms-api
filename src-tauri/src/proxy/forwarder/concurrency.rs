@@ -78,6 +78,7 @@ impl RequestForwarder {
         quota_token: Option<&str>,
         client_headers: &http::HeaderMap,
         unauthorized: &AtomicBool,
+        log_context: &super::super::upstream_request_log::UpstreamRequestContext,
     ) -> Result<ProxyResponse, ProxyError> {
         let concurrent = replicas.len() > 1;
         let budget = if request_is_streaming && !self.streaming_first_byte_timeout.is_zero() {
@@ -93,8 +94,16 @@ impl RequestForwarder {
         });
         let candidates = replicas
             .into_iter()
-            .map(|replica| {
+            .enumerate()
+            .map(|(replica_index, replica)| {
                 async move {
+                    // Create the row when this actual upstream attempt starts,
+                    // before waiting for a connection or response headers.
+                    let guard = super::super::upstream_request_log::start(
+                        log_context,
+                        replica_index + 1,
+                        replica.body.len(),
+                    );
                     let candidate = async {
                         let response = self
                             .send_upstream(
@@ -109,6 +118,7 @@ impl RequestForwarder {
                                 deadline,
                             )
                             .await?;
+                        let response = guard.observe_response(response);
                         if let Some(token) = quota_token {
                             super::super::codex_quota_protection::observe_response(
                                 token,
@@ -142,19 +152,29 @@ impl RequestForwarder {
                             Ok(response)
                         }
                     };
-                    if let Some(at) = race_deadline {
-                        tokio::time::timeout_at(at, candidate).await.map_err(|_| {
-                            ProxyError::Timeout(
+                    let result = if let Some(at) = race_deadline {
+                        match tokio::time::timeout_at(at, candidate).await {
+                            Ok(result) => result,
+                            Err(_) => Err(ProxyError::Timeout(
                                 "Concurrent upstream response deadline elapsed".into(),
-                            )
-                        })?
+                            )),
+                        }
                     } else {
                         candidate.await
+                    };
+                    match result {
+                        Ok(response) => Ok(guard.accept(response)),
+                        Err(error) => {
+                            guard.fail(&error);
+                            Err(error)
+                        }
                     }
                 }
                 .boxed()
             })
             .collect();
-        first_valid_response(candidates).await
+        let response = first_valid_response(candidates).await?;
+        response.mark_upstream_selected();
+        Ok(response)
     }
 }

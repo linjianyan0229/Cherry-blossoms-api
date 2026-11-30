@@ -1,0 +1,20 @@
+{
+  "version": "4.0.48",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.48",
+  "items": [
+    {
+      "type": "new",
+      "zh": "用量统计可实时查看已发起的上游请求和响应状态",
+      "zh-TW": "用量統計可即時查看已發起的上游請求與回應狀態",
+      "en": "Usage Statistics shows upstream requests and response states as they happen",
+      "ja": "使用量統計で上流リクエストと応答状態をリアルタイムに確認できます"
+    },
+    {
+      "type": "improve",
+      "zh": "并发副本、失败和取消独立展示，标记选中的响应",
+      "zh-TW": "並行副本、失敗與取消獨立顯示，標記選中的回應",
+      "en": "Concurrent copies, failures and cancellations have separate rows with the selected response marked",
+      "ja": "並列の複製・失敗・取消を個別に表示し、選択された応答を示します"
+    }
+  ]
+}

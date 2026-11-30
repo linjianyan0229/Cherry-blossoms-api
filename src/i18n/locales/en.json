@@ -2479,6 +2479,50 @@
     "regionLabel": "Region"
   },
   "usage": {
+    "upstream": {
+      "title": "Upstream requests",
+      "help": "Live local-proxy requests; retains up to {{capacity}} attempts from this launch, independently of token and billing statistics.",
+      "active": "{{count}} active",
+      "statusFilter": "Request status",
+      "allStatuses": "All statuses",
+      "refresh": "Reload live requests",
+      "loadFailed": "Could not load live requests. Please retry.",
+      "loading": "Loading live requests…",
+      "empty": "No upstream requests yet. Requests appear as soon as the local proxy starts sending them.",
+      "noMatches": "No upstream requests match these filters.",
+      "selected": "Selected response",
+      "inspect": "Inspect request {{id}}",
+      "detailTitle": "Upstream request details",
+      "closeDetails": "Close details",
+      "status": {
+        "sending": "Sending / waiting for response",
+        "receiving": "Receiving",
+        "success": "Completed",
+        "failed": "Failed",
+        "cancelled": "Cancelled"
+      },
+      "columns": {
+        "started": "Started",
+        "app": "App",
+        "provider": "Provider",
+        "model": "Outbound model",
+        "statusColumn": "Status",
+        "replica": "Replica / batch",
+        "http": "HTTP",
+        "elapsed": "Elapsed",
+        "requestBytes": "Request body",
+        "responseBytes": "Received",
+        "details": "Inspect"
+      },
+      "detail": {
+        "requestGroup": "Client request group",
+        "batch": "Send batch",
+        "attempt": "Upstream attempt",
+        "target": "Target origin",
+        "endpoint": "Endpoint",
+        "error": "Result summary"
+      }
+    },
     "title": "Usage Statistics",
     "subtitle": "View AI model usage and cost statistics",
     "today": "24 Hours",

@@ -5,6 +5,17 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.48] - 2026-11-30
+
+### Added / 新增
+
+- Usage Statistics now includes a live upstream request list. Requests appear as they are dispatched, before a response or token usage is available, with provider, model, concurrent replica, response status and received bytes.
+  用量统计新增实时上游请求列表，发起转发后即可看到供应商、模型、并发副本、响应状态与接收字节，不再等待响应结束或返回 Token 用量。
+- Each upstream replica and repair/failover retry has its own record. The selected response is marked; pending, receiving, completed, failed and canceled attempts remain visible while the application is running. The bounded in-memory list does not add token or cost records.
+  并发副本及实际修复/故障转移重试独立展示，标记选中的响应，实时呈现等待、接收、完成、失败和取消状态。列表仅保存本次启动的最近记录，不增加 Token 或费用统计。
+
+See [the live upstream request guide](docs/guides/upstream-request-logs-zh.md) and the [v4.0.48 release notes](docs/release-notes/v4.0.48-zh.md).
+
 ## [4.0.47] - 2026-11-30
 
 ### Added / 新增

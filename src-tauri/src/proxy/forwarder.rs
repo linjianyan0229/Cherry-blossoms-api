@@ -121,6 +121,8 @@ pub struct ForwardError {
 /// 不需要每条出口路径都手动调用。
 pub(crate) struct ActiveConnectionGuard {
     status: Arc<RwLock<ProxyStatus>>,
+    counted: bool,
+    upstream_reporter: Option<super::upstream_request_log::UpstreamRequestReporter>,
 }
 
 impl ActiveConnectionGuard {
@@ -132,12 +134,42 @@ impl ActiveConnectionGuard {
             s.total_requests = s.total_requests.saturating_add(1);
             s.last_request_at = Some(last_request_at);
         }
-        Self { status }
+        Self {
+            status,
+            counted: true,
+            upstream_reporter: None,
+        }
+    }
+
+    pub(crate) fn for_upstream_log(
+        status: Arc<RwLock<ProxyStatus>>,
+        reporter: super::upstream_request_log::UpstreamRequestReporter,
+    ) -> Self {
+        Self {
+            status,
+            counted: false,
+            upstream_reporter: Some(reporter),
+        }
+    }
+
+    pub(crate) fn upstream_timeout(&self) {
+        if let Some(reporter) = &self.upstream_reporter {
+            reporter.timeout();
+        }
+    }
+
+    pub(crate) fn upstream_body_failed(&self) {
+        if let Some(reporter) = &self.upstream_reporter {
+            reporter.body_failed();
+        }
     }
 }
 
 impl Drop for ActiveConnectionGuard {
     fn drop(&mut self) {
+        if !self.counted {
+            return;
+        }
         if let Ok(mut status) = self.status.try_write() {
             status.active_connections = status.active_connections.saturating_sub(1);
             return;
@@ -167,6 +199,31 @@ struct Attempt<'a> {
     adapter: &'a dyn ProviderAdapter,
 }
 
+/// Never expose a provider's credential-bearing URL path in the live list.
+fn upstream_log_endpoint(endpoint: &str) -> String {
+    let path = endpoint
+        .split('?')
+        .next()
+        .unwrap_or(endpoint)
+        .trim_end_matches('/');
+    [
+        "/messages/count_tokens",
+        "/responses/compact",
+        "/chat/completions",
+        "/messages",
+        "/responses",
+        "/completions",
+        ":streamGenerateContent",
+        ":generateContent",
+        "/models",
+        "/search",
+    ]
+    .into_iter()
+    .find(|suffix| path.ends_with(suffix))
+    .unwrap_or("auxiliary")
+    .to_owned()
+}
+
 pub struct RequestForwarder {
     /// 共享的 ProviderRouter（持有熔断器状态）
     router: Arc<ProviderRouter>,
@@ -185,6 +242,8 @@ pub struct RequestForwarder {
     session_id: String,
     /// Session ID 是否由客户端提供；生成值不能作为上游缓存身份。
     session_client_provided: bool,
+    /// Local correlation ID shared by upstream copies and repair/failover attempts.
+    upstream_request_group_id: String,
     /// 整流器配置
     rectifier_config: RectifierConfig,
     /// 优化器配置
@@ -364,6 +423,7 @@ impl RequestForwarder {
             route_revision: None,
             session_id,
             session_client_provided,
+            upstream_request_group_id: uuid::Uuid::new_v4().to_string(),
             rectifier_config,
             optimizer_config,
             copilot_optimizer_config,
@@ -648,13 +708,22 @@ impl RequestForwarder {
         ),
         codex_upstream_format: Option<CodexUpstreamFormat>,
     ) -> ForwardResult {
+        // Stack/aggregation paths do not participate in route connection counts,
+        // but still carry a report-only handle through the existing handlers.
+        let connection_guard = if !self.routing_state_enabled() {
+            response.upstream_reporter().map(|reporter| {
+                ActiveConnectionGuard::for_upstream_log(self.status.clone(), reporter)
+            })
+        } else {
+            None
+        };
         let result = ForwardResult {
             response,
             provider: provider.clone(),
             claude_api_format,
             codex_upstream_format,
             outbound_model,
-            connection_guard: None,
+            connection_guard,
         };
         if !self.routing_state_enabled() {
             return result;
@@ -784,7 +853,7 @@ impl RequestForwarder {
                 )
                 .await;
         }
-        let guard = ActiveConnectionGuard::acquire(self.status.clone()).await;
+        let mut guard = ActiveConnectionGuard::acquire(self.status.clone()).await;
         let result = self
             .forward_with_retry_inner(
                 app_type,
@@ -801,6 +870,7 @@ impl RequestForwarder {
         // 在流式 body 的 future 内才真正 drop。
         // Err 路径：guard 在函数 scope 内随返回值落地时自动 drop。
         result.map(|mut fr| {
+            guard.upstream_reporter = fr.response.upstream_reporter();
             fr.connection_guard = Some(guard);
             fr
         })
@@ -2747,6 +2817,7 @@ impl RequestForwarder {
             replicas[0].body.len(),
             first_body_hash
         );
+        let log_model = request_model.to_owned();
         drop(filtered_body);
 
         let preserve_exact_header_case = should_preserve_exact_header_case(
@@ -2757,6 +2828,18 @@ impl RequestForwarder {
         );
 
         let unauthorized = std::sync::atomic::AtomicBool::new(false);
+        let log_context = super::upstream_request_log::UpstreamRequestContext {
+            request_group_id: self.upstream_request_group_id.clone(),
+            batch_id: uuid::Uuid::new_v4().to_string(),
+            app_type: app_type.as_str().to_string(),
+            provider_id: provider.id.clone(),
+            provider_name: provider.name.clone(),
+            model: log_model,
+            method: method.as_str().to_string(),
+            endpoint: upstream_log_endpoint(endpoint),
+            target: crate::redact_url_origin_for_log(&url),
+            replica_count: replica_count as usize,
+        };
         let response = self
             .send_prepared_replicas(
                 &url,
@@ -2772,6 +2855,7 @@ impl RequestForwarder {
                 quota_token,
                 headers,
                 &unauthorized,
+                &log_context,
             )
             .await;
 

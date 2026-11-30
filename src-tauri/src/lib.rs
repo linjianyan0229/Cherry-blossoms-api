@@ -653,6 +653,7 @@ pub fn run() {
             // 也能向前端推送 `usage-log-recorded`。
             // 放在日志系统初始化之后，确保 init 的日志能正常输出。
             usage_events::init(app.handle().clone());
+            proxy::upstream_request_log::init(app.handle().clone());
 
             // 初始化数据库
             let app_config_dir = crate::config::get_app_config_dir();
@@ -1827,6 +1828,7 @@ pub fn run() {
             commands::get_provider_stats,
             commands::get_model_stats,
             commands::get_request_logs,
+            commands::get_upstream_request_logs,
             commands::get_request_detail,
             commands::get_model_pricing,
             commands::update_model_pricing,

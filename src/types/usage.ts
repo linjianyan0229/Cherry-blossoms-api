@@ -1,5 +1,43 @@
 // 使用统计相关类型定义
 
+export type UpstreamRequestStatus =
+  | "sending"
+  | "receiving"
+  | "success"
+  | "failed"
+  | "cancelled";
+
+/** Actual local-proxy transport attempts, independently of settled token usage. */
+export interface UpstreamRequestLog {
+  id: string;
+  requestGroupId: string;
+  batchId: string;
+  appType: string;
+  providerId: string;
+  providerName: string;
+  model: string;
+  method: string;
+  endpoint: string;
+  target: string;
+  replicaIndex: number;
+  replicaCount: number;
+  startedAt: number;
+  updatedAt: number;
+  finishedAt: number | null;
+  status: UpstreamRequestStatus;
+  statusCode: number | null;
+  requestBytes: number;
+  responseBytes: number;
+  selected: boolean;
+  error: string | null;
+}
+
+export interface UpstreamRequestLogSnapshot {
+  revision: number;
+  capacity: number;
+  logs: UpstreamRequestLog[];
+}
+
 export interface RequestLog {
   requestId: string;
   providerId: string;

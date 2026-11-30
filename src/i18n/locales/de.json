@@ -2479,6 +2479,50 @@
     "regionLabel": "Region"
   },
   "usage": {
+    "upstream": {
+      "title": "Upstream-Anfragen",
+      "help": "Live-Anfragen des lokalen Proxys; bis zu {{capacity}} Versuche dieses Starts werden unabhängig von Token- und Abrechnungsstatistiken gespeichert.",
+      "active": "{{count}} aktiv",
+      "statusFilter": "Anfragestatus",
+      "allStatuses": "Alle Status",
+      "refresh": "Live-Anfragen neu laden",
+      "loadFailed": "Live-Anfragen konnten nicht geladen werden. Bitte erneut versuchen.",
+      "loading": "Live-Anfragen werden geladen…",
+      "empty": "Noch keine Upstream-Anfragen. Sie erscheinen, sobald der lokale Proxy die Übertragung startet.",
+      "noMatches": "Keine Upstream-Anfragen entsprechen diesen Filtern.",
+      "selected": "Ausgewählte Antwort",
+      "inspect": "Anfrage {{id}} prüfen",
+      "detailTitle": "Details der Upstream-Anfrage",
+      "closeDetails": "Details schließen",
+      "status": {
+        "sending": "Senden / auf Antwort warten",
+        "receiving": "Empfangen",
+        "success": "Abgeschlossen",
+        "failed": "Fehlgeschlagen",
+        "cancelled": "Abgebrochen"
+      },
+      "columns": {
+        "started": "Beginn",
+        "app": "App",
+        "provider": "Anbieter",
+        "model": "Ausgehendes Modell",
+        "statusColumn": "Status",
+        "replica": "Kopie / Batch",
+        "http": "HTTP",
+        "elapsed": "Dauer",
+        "requestBytes": "Anfragetext",
+        "responseBytes": "Empfangen",
+        "details": "Prüfen"
+      },
+      "detail": {
+        "requestGroup": "Client-Anfragegruppe",
+        "batch": "Sende-Batch",
+        "attempt": "Upstream-Versuch",
+        "target": "Zielursprung",
+        "endpoint": "Endpunkt",
+        "error": "Ergebnisübersicht"
+      }
+    },
     "title": "Nutzungsstatistik",
     "subtitle": "Nutzung und Kosten von KI-Modellen ansehen",
     "today": "24 Stunden",

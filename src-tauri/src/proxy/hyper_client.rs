@@ -110,6 +110,10 @@ pub enum ProxyResponse {
         response: Box<ProxyResponse>,
         hook: SuccessTerminalHook,
     },
+    WithUpstreamRequestLog {
+        response: Box<ProxyResponse>,
+        guard: super::upstream_request_log::AttemptGuard,
+    },
 }
 
 impl ProxyResponse {
@@ -145,7 +149,39 @@ impl ProxyResponse {
     pub fn take_success_terminal_hook(self) -> (Self, Option<SuccessTerminalHook>) {
         match self {
             Self::WithSuccessTerminalHook { response, hook } => (*response, Some(hook)),
+            Self::WithUpstreamRequestLog { response, guard } => {
+                let (response, hook) = response.take_success_terminal_hook();
+                (
+                    Self::WithUpstreamRequestLog {
+                        response: Box::new(response),
+                        guard,
+                    },
+                    hook,
+                )
+            }
             response => (response, None),
+        }
+    }
+
+    /// A valid candidate is distinct from the response selected for the client.
+    pub(crate) fn mark_upstream_selected(&self) {
+        match self {
+            Self::WithUpstreamRequestLog { response, guard } => {
+                guard.mark_selected();
+                response.mark_upstream_selected();
+            }
+            Self::WithSuccessTerminalHook { response, .. } => response.mark_upstream_selected(),
+            _ => {}
+        }
+    }
+
+    pub(crate) fn upstream_reporter(
+        &self,
+    ) -> Option<super::upstream_request_log::UpstreamRequestReporter> {
+        match self {
+            Self::WithUpstreamRequestLog { guard, .. } => Some(guard.reporter()),
+            Self::WithSuccessTerminalHook { response, .. } => response.upstream_reporter(),
+            _ => None,
         }
     }
 
@@ -155,6 +191,7 @@ impl ProxyResponse {
             Self::Reqwest(r) => r.status(),
             Self::Buffered { status, .. } | Self::Streamed { status, .. } => *status,
             Self::WithSuccessTerminalHook { response, .. } => response.status(),
+            Self::WithUpstreamRequestLog { response, .. } => response.status(),
         }
     }
 
@@ -164,6 +201,7 @@ impl ProxyResponse {
             Self::Reqwest(r) => r.headers(),
             Self::Buffered { headers, .. } | Self::Streamed { headers, .. } => headers,
             Self::WithSuccessTerminalHook { response, .. } => response.headers(),
+            Self::WithUpstreamRequestLog { response, .. } => response.headers(),
         }
     }
 
@@ -206,6 +244,14 @@ impl ProxyResponse {
             Self::WithSuccessTerminalHook { response, .. } => {
                 Box::pin(response.bytes_with_limit(max_bytes)).await
             }
+            Self::WithUpstreamRequestLog { response, guard } => {
+                let result = Box::pin(response.bytes_with_limit(max_bytes)).await;
+                match &result {
+                    Ok(_) => guard.response_consumed(),
+                    Err(error) => guard.fail(error),
+                }
+                result
+            }
             Self::Buffered { body, .. } => {
                 // 调用方已把 body 完整缓冲，无法中途截停，只能事后比较
                 if body.len() > max_bytes {
@@ -239,6 +285,9 @@ impl ProxyResponse {
 
         match self {
             Self::WithSuccessTerminalHook { response, .. } => response.bytes_stream(),
+            Self::WithUpstreamRequestLog { response, guard } => {
+                guard.keep_alive_stream(response.bytes_stream())
+            }
             Self::Hyper(r) => {
                 let body = r.into_body();
                 let stream = futures::stream::unfold(body, |mut body| async {

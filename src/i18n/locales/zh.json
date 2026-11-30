@@ -2479,6 +2479,50 @@
     "regionLabel": "地区"
   },
   "usage": {
+    "upstream": {
+      "title": "上游请求",
+      "help": "本地代理实时请求；本次启动最多保留 {{capacity}} 条，不代表 Token 或计费统计。",
+      "active": "正在进行 {{count}} 条",
+      "statusFilter": "请求状态",
+      "allStatuses": "全部状态",
+      "refresh": "重新读取实时列表",
+      "loadFailed": "实时请求列表读取失败，请重试。",
+      "loading": "正在读取实时请求…",
+      "empty": "尚无上游请求。经过本地代理的请求发起后会立即显示。",
+      "noMatches": "当前筛选下没有上游请求。",
+      "selected": "已选响应",
+      "inspect": "查看请求 {{id}}",
+      "detailTitle": "上游请求详情",
+      "closeDetails": "关闭详情",
+      "status": {
+        "sending": "发送 / 等待响应",
+        "receiving": "接收中",
+        "success": "完成",
+        "failed": "失败",
+        "cancelled": "取消"
+      },
+      "columns": {
+        "started": "发起时间",
+        "app": "应用",
+        "provider": "供应商",
+        "model": "出站模型",
+        "statusColumn": "状态",
+        "replica": "并发副本 / 批次",
+        "http": "HTTP",
+        "elapsed": "耗时",
+        "requestBytes": "请求体",
+        "responseBytes": "已接收",
+        "details": "查看"
+      },
+      "detail": {
+        "requestGroup": "客户端请求组",
+        "batch": "发送批次",
+        "attempt": "上游尝试",
+        "target": "目标来源",
+        "endpoint": "端点",
+        "error": "结果摘要"
+      }
+    },
     "title": "使用统计",
     "subtitle": "查看 AI 模型的使用情况和成本统计",
     "today": "24小时",

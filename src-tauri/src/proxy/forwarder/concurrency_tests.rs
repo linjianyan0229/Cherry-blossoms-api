@@ -4,6 +4,9 @@ use axum::response::IntoResponse;
 use std::num::NonZeroU32;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+#[path = "upstream_log_tests.rs"]
+mod upstream_logs;
+
 struct Seen {
     headers: HeaderMap,
     body: Value,

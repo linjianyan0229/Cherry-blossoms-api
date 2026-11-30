@@ -2479,6 +2479,50 @@
     "regionLabel": "地域"
   },
   "usage": {
+    "upstream": {
+      "title": "上流リクエスト",
+      "help": "ローカルプロキシのリアルタイムリクエスト。今回の起動から最大 {{capacity}} 件を保持し、Token や課金統計とは独立しています。",
+      "active": "処理中 {{count}} 件",
+      "statusFilter": "リクエスト状態",
+      "allStatuses": "すべての状態",
+      "refresh": "リアルタイム一覧を再読込",
+      "loadFailed": "リアルタイム一覧を取得できませんでした。再試行してください。",
+      "loading": "リアルタイムリクエストを読込中…",
+      "empty": "上流リクエストはまだありません。ローカルプロキシが送信を開始すると表示されます。",
+      "noMatches": "この条件に一致する上流リクエストはありません。",
+      "selected": "選択された応答",
+      "inspect": "リクエスト {{id}} を確認",
+      "detailTitle": "上流リクエストの詳細",
+      "closeDetails": "詳細を閉じる",
+      "status": {
+        "sending": "送信中 / 応答待ち",
+        "receiving": "受信中",
+        "success": "完了",
+        "failed": "失敗",
+        "cancelled": "キャンセル"
+      },
+      "columns": {
+        "started": "開始時刻",
+        "app": "アプリ",
+        "provider": "プロバイダー",
+        "model": "送信モデル",
+        "statusColumn": "状態",
+        "replica": "複製 / バッチ",
+        "http": "HTTP",
+        "elapsed": "経過時間",
+        "requestBytes": "リクエスト本文",
+        "responseBytes": "受信済み",
+        "details": "確認"
+      },
+      "detail": {
+        "requestGroup": "クライアント要求グループ",
+        "batch": "送信バッチ",
+        "attempt": "上流試行",
+        "target": "接続先オリジン",
+        "endpoint": "エンドポイント",
+        "error": "結果の概要"
+      }
+    },
     "title": "利用統計",
     "subtitle": "AI モデルの利用状況とコスト統計を表示",
     "today": "24時間",

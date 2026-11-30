@@ -208,6 +208,7 @@ fn test_forwarder(
         route_revision: None,
         session_id: String::new(),
         session_client_provided: false,
+        upstream_request_group_id: uuid::Uuid::new_v4().to_string(),
         rectifier_config: RectifierConfig::default(),
         optimizer_config: OptimizerConfig::default(),
         copilot_optimizer_config: CopilotOptimizerConfig::default(),
@@ -223,6 +224,22 @@ fn test_forwarder(
             super::super::copilot_auto_session::AutoSessionManager::default(),
         ),
     }
+}
+
+#[test]
+fn live_upstream_log_endpoint_omits_credentials_and_query_parameters() {
+    assert_eq!(
+        upstream_log_endpoint("/gateway/private-key/v1/responses?api_key=private-key"),
+        "/responses"
+    );
+    assert_eq!(
+        upstream_log_endpoint("/v1/messages/count_tokens?token=private-key"),
+        "/messages/count_tokens"
+    );
+    assert_eq!(
+        upstream_log_endpoint("/private-key/custom-path?access_token=private-key"),
+        "auxiliary"
+    );
 }
 
 #[tokio::test]
@@ -5659,8 +5676,39 @@ mod bookkeeping {
             let result = send(&fwd, vec![provider("kimi", &up)], plain_body()).await;
 
             assert_eq!(result.is_ok(), status == 200, "{status}");
-            if let Ok(result) = &result {
-                assert!(result.connection_guard.is_none(), "no active connection");
+            if let Ok(mut result) = result {
+                let guard = result
+                    .connection_guard
+                    .take()
+                    .expect("upstream report-only guard");
+                assert!(
+                    !guard.counted,
+                    "Stack logging must not count a routed connection"
+                );
+                assert!(
+                    guard.upstream_reporter.is_some(),
+                    "Stack logging carries the upstream reporter"
+                );
+                assert!(result.response.upstream_reporter().is_some());
+                result
+                    .response
+                    .bytes_with_limit(MAX_RESPONSE_BODY_BYTES)
+                    .await
+                    .expect("complete upstream body");
+                let snapshot = crate::proxy::upstream_request_log::snapshot();
+                let activity = snapshot
+                    .logs
+                    .iter()
+                    .find(|row| row.request_group_id == fwd.upstream_request_group_id)
+                    .expect("Stack request remains visible in live activity");
+                assert_eq!(activity.provider_id, "kimi");
+                assert_eq!(activity.status_code, Some(200));
+                assert!(activity.selected);
+                assert_eq!(
+                    activity.status,
+                    crate::proxy::upstream_request_log::UpstreamRequestStatus::Success
+                );
+                drop(guard);
             }
             assert_eq!(books(&fwd).await, untouched(), "{status}");
             assert_eq!(fwd.status.read().await.active_connections, 0);

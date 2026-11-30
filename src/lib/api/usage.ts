@@ -12,12 +12,17 @@ import type {
   ModelsDevSyncState,
   PaginatedLogs,
   SessionSyncResult,
+  UpstreamRequestLogSnapshot,
 } from "@/types/usage";
 import type { FetchedExchangeRates, UsageResult } from "@/types";
 import type { AppId } from "./types";
 import type { TemplateType } from "@/config/constants";
 
 export const usageApi = {
+  getUpstreamRequestLogs: async (): Promise<UpstreamRequestLogSnapshot> => {
+    return invoke("get_upstream_request_logs");
+  },
+
   // Provider usage script methods
   query: async (providerId: string, appId: AppId): Promise<UsageResult> => {
     return invoke("queryProviderUsage", { providerId, app: appId });

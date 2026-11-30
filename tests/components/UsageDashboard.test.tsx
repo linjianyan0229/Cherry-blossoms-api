@@ -22,6 +22,9 @@ const usageHeroMock = vi.hoisted(() => vi.fn());
 const requestLogTableMock = vi.hoisted(() => vi.fn());
 const detailPanelMock = vi.hoisted(() => vi.fn());
 const usageApiMock = vi.hoisted(() => ({
+  getUpstreamRequestLogs: vi
+    .fn()
+    .mockResolvedValue({ revision: 0, capacity: 1000, logs: [] }),
   getUsageSummary: vi.fn(),
   syncSessionUsage: vi.fn(),
   getSessionUsageLastSync: vi.fn(),
@@ -85,7 +88,10 @@ vi.mock("@/components/usage/UsageHeatmap", () => ({
   UsageHeatmap: () => <div data-testid="usage-heatmap" />,
 }));
 
-vi.mock("@/components/usage/RequestLogTable", () => ({
+vi.mock("@/components/usage/RequestLogTable", async () => ({
+  ...(await vi.importActual<
+    typeof import("@/components/usage/RequestLogTable")
+  >("@/components/usage/RequestLogTable")),
   RequestLogTable: (props: { onOpenDetail?: (id: string) => void }) => {
     requestLogTableMock(props);
     return (
@@ -213,6 +219,9 @@ describe("UsageDashboard", () => {
     useModelStatsMock.mockReturnValue({ data: [] });
     useSummaryByAppMock.mockReturnValue({ data: [] });
     usageApiMock.getUsageSummary.mockResolvedValue({ totalRequests: 5 });
+    usageApiMock.getUpstreamRequestLogs
+      .mockReset()
+      .mockResolvedValue({ revision: 0, capacity: 1000, logs: [] });
     usageApiMock.getSessionUsageLastSync.mockReset().mockResolvedValue(null);
     usageApiMock.syncSessionUsage.mockResolvedValue({
       imported: 2,
@@ -909,6 +918,16 @@ describe("UsageDashboard", () => {
 
     logsTab.focus();
     await user.keyboard("{ArrowRight}");
+    const upstreamTab = screen.getByRole("tab", {
+      name: /^usage\.upstream\.title/,
+    });
+    expect(upstreamTab).toHaveAttribute("aria-selected", "true");
+    expect(upstreamTab).toHaveFocus();
+    expect(screen.getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      "usage-tab-upstream",
+    );
+    await user.keyboard("{ArrowRight}");
     const providersTab = screen.getByRole("tab", {
       name: /^usage\.tabs\.providers/,
     });
@@ -949,6 +968,69 @@ describe("UsageDashboard", () => {
       screen.getByRole("button", { name: /usage.sources.editLogging/ }),
     );
     expect(onOpenRoutingSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it("opens live upstream requests before any token usage has been recorded", async () => {
+    usageApiMock.getUsageSummary.mockResolvedValue({ totalRequests: 0 });
+    usageApiMock.getUpstreamRequestLogs.mockResolvedValue({
+      revision: 1,
+      capacity: 1000,
+      logs: [
+        {
+          id: "pending-attempt",
+          requestGroupId: "group-a",
+          batchId: "batch-a",
+          appType: "codex",
+          providerId: "live-provider",
+          providerName: "Live provider",
+          model: "outbound-model",
+          method: "POST",
+          endpoint: "/responses",
+          target: "https://example.test",
+          replicaIndex: 1,
+          replicaCount: 10,
+          startedAt: Date.now(),
+          updatedAt: Date.now(),
+          finishedAt: null,
+          status: "sending",
+          statusCode: null,
+          requestBytes: 100,
+          responseBytes: 0,
+          selected: false,
+          error: null,
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    renderDashboard();
+    await screen.findByText("usage.empty.title");
+    await user.click(
+      screen.getByRole("tab", { name: /^usage\.upstream\.title/ }),
+    );
+    const table = await screen.findByRole("table", {
+      name: "usage.upstream.title",
+    });
+    expect(within(table).getByText("Live provider")).toBeInTheDocument();
+    expect(
+      within(table).getByText("usage.upstream.status.sending"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("usage.empty.title")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("usage-hero")).not.toBeInTheDocument();
+  });
+
+  it("remembers the live upstream tab across visits", async () => {
+    const user = userEvent.setup();
+    const first = renderDashboard();
+    await user.click(
+      screen.getByRole("tab", { name: /^usage\.upstream\.title/ }),
+    );
+    expect(localStorage.getItem("cc-switch.usage.tab")).toBe("upstream");
+    first.unmount();
+    renderDashboard();
+    expect(
+      screen.getByRole("tab", { name: /^usage\.upstream\.title/ }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByText("usage.upstream.empty")).toBeInTheDocument();
   });
 
   it("shows the empty state when there is no usage at all", async () => {

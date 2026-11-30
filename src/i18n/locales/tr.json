@@ -2408,6 +2408,50 @@
     "regionLabel": "Bölge"
   },
   "usage": {
+    "upstream": {
+      "title": "Üst sunucu istekleri",
+      "help": "Yerel vekilin canlı istekleri; bu başlatmada en fazla {{capacity}} deneme, Token ve ücret istatistiklerinden bağımsız tutulur.",
+      "active": "{{count}} etkin",
+      "statusFilter": "İstek durumu",
+      "allStatuses": "Tüm durumlar",
+      "refresh": "Canlı istekleri yeniden yükle",
+      "loadFailed": "Canlı istekler yüklenemedi. Lütfen tekrar deneyin.",
+      "loading": "Canlı istekler yükleniyor…",
+      "empty": "Henüz üst sunucu isteği yok. Yerel vekil göndermeye başladığında istekler görünür.",
+      "noMatches": "Bu filtrelerle eşleşen üst sunucu isteği yok.",
+      "selected": "Seçilen yanıt",
+      "inspect": "{{id}} isteğini incele",
+      "detailTitle": "Üst sunucu isteği ayrıntıları",
+      "closeDetails": "Ayrıntıları kapat",
+      "status": {
+        "sending": "Gönderiliyor / yanıt bekleniyor",
+        "receiving": "Alınıyor",
+        "success": "Tamamlandı",
+        "failed": "Başarısız",
+        "cancelled": "İptal edildi"
+      },
+      "columns": {
+        "started": "Başlangıç",
+        "app": "Uygulama",
+        "provider": "Sağlayıcı",
+        "model": "Giden model",
+        "statusColumn": "Durum",
+        "replica": "Kopya / toplu istek",
+        "http": "HTTP",
+        "elapsed": "Süre",
+        "requestBytes": "İstek gövdesi",
+        "responseBytes": "Alınan",
+        "details": "İncele"
+      },
+      "detail": {
+        "requestGroup": "İstemci istek grubu",
+        "batch": "Gönderim grubu",
+        "attempt": "Üst sunucu denemesi",
+        "target": "Hedef kaynak",
+        "endpoint": "Uç nokta",
+        "error": "Sonuç özeti"
+      }
+    },
     "title": "Kullanım İstatistikleri",
     "subtitle": "Yapay zeka modeli kullanımını ve maliyet istatistiklerini görüntüleyin",
     "today": "24 Saat",

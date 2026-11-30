@@ -2479,6 +2479,50 @@
     "regionLabel": "地區"
   },
   "usage": {
+    "upstream": {
+      "title": "上游請求",
+      "help": "本機代理即時請求；本次啟動最多保留 {{capacity}} 筆，不代表 Token 或計費統計。",
+      "active": "進行中 {{count}} 筆",
+      "statusFilter": "請求狀態",
+      "allStatuses": "全部狀態",
+      "refresh": "重新讀取即時清單",
+      "loadFailed": "即時請求清單讀取失敗，請重試。",
+      "loading": "正在讀取即時請求…",
+      "empty": "尚無上游請求。經過本機代理的請求發起後會立即顯示。",
+      "noMatches": "目前篩選下沒有上游請求。",
+      "selected": "已選回應",
+      "inspect": "檢視請求 {{id}}",
+      "detailTitle": "上游請求詳情",
+      "closeDetails": "關閉詳情",
+      "status": {
+        "sending": "傳送 / 等待回應",
+        "receiving": "接收中",
+        "success": "完成",
+        "failed": "失敗",
+        "cancelled": "取消"
+      },
+      "columns": {
+        "started": "發起時間",
+        "app": "應用程式",
+        "provider": "供應商",
+        "model": "出站模型",
+        "statusColumn": "狀態",
+        "replica": "並行副本 / 批次",
+        "http": "HTTP",
+        "elapsed": "耗時",
+        "requestBytes": "請求本文",
+        "responseBytes": "已接收",
+        "details": "檢視"
+      },
+      "detail": {
+        "requestGroup": "客戶端請求群組",
+        "batch": "傳送批次",
+        "attempt": "上游嘗試",
+        "target": "目標來源",
+        "endpoint": "端點",
+        "error": "結果摘要"
+      }
+    },
     "title": "使用統計",
     "subtitle": "查看 AI 模型的使用情況和成本統計",
     "today": "24 小時",

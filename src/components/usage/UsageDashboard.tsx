@@ -52,6 +52,7 @@ import { useSettingsQuery } from "@/lib/query";
 import type { AppId } from "@/lib/api/types";
 import { DEFAULT_VISIBLE_APPS, orderAppIds } from "@/config/appConfig";
 import { useUsageEventBridge } from "@/hooks/useUsageEventBridge";
+import { useUpstreamRequestLogs } from "@/hooks/useUpstreamRequestLogs";
 import { useUsageAutoRefresh } from "@/hooks/useUsageAutoRefresh";
 import { usageApi } from "@/lib/api/usage";
 import { getUsageRangePresetLabel, resolveUsageRange } from "@/lib/usageRange";
@@ -59,6 +60,10 @@ import { cn } from "@/lib/utils";
 import { UsageHero } from "./UsageHero";
 import { UsageTrendChart } from "./UsageTrendChart";
 import { RequestLogTable } from "./RequestLogTable";
+import {
+  filterUpstreamRequestLogs,
+  UpstreamRequestLogTable,
+} from "./UpstreamRequestLogTable";
 import { ProviderStatsTable } from "./ProviderStatsTable";
 import { ModelStatsTable } from "./ModelStatsTable";
 import { PricingConfigPanel } from "./PricingConfigPanel";
@@ -102,8 +107,8 @@ const STATUS_CODE_OPTIONS = [
 ] as const;
 
 // 页签只放数据视图；显示和定价设置在「用量设置」抽屉里
-type UsageTab = "logs" | "providers" | "models";
-const TABS: UsageTab[] = ["logs", "providers", "models"];
+type UsageTab = "logs" | "upstream" | "providers" | "models";
+const TABS: UsageTab[] = ["logs", "upstream", "providers", "models"];
 /** 记住的时间范围只认预设：自定义的起止日期过几天就不是用户想看的了，选自定义时不改记下的预设 */
 const REMEMBERED_RANGE_PRESETS: UsageRangePreset[] = [
   "today",
@@ -368,6 +373,7 @@ export function UsageDashboard({
 
   // 后端写入新日志时 emit `usage-log-recorded`，立刻 invalidate 所有 usage 查询
   useUsageEventBridge();
+  const upstreamLogs = useUpstreamRequestLogs();
 
   const changeRefreshInterval = async (next: number) => {
     const normalized = normalizeRefreshInterval(next);
@@ -755,11 +761,17 @@ export function UsageDashboard({
   );
   const tabCount: Record<UsageTab, number | undefined> = {
     logs: logCount.data?.total,
+    upstream: filterUpstreamRequestLogs(upstreamLogs.snapshot.logs, {
+      appType,
+      providerName,
+      model,
+    }).length,
     providers: providerCount.data?.length,
     models: modelCount.data?.length,
   };
   const tabLabel: Record<UsageTab, string> = {
     logs: t("usage.requestLogs"),
+    upstream: t("usage.upstream.title"),
     providers: t("usage.tabs.providers"),
     models: t("usage.tabs.models"),
   };
@@ -861,6 +873,15 @@ export function UsageDashboard({
         id="usage-tabpanel"
         aria-labelledby={`usage-tab-${tab}`}
       >
+        {tab === "upstream" && (
+          <UpstreamRequestLogTable
+            {...upstreamLogs}
+            onReload={upstreamLogs.reload}
+            appType={appType}
+            providerName={providerName}
+            model={model}
+          />
+        )}
         {tab === "logs" && (
           <RequestLogTable
             range={range}
@@ -936,37 +957,42 @@ export function UsageDashboard({
   );
 
   const body = isEmpty ? (
-    <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto scroll-stable px-6 pb-6">
-      <div className="mt-16 flex max-w-[440px] flex-col items-center gap-3 text-center">
-        <span
-          aria-hidden="true"
-          className="flex h-11 w-11 items-center justify-center rounded-full bg-subtle text-fg-2"
-        >
-          <ChartColumn className="h-5 w-5" strokeWidth={1.5} />
-        </span>
-        <div className="flex flex-col gap-1">
-          <p className="m-0 text-section text-fg-1">{t("usage.empty.title")}</p>
-          <p className="m-0 text-body text-fg-2">{t("usage.empty.body")}</p>
+    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto scroll-stable px-6 pb-6">
+      {tab !== "upstream" && (
+        <div className="mx-auto mt-8 flex max-w-[440px] flex-col items-center gap-3 text-center">
+          <span
+            aria-hidden="true"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-subtle text-fg-2"
+          >
+            <ChartColumn className="h-5 w-5" strokeWidth={1.5} />
+          </span>
+          <div className="flex flex-col gap-1">
+            <p className="m-0 text-section text-fg-1">
+              {t("usage.empty.title")}
+            </p>
+            <p className="m-0 text-body text-fg-2">{t("usage.empty.body")}</p>
+          </div>
+          <Button
+            type="button"
+            variant="neutral"
+            size="regular"
+            disabled={syncingSession}
+            onClick={() => void runManualSessionSync()}
+          >
+            {syncingSession && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {t("usage.sessionSync.syncNow")}
+          </Button>
+          <Button
+            type="button"
+            variant="quiet"
+            size="regular"
+            onClick={() => setPricingOpen(true)}
+          >
+            {t("usage.empty.configurePricing")}
+          </Button>
         </div>
-        <Button
-          type="button"
-          variant="neutral"
-          size="regular"
-          disabled={syncingSession}
-          onClick={() => void runManualSessionSync()}
-        >
-          {syncingSession && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-          {t("usage.sessionSync.syncNow")}
-        </Button>
-        <Button
-          type="button"
-          variant="quiet"
-          size="regular"
-          onClick={() => setPricingOpen(true)}
-        >
-          {t("usage.empty.configurePricing")}
-        </Button>
-      </div>
+      )}
+      {detailPanel}
     </div>
   ) : (
     <div

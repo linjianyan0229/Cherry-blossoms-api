@@ -2479,6 +2479,50 @@
     "regionLabel": "지역"
   },
   "usage": {
+    "upstream": {
+      "title": "업스트림 요청",
+      "help": "로컬 프록시의 실시간 요청입니다. 이번 실행의 시도를 최대 {{capacity}}회 보관하며 Token 및 요금 통계와 독립적입니다.",
+      "active": "진행 중 {{count}}개",
+      "statusFilter": "요청 상태",
+      "allStatuses": "모든 상태",
+      "refresh": "실시간 요청 다시 읽기",
+      "loadFailed": "실시간 요청을 불러오지 못했습니다. 다시 시도하세요.",
+      "loading": "실시간 요청을 불러오는 중…",
+      "empty": "아직 업스트림 요청이 없습니다. 로컬 프록시가 전송을 시작하면 바로 표시됩니다.",
+      "noMatches": "현재 필터와 일치하는 업스트림 요청이 없습니다.",
+      "selected": "선택된 응답",
+      "inspect": "요청 {{id}} 확인",
+      "detailTitle": "업스트림 요청 상세",
+      "closeDetails": "상세 닫기",
+      "status": {
+        "sending": "전송 / 응답 대기",
+        "receiving": "수신 중",
+        "success": "완료",
+        "failed": "실패",
+        "cancelled": "취소"
+      },
+      "columns": {
+        "started": "시작 시간",
+        "app": "앱",
+        "provider": "공급자",
+        "model": "송신 모델",
+        "statusColumn": "상태",
+        "replica": "복제본 / 배치",
+        "http": "HTTP",
+        "elapsed": "경과 시간",
+        "requestBytes": "요청 본문",
+        "responseBytes": "수신량",
+        "details": "확인"
+      },
+      "detail": {
+        "requestGroup": "클라이언트 요청 그룹",
+        "batch": "전송 배치",
+        "attempt": "업스트림 시도",
+        "target": "대상 출처",
+        "endpoint": "엔드포인트",
+        "error": "결과 요약"
+      }
+    },
     "title": "사용 통계",
     "subtitle": "AI 모델 사용량 및 비용 통계 보기",
     "today": "24시간",

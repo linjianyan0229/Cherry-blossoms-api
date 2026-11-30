@@ -87,6 +87,7 @@ pub(crate) async fn read_decoded_body(
 ) -> Result<(HeaderMap, http::StatusCode, Bytes), ProxyError> {
     let mut headers = response.headers().clone();
     let status = response.status();
+    let upstream_reporter = response.upstream_reporter();
     let bytes_future = response.bytes_with_limit(MAX_RESPONSE_BODY_BYTES);
     let raw_bytes = if body_timeout.is_zero() {
         bytes_future.await?
@@ -94,6 +95,9 @@ pub(crate) async fn read_decoded_body(
         tokio::time::timeout(body_timeout, bytes_future)
             .await
             .map_err(|_| {
+                if let Some(reporter) = &upstream_reporter {
+                    reporter.timeout();
+                }
                 ProxyError::Timeout(format!(
                     "响应体读取超时: {}s（上游发完响应头后 body 未到达）",
                     body_timeout.as_secs()
@@ -123,6 +127,9 @@ pub(crate) async fn read_decoded_body(
             // 让下游诊断/客户端知道这仍是压缩字节
             Ok(None) => {}
             Err(DecompressError::TooLarge { .. }) => {
+                if let Some(reporter) = &upstream_reporter {
+                    reporter.body_failed();
+                }
                 return Err(ProxyError::ResponseBodyTooLarge(MAX_RESPONSE_BODY_BYTES));
             }
             Err(DecompressError::Io(e)) => {
@@ -1211,6 +1218,7 @@ fn create_logged_passthrough_stream_with_max_pending_bytes(
                         Ok(None) => None, // 流结束
                         Err(_) => {
                             // 超时
+                            if let Some(guard) = &_conn_guard { guard.upstream_timeout(); }
                             let timeout_type = if is_first_chunk { "首字节" } else { "静默期" };
                             log::error!("[{tag}] 流式响应{}超时 ({}秒)", timeout_type, duration.as_secs());
                             yield Err(std::io::Error::other(format!("流式响应{timeout_type}超时")));
@@ -1290,6 +1298,7 @@ fn create_logged_passthrough_stream_with_max_pending_bytes(
                     yield Ok(bytes);
                 }
                 Some(Err(e)) => {
+                    if let Some(guard) = &_conn_guard { guard.upstream_body_failed(); }
                     log::error!("[{tag}] 流错误: {e}");
                     yield Err(std::io::Error::other(e.to_string()));
                     break;

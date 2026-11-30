@@ -6,6 +6,13 @@ use crate::services::usage_stats::*;
 use crate::store::AppState;
 use tauri::State;
 
+/// Recent upstream dispatches are observable before any usage is returned.
+/// This in-memory list is independent of token/cost accounting and SQLite.
+#[tauri::command]
+pub fn get_upstream_request_logs() -> crate::proxy::upstream_request_log::UpstreamRequestSnapshot {
+    crate::proxy::upstream_request_log::snapshot()
+}
+
 /// 数据库操作放到阻塞线程池里跑：同步命令在 Tauri 2 里跑在主线程上。
 /// 不仅聚合扫描会卡窗口，启动定价同步等小查询等待会话同步持有的锁时也会。
 async fn run_db_query<T, F>(state: &State<'_, AppState>, query: F) -> Result<T, AppError>

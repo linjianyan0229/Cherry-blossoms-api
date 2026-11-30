@@ -671,6 +671,7 @@ async fn handle_claude_transform(
     api_format: &str,
     connection_guard: Option<ActiveConnectionGuard>,
 ) -> Result<axum::response::Response, ProxyError> {
+    let upstream_reporter = response.upstream_reporter();
     let (response, mut terminal_hook) = response.take_success_terminal_hook();
     let status = response.status();
     let is_codex_oauth = ProviderKind::declared(&ctx.provider) == Some(ProviderKind::CodexOAuth);
@@ -705,7 +706,9 @@ async fn handle_claude_transform(
                 ctx.tag,
                 None,
                 ctx.streaming_timeout_config(),
-                None,
+                upstream_reporter.map(|reporter| {
+                    ActiveConnectionGuard::for_upstream_log(state.status.clone(), reporter)
+                }),
                 Some(Box::new(move || {
                     Box::pin(async move {
                         flag.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -853,13 +856,24 @@ async fn handle_claude_transform(
                 )));
             }
             let response_headers = response.headers().clone();
+            let upstream_reporter = response.upstream_reporter();
             let message = responses_sse_stream_to_anthropic_message(
                 response.bytes_stream(),
                 hosted_web_search_name.clone(),
                 hosted_web_search_max_uses,
                 body_timeout,
             )
-            .await?;
+            .await
+            .map_err(|error| {
+                if let Some(reporter) = &upstream_reporter {
+                    if matches!(error, ProxyError::Timeout(_)) {
+                        reporter.timeout();
+                    } else {
+                        reporter.body_failed();
+                    }
+                }
+                error
+            })?;
             (response_headers, Some(message), None)
         } else {
             let (response_headers, _status, body_bytes) =
@@ -5046,6 +5060,89 @@ mod copilot_native_responses_tests {
             let (_, events) = body_and_events(response).await;
             assert!(events.iter().any(|e| e["type"] == "message_stop"));
             assert_eq!(fired.load(Ordering::Relaxed), finish == "stop");
+        }
+    }
+
+    #[tokio::test]
+    async fn claude_conversion_inner_idle_timeout_reports_failed_after_error_sse_conversion() {
+        use crate::proxy::upstream_request_log::{
+            self, UpstreamRequestContext, UpstreamRequestStatus,
+        };
+        use futures::StreamExt;
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        for api_format in ["openai_chat", "openai_responses"] {
+            let (state, mut ctx) = context(true).await;
+            ctx.app_config.auto_failover_enabled = true;
+            ctx.app_config.streaming_first_byte_timeout = 3;
+            ctx.app_config.streaming_idle_timeout = 1;
+            let group = uuid::Uuid::new_v4().to_string();
+            let guard = upstream_request_log::start(
+                &UpstreamRequestContext {
+                    request_group_id: group.clone(),
+                    batch_id: uuid::Uuid::new_v4().to_string(),
+                    app_type: "claude".into(),
+                    provider_id: ctx.provider.id.clone(),
+                    provider_name: ctx.provider.name.clone(),
+                    model: ctx.request_model.clone(),
+                    method: "POST".into(),
+                    endpoint: "/responses".into(),
+                    target: "https://example.com".into(),
+                    replica_count: 1,
+                },
+                1,
+                20,
+            );
+            // A raw keepalive starts the inner idle timer but produces no
+            // converted frame. The outer first-byte timer is still three
+            // seconds, so the one-second failure originates inside conversion.
+            const KEEPALIVE: &[u8] = b": keep-alive\n\n";
+            let stream = futures::stream::once(async { Ok(Bytes::from_static(KEEPALIVE)) })
+                .chain(futures::stream::pending::<Result<Bytes, std::io::Error>>());
+            let mut headers = axum::http::HeaderMap::new();
+            headers.insert("content-type", "text/event-stream".parse().unwrap());
+            let observed =
+                guard.observe_response(ProxyResponse::streamed(StatusCode::OK, headers, stream));
+            let fired = Arc::new(AtomicBool::new(false));
+            let flag = fired.clone();
+            let accepted = guard.accept(observed.with_success_terminal_hook(Box::new(move || {
+                Box::pin(async move { flag.store(true, Ordering::Relaxed) })
+            })));
+            accepted.mark_upstream_selected();
+            // This counted guard intentionally has no reporter: only the inner
+            // report-only guard can classify the converted error SSE as failed.
+            let counted_guard = ActiveConnectionGuard::acquire(state.status.clone()).await;
+            let response = handle_claude_transform(
+                accepted,
+                &ctx,
+                &state,
+                ClaudeResponseContext::from_request(&json!({})),
+                true,
+                api_format,
+                Some(counted_guard),
+            )
+            .await
+            .unwrap();
+            assert_eq!(state.status.read().await.active_connections, 1);
+            assert_eq!(state.status.read().await.total_requests, 1);
+            let (body, events) = body_and_events(response).await;
+            assert!(events.iter().any(|event| event["type"] == "error"));
+            assert!(String::from_utf8_lossy(&body).contains("静默期超时"));
+            assert!(!fired.load(Ordering::Relaxed));
+            let activity = upstream_request_log::snapshot()
+                .logs
+                .into_iter()
+                .find(|row| row.request_group_id == group)
+                .unwrap();
+            assert_eq!(activity.status, UpstreamRequestStatus::Failed);
+            assert_eq!(
+                activity.error.as_deref(),
+                Some("Upstream response timed out")
+            );
+            assert_eq!(activity.response_bytes, KEEPALIVE.len() as u64);
+            assert!(activity.selected);
+            assert_eq!(state.status.read().await.active_connections, 0);
+            assert_eq!(state.status.read().await.total_requests, 1);
         }
     }
 

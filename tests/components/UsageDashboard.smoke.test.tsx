@@ -11,6 +11,9 @@ import { createTestQueryClient } from "../utils/testQueryClient";
  */
 
 const usageApiMock = vi.hoisted(() => ({
+  getUpstreamRequestLogs: vi
+    .fn()
+    .mockResolvedValue({ revision: 0, capacity: 1000, logs: [] }),
   getUsageSummary: vi.fn(),
   getUsageSummaryByApp: vi.fn(),
   getUsageTrends: vi.fn(),

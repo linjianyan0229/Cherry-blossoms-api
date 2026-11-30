@@ -43,6 +43,7 @@ pub(crate) mod tool_media;
 pub(crate) mod types;
 pub(crate) mod upstream_guard;
 pub(crate) mod upstream_pool;
+pub(crate) mod upstream_request_log;
 pub mod usage;
 
 #[cfg(test)]

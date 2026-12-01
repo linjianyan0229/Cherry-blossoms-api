@@ -96,6 +96,7 @@ const NODE_UNISOLATED_INCLUDE = [
   "tests/config/presetPreferenceKeys.test.ts",
   "tests/config/qianfanTokenPlanPresets.test.ts",
   "tests/config/readmeParity.test.ts",
+  "tests/config/releaseWorkflow.test.ts",
   "tests/config/subrouterProviderPresets.test.ts",
   "tests/config/teamorouterClaudePresets.test.ts",
   "tests/config/therouterOpenCodeOpenClawPresets.test.ts",

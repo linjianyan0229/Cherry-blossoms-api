@@ -12,13 +12,31 @@ on:
         required: false
         default: false
         type: boolean
+      release_tag:
+        description: "Existing version tag to build from the default branch workflow (optional)"
+        required: false
+        default: ''
+        type: string
+      source_run_id:
+        description: "Reuse this tag's successful Windows/Linux artifacts; rebuild only macOS (optional)"
+        required: false
+        default: ''
+        type: string
+      macos_runner:
+        description: "Runner for both macOS compilation and bundling"
+        required: false
+        default: macos-15-intel
+        type: choice
+        options:
+          - macos-15-intel
+          - macos-15
 
 permissions:
   contents: write
 
 concurrency:
   # 同一标签的 push / publish 调度共用一组，干跑单独分组。
-  group: release-${{ github.ref_name }}-${{ github.event_name == 'push' || inputs.publish == true }}
+  group: release-${{ inputs.release_tag || github.ref_name }}-${{ github.event_name == 'push' || inputs.publish == true }}
   cancel-in-progress: true
 
 env:
@@ -26,16 +44,171 @@ env:
   MACOS_SIGNING_MODE: ${{ vars.MACOS_SIGNING_MODE || 'notarized' }}
 
 jobs:
+  # 在 checkout 或使用签名密钥之前验证恢复输入。只有默认分支历史中的版本才能使用密钥，
+  # 后续所有 job 固定到这里解析的 SHA；不根据可变 tag/branch 再次选择源码。
+  release-context:
+    name: Validate release source and recovery artifacts
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      source_sha: ${{ steps.resolve.outputs.source_sha }}
+      release_tag: ${{ steps.resolve.outputs.release_tag }}
+      publish: ${{ steps.resolve.outputs.publish }}
+      recovery: ${{ steps.resolve.outputs.recovery }}
+      macos_runner: ${{ steps.resolve.outputs.macos_runner }}
+      source_run_id: ${{ steps.resolve.outputs.source_run_id }}
+      source_artifact_ids: ${{ steps.resolve.outputs.source_artifact_ids }}
+    steps:
+      - name: Resolve immutable release source
+        id: resolve
+        uses: actions/github-script@v7
+        env:
+          REQUESTED_TAG: ${{ inputs.release_tag }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          REQUESTED_MACOS_RUNNER: ${{ inputs.macos_runner }}
+          REQUESTED_PUBLISH: ${{ inputs.publish }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const requestedTag = process.env.REQUESTED_TAG || '';
+            const sourceRunId = process.env.SOURCE_RUN_ID || '';
+            const runner = process.env.REQUESTED_MACOS_RUNNER || 'macos-15-intel';
+            const tag = requestedTag || process.env.REF_NAME;
+            const recovery = sourceRunId !== '';
+            const publish = (requestedTag !== '' || process.env.REF_TYPE === 'tag') &&
+              (context.eventName === 'push' || process.env.REQUESTED_PUBLISH === 'true');
+            if (!['macos-15', 'macos-15-intel'].includes(runner)) {
+              throw new Error('Unsupported macOS runner.');
+            }
+            if (recovery && !requestedTag) {
+              throw new Error('source_run_id requires an explicit release_tag.');
+            }
+            if (requestedTag || publish) {
+              const semver = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.exec(tag);
+              if (!semver || semver[4]?.split('.').some(part => /^0\d+$/.test(part))) {
+                throw new Error('Release tag must be v followed by a valid semantic version.');
+              }
+            }
+            let sourceSha = context.sha;
+            if (requestedTag) {
+              const { data: repository } = await github.rest.repos.get({ owner, repo });
+              if (context.eventName !== 'workflow_dispatch' || context.ref !== `refs/heads/${repository.default_branch}`) {
+                throw new Error('An explicit release_tag must be dispatched from the repository default branch.');
+              }
+              const { data: ref } = await github.rest.git.getRef({ owner, repo, ref: `tags/${tag}` });
+              let object = ref.object;
+              for (let depth = 0; object.type === 'tag' && depth < 10; depth++) {
+                const { data: annotated } = await github.rest.git.getTag({ owner, repo, tag_sha: object.sha });
+                object = annotated.object;
+              }
+              if (object.type !== 'commit') throw new Error('Release tag must resolve to a commit.');
+              sourceSha = object.sha;
+              const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
+                owner, repo, basehead: `${sourceSha}...${context.sha}`,
+              });
+              if (!['ahead', 'identical'].includes(comparison.status)) {
+                throw new Error('Release source must belong to the trusted default branch history.');
+              }
+              // 不执行目标提交中的脚本来验证版本，避免在信任校验之前运行源码。
+              const readSource = async path => {
+                const { data } = await github.rest.repos.getContent({ owner, repo, path, ref: sourceSha });
+                if (Array.isArray(data) || data.type !== 'file' || data.encoding !== 'base64') {
+                  throw new Error(`Cannot read version file: ${path}`);
+                }
+                return Buffer.from(data.content, 'base64').toString('utf8');
+              };
+              const [pkg, tauri, cargo] = await Promise.all([
+                readSource('package.json'), readSource('src-tauri/tauri.conf.json'), readSource('src-tauri/Cargo.toml'),
+              ]);
+              const packageSection = cargo.split(/^\[package\]\s*$/m)[1]?.split(/^\[/m)[0];
+              const cargoVersion = packageSection?.match(/^version\s*=\s*"([^"]+)"\s*$/m)?.[1];
+              if ([JSON.parse(pkg).version, JSON.parse(tauri).version, cargoVersion].some(version => version !== tag.slice(1))) {
+                throw new Error('Release tag and source application versions must match.');
+              }
+              try {
+                await github.rest.repos.getReleaseByTag({ owner, repo, tag });
+                throw new Error('The requested tag already has a Release; recovery cannot overwrite it.');
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+            }
+            if (!/^[0-9a-f]{40}$/.test(sourceSha)) throw new Error('Invalid source commit SHA.');
+            let artifactIds = [];
+            if (recovery) {
+              if (!/^[1-9]\d*$/.test(sourceRunId) || !Number.isSafeInteger(Number(sourceRunId))) {
+                throw new Error('source_run_id must be a positive workflow run ID.');
+              }
+              const runId = Number(sourceRunId);
+              if (runId === context.runId) throw new Error('Cannot reuse the current workflow run.');
+              const { data: source } = await github.rest.actions.getWorkflowRun({ owner, repo, run_id: runId });
+              const { data: workflow } = await github.rest.actions.getWorkflow({ owner, repo, workflow_id: 'release.yml' });
+              const fullName = `${owner}/${repo}`.toLowerCase();
+              if (source.repository?.full_name?.toLowerCase() !== fullName || source.head_repository?.full_name?.toLowerCase() !== fullName ||
+                  source.path !== '.github/workflows/release.yml' || source.workflow_id !== workflow.id ||
+                  source.head_sha !== sourceSha || source.head_branch !== tag || !['push', 'workflow_dispatch'].includes(source.event)) {
+                throw new Error('Source run must be this repository release.yml run for the exact release tag and commit.');
+              }
+              if (source.status !== 'completed') {
+                throw new Error('Wait for or cancel the source workflow before reusing its artifacts.');
+              }
+              const expected = new Map([
+                ['release-assets-Windows-X64', 'release (windows-2022)'],
+                ['release-assets-Windows-arm64', 'release (windows-11-arm, arm64)'],
+                ['release-assets-Linux-X64', 'release (ubuntu-22.04)'],
+                ['release-assets-Linux-arm64', 'release (ubuntu-22.04-arm, arm64)'],
+              ]);
+              const jobs = await github.paginate(github.rest.actions.listJobsForWorkflowRun, {
+                owner, repo, run_id: runId, filter: 'latest', per_page: 100,
+              });
+              for (const name of expected.values()) {
+                const matches = jobs.filter(job => job.name === name);
+                if (matches.length !== 1 || matches[0].status !== 'completed' || matches[0].conclusion !== 'success') {
+                  throw new Error(`Source platform job must have succeeded: ${name}`);
+                }
+              }
+              const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+                owner, repo, run_id: runId, per_page: 100,
+              });
+              const platformArtifacts = artifacts.filter(artifact => /^release-assets-(Windows|Linux)-/.test(artifact.name));
+              if (platformArtifacts.length !== expected.size) {
+                throw new Error('Source run must contain exactly four Windows/Linux release artifacts.');
+              }
+              for (const name of expected.keys()) {
+                const matches = platformArtifacts.filter(artifact => artifact.name === name);
+                if (matches.length !== 1 || matches[0].expired || matches[0].size_in_bytes <= 0 ||
+                    matches[0].workflow_run?.id !== runId || matches[0].workflow_run?.head_sha !== sourceSha) {
+                  throw new Error(`Missing, expired or mismatched source artifact: ${name}`);
+                }
+                artifactIds.push(matches[0].id);
+              }
+            }
+            core.setOutput('source_sha', sourceSha);
+            core.setOutput('release_tag', tag);
+            core.setOutput('publish', String(publish));
+            core.setOutput('recovery', String(recovery));
+            core.setOutput('macos_runner', runner);
+            core.setOutput('source_run_id', sourceRunId);
+            core.setOutput('source_artifact_ids', artifactIds.join(','));
+            core.info(`Release source: ${tag} at ${sourceSha}; recovery=${recovery}; macOS runner=${runner}`);
+
   # 应用内更新摘要（src/whats-new/<版本>.json，见同目录 README）随安装包发出。漏写的话
   # 升级到这一版的用户什么也看不到；结构写坏的话弹窗渲染出错，整个应用落进错误页。
   # 放在最前面查，不白跑编译。推 tag 和 push main 同时发生，不能指望 CI 先跑完单测，
   # 所以这里自己跑一遍检查所有随包摘要的那份单测。
   whats-new-check:
     name: Check in-app what's new summaries
+    needs: release-context
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release-context.outputs.source_sha }}
+          persist-credentials: false
 
       - name: Validate release signing configuration
         shell: bash
@@ -73,9 +246,9 @@ jobs:
 
       # 手动干跑可以在任意分支上跑。正式发布（标签推送或 publish=true）必须有摘要。
       - name: Require this version's summary and release notes
-        if: github.ref_type == 'tag' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish == true))
+        if: needs.release-context.outputs.publish == 'true'
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.release-context.outputs.release_tag }}
         run: |
           set -euo pipefail
           file="src/whats-new/${TAG#v}.json"
@@ -111,9 +284,12 @@ jobs:
         run: pnpm vitest run tests/config/whatsNewEntries.test.ts
 
   release:
-    needs: whats-new-check
+    needs: [release-context, whats-new-check]
+    if: needs.release-context.outputs.recovery != 'true'
     runs-on: ${{ matrix.os }}
     environment: release
+    env:
+      RELEASE_TAG: ${{ needs.release-context.outputs.release_tag }}
     strategy:
       fail-fast: false
       matrix:
@@ -128,6 +304,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release-context.outputs.source_sha }}
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -249,7 +428,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Force -Path release-assets | Out-Null
           # e.g., v3.5.0；手动干跑时是分支名，斜杠会被当成目录，换成 -
-          $VERSION = $env:GITHUB_REF_NAME -replace '/', '-'
+          $VERSION = $env:RELEASE_TAG -replace '/', '-'
           $isArm64 = $env:WINDOWS_RELEASE_ARCH -eq 'arm64'
           $targetRoot = if ($isArm64) { 'src-tauri/target/aarch64-pc-windows-msvc/release' } else { 'src-tauri/target/release' }
           $assetSuffix = if ($isArm64) { '-arm64' } else { '' }
@@ -334,7 +513,7 @@ jobs:
           set -euxo pipefail
           mkdir -p release-assets
           # e.g., v3.5.0；手动干跑时是分支名，斜杠会被当成目录，换成 -
-          VERSION="${GITHUB_REF_NAME//\//-}"
+          VERSION="${RELEASE_TAG//\//-}"
           ARCH="${{ matrix.arch || 'x86_64' }}"
           # Updater artifact: AppImage（含对应 .sig）
           APPIMAGE=$(find src-tauri/target/release/bundle -name "*.AppImage" | head -1 || true)
@@ -409,8 +588,8 @@ jobs:
   # 编译不需要任何 secret；挂 release environment 只是为了和其它平台在开头一起批准一次。
   macos-binary:
     name: Build macOS binary (${{ matrix.target }})
-    needs: whats-new-check
-    runs-on: macos-15
+    needs: [release-context, whats-new-check]
+    runs-on: ${{ needs.release-context.outputs.macos_runner }}
     environment: release
     strategy:
       matrix:
@@ -419,6 +598,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release-context.outputs.source_sha }}
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -470,12 +652,17 @@ jobs:
   # 已经过了 release 的批准，这里再挂会在半路要求第二次批准。secret 都是仓库级的。
   macos-release:
     name: Bundle macOS release
-    runs-on: macos-15
-    needs: macos-binary
+    runs-on: ${{ needs.release-context.outputs.macos_runner }}
+    needs: [release-context, macos-binary]
+    env:
+      RELEASE_TAG: ${{ needs.release-context.outputs.release_tag }}
 
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release-context.outputs.source_sha }}
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -627,7 +814,7 @@ jobs:
           set -euxo pipefail
           mkdir -p release-assets
           # e.g., v3.5.0；手动干跑时是分支名，斜杠会被当成目录，换成 -
-          VERSION="${GITHUB_REF_NAME//\//-}"
+          VERSION="${RELEASE_TAG//\//-}"
 
           # Locate bundle artifacts
           TAR_GZ=""; APP_PATH=""
@@ -843,7 +1030,7 @@ jobs:
           app="src-tauri/target/universal-apple-darwin/release/bundle/macos/CC Switch.app"
           codesign --verify --deep --strict --verbose=2 "$app"
           lipo "$app/Contents/MacOS/cc-switch" -verify_arch arm64 x86_64
-          test -s "release-assets/CC-Switch-${GITHUB_REF_NAME//\//-}-macOS.dmg"
+          test -s "release-assets/CC-Switch-${RELEASE_TAG//\//-}-macOS.dmg"
 
       - name: List prepared assets
         shell: bash
@@ -879,14 +1066,70 @@ jobs:
     name: Publish GitHub Release
     # Ubuntu 24.04 提供用于更新包验签的 minisign 软件包。
     runs-on: ubuntu-24.04
-    needs: [release, macos-release]
-    # 只有标签推送或显式 publish=true 的标签调度才发布。普通手动运行仍是干跑。
-    if: github.ref_type == 'tag' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish == true))
+    needs: [release-context, whats-new-check, release, macos-release]
+    # 恢复时 release job 被明确跳过；仍要求校验和 macOS 完成。取消/失败不能发布。
+    if: >-
+      ${{ !cancelled() && needs.release-context.result == 'success' &&
+          needs.whats-new-check.result == 'success' && needs.macos-release.result == 'success' &&
+          needs.release-context.outputs.publish == 'true' &&
+          ((needs.release-context.outputs.recovery == 'true' && needs.release.result == 'skipped') ||
+           (needs.release-context.outputs.recovery != 'true' && needs.release.result == 'success')) }}
     permissions:
       contents: write
+      actions: read
     steps:
       - name: Checkout release configuration
         uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.release-context.outputs.source_sha }}
+          persist-credentials: false
+
+      - name: Download verified source platform artifacts
+        if: needs.release-context.outputs.recovery == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.release-context.outputs.source_artifact_ids }}
+          run-id: ${{ needs.release-context.outputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: recovered-assets
+
+      - name: Validate and collect recovered platform assets
+        if: needs.release-context.outputs.recovery == 'true'
+        env:
+          RELEASE_TAG: ${{ needs.release-context.outputs.release_tag }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          const prefix = `CC-Switch-${process.env.RELEASE_TAG}`;
+          const platforms = new Map([
+            ['release-assets-Windows-X64', ['Windows', ['msi', 'msi.sig']]],
+            ['release-assets-Windows-arm64', ['Windows-arm64', ['msi', 'msi.sig']]],
+            ['release-assets-Linux-X64', ['Linux-x86_64', ['AppImage', 'AppImage.sig', 'deb', 'deb.sig', 'rpm', 'rpm.sig']]],
+            ['release-assets-Linux-arm64', ['Linux-arm64', ['AppImage', 'AppImage.sig', 'deb', 'deb.sig', 'rpm', 'rpm.sig']]],
+          ]);
+          const directories = fs.readdirSync('recovered-assets');
+          if (directories.length !== platforms.size || directories.some(name => !platforms.has(name))) {
+            throw new Error('Unexpected recovered artifact directories.');
+          }
+          fs.mkdirSync('release-assets', { recursive: true });
+          for (const [artifact, [platform, extensions]] of platforms) {
+            const directory = path.join('recovered-assets', artifact);
+            const required = extensions.map(extension => `${prefix}-${platform}.${extension}`);
+            const allowed = new Set(required);
+            if (platform.startsWith('Windows')) allowed.add(`${prefix}-${platform}-Portable.zip`);
+            const files = fs.readdirSync(directory);
+            if (required.some(name => !files.includes(name)) || files.some(name => !allowed.has(name))) {
+              throw new Error(`Unexpected version or incomplete files in ${artifact}.`);
+            }
+            for (const name of files) {
+              const source = path.join(directory, name);
+              const stat = fs.lstatSync(source);
+              if (!stat.isFile() || stat.size === 0) throw new Error(`Invalid recovered file: ${name}`);
+              fs.copyFileSync(source, path.join('release-assets', name), fs.constants.COPYFILE_EXCL);
+            }
+          }
+          NODE
 
       - name: Download built release artifacts
         uses: actions/download-artifact@v8
@@ -919,7 +1162,7 @@ jobs:
       - name: Generate latest.json
         env:
           REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.release-context.outputs.release_tag }}
         run: |
           set -euo pipefail
           VERSION="${TAG#v}"
@@ -1044,15 +1287,43 @@ jobs:
         shell: bash
         env:
           RELEASE_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ needs.release-context.outputs.release_tag }}
         run: node scripts/generate-release-notes.mjs "$RELEASE_REPO" "$RELEASE_TAG" "$MACOS_SIGNING_MODE" "$RUNNER_TEMP/release-notes.md"
+
+      - name: Verify tag still points to the validated source
+        uses: actions/github-script@v7
+        env:
+          RELEASE_TAG: ${{ needs.release-context.outputs.release_tag }}
+          SOURCE_SHA: ${{ needs.release-context.outputs.source_sha }}
+          EXPLICIT_TAG: ${{ inputs.release_tag }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const tag = process.env.RELEASE_TAG;
+            const { data: ref } = await github.rest.git.getRef({ owner, repo, ref: `tags/${tag}` });
+            let object = ref.object;
+            for (let depth = 0; object.type === 'tag' && depth < 10; depth++) {
+              const { data: annotated } = await github.rest.git.getTag({ owner, repo, tag_sha: object.sha });
+              object = annotated.object;
+            }
+            if (object.type !== 'commit' || object.sha !== process.env.SOURCE_SHA) {
+              throw new Error('Release tag moved after source validation; refusing to publish.');
+            }
+            if (process.env.EXPLICIT_TAG) {
+              try {
+                await github.rest.repos.getReleaseByTag({ owner, repo, tag });
+                throw new Error('Release already exists; recovery cannot overwrite it.');
+              } catch (error) {
+                if (error.status !== 404) throw error;
+              }
+            }
 
       - name: Upload Release Assets
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ github.ref_name }}
-          name: CC Switch ${{ github.ref_name }}
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          tag_name: ${{ needs.release-context.outputs.release_tag }}
+          name: CC Switch ${{ needs.release-context.outputs.release_tag }}
+          prerelease: ${{ contains(needs.release-context.outputs.release_tag, '-') }}
           body_path: ${{ runner.temp }}/release-notes.md
           files: release-assets/*
         env:

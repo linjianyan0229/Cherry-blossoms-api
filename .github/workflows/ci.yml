@@ -351,9 +351,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 显式固定镜像版本（与 release.yml 的 macos-15、wsl2-nightly.yml 的 windows-2025 对齐），
-        # 避免 *-latest 静默滚动引入性能或环境回归。
-        os: [ubuntu-22.04, windows-2025, macos-15]
+        # 显式固定镜像版本；macOS 使用 Intel runner，避免依赖 ARM runner 池容量。
+        # Windows 与 wsl2-nightly.yml 的 windows-2025 对齐，避免 *-latest 静默滚动。
+        os: [ubuntu-22.04, windows-2025, macos-15-intel]
     steps:
       - name: Determine backend check scope
         id: scope
@@ -463,10 +463,10 @@ jobs:
         if: steps.scope.outputs.run_check_only == 'true'
         run: cargo check --manifest-path src-tauri/Cargo.toml --all-targets
 
-      # macOS runner 仅 3 vCPU / 7 GB RAM；先单独编 --lib 测试二进制再跑全量，
+      # macOS 切换到 Intel runner 后，仍先单独编 --lib 测试二进制再跑全量，
       # 避免 cc_switch_lib (rlib) 与 cc_switch_lib (--test) 两个 ~400k LOC rustc 进程并发争抢内存触发 swap，
       # 同时在冷缓存时仍保留外部依赖的并发编译能力。
-      - name: Prebuild lib tests on macOS (avoid 7 GB RAM swap)
+      - name: Prebuild lib tests on macOS (reduce peak memory)
         if: runner.os == 'macOS' && steps.scope.outputs.run_tests == 'true'
         run: cargo nextest run --manifest-path src-tauri/Cargo.toml --profile ci --lib --no-run
 

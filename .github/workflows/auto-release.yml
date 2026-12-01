@@ -47,7 +47,7 @@ jobs:
           set -euo pipefail
           if git ls-remote --exit-code --refs origin "refs/tags/$TAG" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "$TAG already exists. Nothing to publish."
+            echo "$TAG already exists. Automatic pushes will not dispatch it again."
             exit 0
           fi
           git config user.name "github-actions[bot]"
@@ -80,19 +80,56 @@ jobs:
             }
 
       - name: Dispatch signed release workflow
-        if: steps.release.outputs.published == 'false'
+        # A normal main push only publishes a newly created tag. Retrying an
+        # existing tag requires an explicit Auto Release workflow_dispatch.
+        if: steps.release.outputs.published == 'false' && (steps.tag.outputs.exists == 'false' || github.event_name == 'workflow_dispatch')
         uses: actions/github-script@v7
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
+            const tag = process.env.TAG;
+            const { owner, repo } = context.repo;
+            const { data: commit } = await github.rest.repos.getCommit({
+              owner,
+              repo,
+              ref: `refs/tags/${tag}`,
+            });
+            const activeStatuses = ['queued', 'in_progress', 'waiting', 'requested', 'pending'];
+            const activeRuns = (await Promise.all(activeStatuses.map(status =>
+              github.paginate(github.rest.actions.listWorkflowRuns, {
+                owner,
+                repo,
+                workflow_id: 'release.yml',
+                status,
+                per_page: 100,
+              })
+            ))).flat();
+            const defaultBranch = context.payload.repository.default_branch;
+            const existing = activeRuns.find(run =>
+              run.head_branch === tag || run.head_sha === commit.sha ||
+              // Recovery dispatches use the current default-branch workflow,
+              // so their head SHA is not the release tag's commit. The runs API
+              // omits inputs: conservatively wait for such manual runs to finish.
+              (run.event === 'workflow_dispatch' && run.head_branch === defaultBranch)
+            );
+            if (existing) {
+              core.notice(`Not dispatching ${tag}: release run ${existing.id} is ${existing.status} (${existing.html_url}).`);
+              return;
+            }
             await github.rest.actions.createWorkflowDispatch({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+              owner,
+              repo,
               workflow_id: 'release.yml',
-              ref: '${{ steps.version.outputs.tag }}',
+              ref: tag,
               inputs: { publish: 'true' },
             });
-            core.info(`Dispatched release.yml for ${{ steps.version.outputs.tag }}`);
+            core.info(`Dispatched release.yml for ${tag}`);
+
+      - name: Report existing tag awaiting manual retry
+        if: steps.tag.outputs.exists == 'true' && steps.release.outputs.published == 'false' && github.event_name != 'workflow_dispatch'
+        run: echo "Tag ${{ steps.version.outputs.tag }} already exists. Use Run workflow on Auto Release to retry a missing release."
 
       - name: Report existing release
         if: steps.release.outputs.published == 'true'

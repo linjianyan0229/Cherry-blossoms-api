@@ -47,6 +47,7 @@ pub struct UpstreamRequestLog {
     pub app_type: String,
     pub provider_id: String,
     pub provider_name: String,
+    pub api_key_name: Option<String>,
     pub model: String,
     pub method: String,
     pub endpoint: String,
@@ -78,6 +79,7 @@ pub struct UpstreamRequestContext {
     pub app_type: String,
     pub provider_id: String,
     pub provider_name: String,
+    pub api_key_name: Option<String>,
     pub model: String,
     pub method: String,
     pub endpoint: String,
@@ -193,6 +195,12 @@ fn start_in(
         app_type: bounded(&context.app_type, 40),
         provider_id: bounded(&context.provider_id, 128),
         provider_name: bounded(&context.provider_name, 200),
+        api_key_name: context
+            .api_key_name
+            .as_deref()
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map(|name| bounded(name, 200)),
         model: bounded(&context.model, 200),
         method: bounded(&context.method, 16),
         // The integration passes an endpoint path and an origin-only target.
@@ -638,6 +646,7 @@ mod tests {
             app_type: "codex".into(),
             provider_id: "provider".into(),
             provider_name: "Test".into(),
+            api_key_name: Some("Primary remark".into()),
             model: "model".into(),
             method: "POST".into(),
             endpoint: "/responses?api_key=private".into(),
@@ -749,11 +758,17 @@ mod tests {
         let (store, guard) = local_start();
         let first = row(&store);
         assert_eq!(first.status, UpstreamRequestStatus::Sending);
+        assert_eq!(first.api_key_name.as_deref(), Some("Primary remark"));
+        assert_eq!(
+            serde_json::to_value(&first).unwrap()["apiKeyName"],
+            "Primary remark"
+        );
         assert_eq!(first.endpoint, "/responses");
         assert_eq!(first.target, "https://example.com");
         assert!(first.finished_at.is_none());
         drop(guard);
         assert_eq!(row(&store).status, UpstreamRequestStatus::Cancelled);
+        assert_eq!(row(&store).api_key_name.as_deref(), Some("Primary remark"));
     }
 
     #[tokio::test]

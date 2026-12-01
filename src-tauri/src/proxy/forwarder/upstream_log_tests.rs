@@ -70,6 +70,12 @@ async fn upstream_logs_wire_visible_before_headers_with_one_row_per_replica() {
         let url = serve_upstream(app).await;
         let mut provider = provider(&url, 3);
         provider.meta.as_mut().unwrap().api_format = Some(format.into());
+        provider.meta.as_mut().unwrap().api_key_pool = Some(
+            serde_json::from_value(json!({
+                "enabled": true, "primaryName": "Pending key remark", "keys": []
+            }))
+            .unwrap(),
+        );
         let provider_id = provider.id.clone();
         let task = tokio::spawn(async move {
             dispatch(&provider, "/v1/messages?api_key=primary-key", false, false).await
@@ -92,6 +98,7 @@ async fn upstream_logs_wire_visible_before_headers_with_one_row_per_replica() {
         assert_eq!(ids.len(), 3);
         assert_eq!(indices, [1, 2, 3]);
         for row in &pending {
+            assert_eq!(row.api_key_name.as_deref(), Some("Pending key remark"));
             assert_eq!(row.replica_count, 3);
             assert_eq!(row.model, "test-model");
             assert_eq!(row.endpoint, "/messages");
@@ -111,6 +118,9 @@ async fn upstream_logs_wire_visible_before_headers_with_one_row_per_replica() {
         let response = task.await.unwrap().unwrap();
         assert!(body(response).await.contains("headers-released"));
         let complete = wait_logs(&provider_id, 3, |rows| rows.iter().all(terminal)).await;
+        assert!(complete
+            .iter()
+            .all(|row| row.api_key_name.as_deref() == Some("Pending key remark")));
         assert_eq!(complete.iter().filter(|row| row.selected).count(), 1);
         assert_eq!(
             complete.iter().find(|row| row.selected).unwrap().status,
@@ -171,11 +181,20 @@ async fn upstream_logs_wire_fast_failure_cannot_overwrite_selected_success() {
         .await;
         let mut provider = provider(&upstream.url, 3);
         provider.meta.as_mut().unwrap().api_format = Some(format.into());
+        provider.meta.as_mut().unwrap().api_key_pool = Some(
+            serde_json::from_value(json!({
+                "enabled": true, "primaryName": "Race key remark", "keys": []
+            }))
+            .unwrap(),
+        );
         let response = dispatch(&provider, "/v1/messages", false, false)
             .await
             .unwrap();
         assert!(body(response).await.contains("live-winner"));
         let rows = wait_logs(&provider.id, 3, |rows| rows.iter().all(terminal)).await;
+        assert!(rows
+            .iter()
+            .all(|row| row.api_key_name.as_deref() == Some("Race key remark")));
         assert_eq!(rows.iter().filter(|row| row.selected).count(), 1);
         assert!(rows
             .iter()
@@ -293,6 +312,12 @@ async fn upstream_logs_wire_error_after_stream_commit_remains_failed() {
         let upstream = upstream(1, |_| Reply::Sse(vec![FIRST, ERROR], 20)).await;
         let mut provider = provider(&upstream.url, 1);
         provider.meta.as_mut().unwrap().api_format = Some(format.into());
+        provider.meta.as_mut().unwrap().api_key_pool = Some(
+            serde_json::from_value(json!({
+                "enabled": true, "primaryName": "Failed stream key", "keys": []
+            }))
+            .unwrap(),
+        );
         let response = dispatch(&provider, "/v1/messages", true, false)
             .await
             .unwrap();
@@ -302,6 +327,7 @@ async fn upstream_logs_wire_error_after_stream_commit_remains_failed() {
         })
         .await;
         assert!(rows[0].selected);
+        assert_eq!(rows[0].api_key_name.as_deref(), Some("Failed stream key"));
         assert_eq!(rows[0].status_code, Some(200));
         assert_eq!(rows[0].response_bytes, (FIRST.len() + ERROR.len()) as u64);
         assert!(rows[0].finished_at.is_some());
@@ -331,6 +357,12 @@ async fn upstream_logs_wire_body_io_failure_after_commit_is_failed() {
         let url = serve_upstream(app).await;
         let mut provider = provider(&url, 1);
         provider.meta.as_mut().unwrap().api_format = Some(format.into());
+        provider.meta.as_mut().unwrap().api_key_pool = Some(
+            serde_json::from_value(json!({
+                "enabled": true, "primaryName": "Disconnected stream key", "keys": []
+            }))
+            .unwrap(),
+        );
         let response = dispatch(&provider, "/v1/messages", true, false)
             .await
             .unwrap();
@@ -340,6 +372,10 @@ async fn upstream_logs_wire_body_io_failure_after_commit_is_failed() {
         })
         .await;
         assert!(rows[0].selected);
+        assert_eq!(
+            rows[0].api_key_name.as_deref(),
+            Some("Disconnected stream key")
+        );
         assert_eq!(rows[0].status_code, Some(200));
         assert!(rows[0].finished_at.is_some());
         assert!(!serde_json::to_string(&rows)

@@ -37,7 +37,7 @@ import {
   useElementWidth,
   useScrolledFromStart,
 } from "./usageTable";
-import { getUsageProviderLabel, usageProviderTitle } from "./providerLabel";
+import { getRequestProviderLabel, usageProviderTitle } from "./providerLabel";
 import { useMoneyFormat } from "@/hooks/useMoneyFormat";
 import {
   REQUEST_LOG_COLUMN_LABEL_KEYS,
@@ -375,7 +375,7 @@ export function RequestLogTable({
     const isCacheInclusive = log.inputTokens !== freshInput;
     const time = formatLogTime(log.createdAt, now);
     const fullTime = formatLogFullTime(log.createdAt);
-    const providerLabel = getUsageProviderLabel(log.providerName, t);
+    const providerLabel = getRequestProviderLabel(log, t);
     const provider = providerLabel.shortLabel;
     const exactTps = formatOutputTokensPerSecond(log);
     // 会话日志导入的请求没有首字计时，速度是按日志时间戳估的，前面带 ≈

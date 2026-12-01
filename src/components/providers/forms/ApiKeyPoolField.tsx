@@ -54,6 +54,7 @@ type ApiKeyPoolDraft = {
   enabled: boolean;
   strategy: ApiKeySchedulingStrategy;
   quotaPriority: boolean;
+  primaryName: string;
   primarySteps: string;
   keys: ApiKeyPoolDraftEntry[];
 };
@@ -69,6 +70,7 @@ const initialDraft = (initial?: ApiKeyPool): ApiKeyPoolDraft => ({
   enabled: initial?.enabled ?? false,
   strategy: initial?.strategy ?? "session",
   quotaPriority: initial?.quotaPriority ?? false,
+  primaryName: initial?.primaryName ?? "",
   primarySteps: String(initial?.primarySteps ?? 1),
   keys: (initial?.keys ?? []).map((key) => ({
     ...key,
@@ -185,6 +187,7 @@ export function useApiKeyPool(
   const config: ApiKeyPool | undefined = configured
     ? {
         ...draft,
+        primaryName: draft.primaryName.trim() || undefined,
         primarySteps: isValidSessionRotationLimit(draft.primarySteps)
           ? Number(draft.primarySteps)
           : 1,
@@ -219,6 +222,8 @@ export function useApiKeyPool(
         setDraft((current) => ({ ...current, quotaPriority })),
       onPrimaryStepsChange: (primarySteps: string) =>
         setDraft((current) => ({ ...current, primarySteps })),
+      onPrimaryNameChange: (primaryName: string) =>
+        setDraft((current) => ({ ...current, primaryName })),
       onAddKey: () =>
         setDraft((current) => ({
           ...current,
@@ -255,12 +260,14 @@ export function ApiKeyPoolField({
   enabled,
   strategy,
   quotaPriority,
+  primaryName,
   primarySteps,
   keys,
   error,
   onEnabledChange,
   onStrategyChange,
   onQuotaPriorityChange,
+  onPrimaryNameChange,
   onPrimaryStepsChange,
   onAddKey,
   onDeleteKey,
@@ -385,6 +392,19 @@ export function ApiKeyPoolField({
                 "Key 1 is the primary API key above. Add at least one different key below.",
             })}
           </p>
+          <div className="space-y-2">
+            <Label htmlFor={`${id}-primary-name`}>
+              {t("apiKeyPool.keyName", {
+                defaultValue: "Key {{number}} name (optional)",
+                number: 1,
+              })}
+            </Label>
+            <Input
+              id={`${id}-primary-name`}
+              value={primaryName}
+              onChange={(event) => onPrimaryNameChange(event.target.value)}
+            />
+          </div>
           {strategy === "roundRobin" && (
             <div className="space-y-2">
               <Label htmlFor={`${id}-primary-steps`}>

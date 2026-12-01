@@ -661,6 +661,8 @@ pub struct ApiKeyPool {
     pub strategy: ApiKeySchedulingStrategy,
     #[serde(default)]
     pub quota_priority: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub primary_name: Option<String>,
     #[serde(default = "default_api_key_steps")]
     pub primary_steps: std::num::NonZeroU32,
     #[serde(default)]
@@ -696,7 +698,12 @@ impl ApiKeyPool {
                 id: Self::PRIMARY_KEY_ID.to_string(),
                 api_key: primary_key.to_string(),
                 steps: self.primary_steps.get(),
-                name: None,
+                name: self
+                    .primary_name
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|name| !name.is_empty())
+                    .map(str::to_owned),
             });
         }
         for entry in &self.keys {
@@ -1589,6 +1596,7 @@ mod tests {
             .unwrap();
         assert_eq!(pool.strategy, ApiKeySchedulingStrategy::Session);
         assert_eq!(pool.primary_steps.get(), 1);
+        assert!(pool.primary_name.is_none());
         assert_eq!(pool.keys[0].steps.get(), 1);
         assert!(!pool.quota_priority);
         let encoded = serde_json::to_value(&provider).unwrap();
@@ -1651,6 +1659,23 @@ mod tests {
     }
 
     #[test]
+    fn api_key_pool_primary_name_roundtrips_without_changing_credentials() {
+        let pool = key_pool(json!({
+            "enabled": true,
+            "primaryName": " github ",
+            "keys": [{"id": "secondary", "name": "linuxdo", "apiKey": "second"}]
+        }));
+        let encoded = serde_json::to_value(&pool).unwrap();
+        let decoded: ApiKeyPool = serde_json::from_value(encoded).unwrap();
+        let candidates = decoded.candidates("first");
+        assert_eq!(candidates[0].name.as_deref(), Some("github"));
+        assert_eq!(candidates[0].api_key, "first");
+        assert_eq!(candidates[1].name.as_deref(), Some("linuxdo"));
+        let blank = key_pool(json!({"primaryName": "   "}));
+        assert!(blank.candidates("first")[0].name.is_none());
+    }
+
+    #[test]
     fn api_key_pool_validation_rejects_duplicate_or_unusable_keys_and_ids() {
         for entries in [
             json!([]),
@@ -1690,6 +1715,7 @@ mod tests {
         let pool = key_pool(json!({
             "enabled": true,
             "primarySteps": 1,
+            "primaryName": " GitHub ",
             "keys": [
                 {"id": "secondary", "name": " Extra ", "apiKey": " second ", "steps": 2},
                 {"id": "same-key", "apiKey": "second"},
@@ -1714,6 +1740,7 @@ mod tests {
             [1, 2, 3]
         );
         assert_eq!(candidates[0].api_key, "first");
+        assert_eq!(candidates[0].name.as_deref(), Some("GitHub"));
         assert_eq!(candidates[1].api_key, "second");
         assert_eq!(candidates[1].name.as_deref(), Some("Extra"));
         let debug = format!("{pool:?}");

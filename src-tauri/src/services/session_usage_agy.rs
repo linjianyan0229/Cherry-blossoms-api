@@ -1047,6 +1047,7 @@ mod tests {
                     None,
                     None,
                     true,
+                    None,
                 )
                 .unwrap()
         };

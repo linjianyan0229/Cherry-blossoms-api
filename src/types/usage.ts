@@ -15,6 +15,8 @@ export interface UpstreamRequestLog {
   appType: string;
   providerId: string;
   providerName: string;
+  /** Saved API key remark captured when the upstream request was dispatched. */
+  apiKeyName?: string | null;
   model: string;
   method: string;
   endpoint: string;
@@ -42,6 +44,8 @@ export interface RequestLog {
   requestId: string;
   providerId: string;
   providerName?: string;
+  /** Saved API key remark captured when the upstream request was dispatched. */
+  apiKeyName?: string | null;
   appType: string;
   model: string;
   requestModel?: string;

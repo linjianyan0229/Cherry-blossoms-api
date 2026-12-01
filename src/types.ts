@@ -291,6 +291,8 @@ export interface ApiKeyPool {
   enabled: boolean;
   strategy: ApiKeySchedulingStrategy;
   quotaPriority: boolean;
+  /** Optional display remark for the primary key; never used for authentication. */
+  primaryName?: string;
   primarySteps: number;
   /** Additional keys only; the primary key stays in settingsConfig. */
   keys: ApiKeyPoolEntry[];

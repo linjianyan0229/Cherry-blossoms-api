@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { TFunction } from "i18next";
 import {
+  getRequestProviderLabel,
   getUsageProviderLabel,
   usageProviderTitle,
 } from "@/components/usage/providerLabel";
@@ -67,5 +68,52 @@ describe("getUsageProviderLabel", () => {
   it("appends the hint to the hover title only for placeholders", () => {
     expect(usageProviderTitle({ label: "A", hint: "B" })).toBe("A\nB");
     expect(usageProviderTitle({ label: "A" })).toBe("A");
+  });
+});
+
+describe("getRequestProviderLabel", () => {
+  it.each(["github", "linuxdo"])(
+    "appends the saved %s remark without changing the base provider label",
+    (apiKeyName) => {
+      const request = { providerName: "xxx供应商", apiKeyName };
+      expect(getRequestProviderLabel(request, t)).toEqual({
+        label: `xxx供应商-${apiKeyName}`,
+        shortLabel: `xxx供应商-${apiKeyName}`,
+      });
+      expect(request.providerName).toBe("xxx供应商");
+      expect(getUsageProviderLabel(request.providerName, t).label).toBe(
+        "xxx供应商",
+      );
+    },
+  );
+
+  it.each([undefined, null, "", "  \t\n"])(
+    "omits an absent or blank key remark (%j)",
+    (apiKeyName) => {
+      expect(
+        getRequestProviderLabel({ providerName: "Provider", apiKeyName }, t),
+      ).toEqual({ label: "Provider", shortLabel: "Provider" });
+    },
+  );
+
+  it("trims the saved remark and preserves translated placeholders and hints", () => {
+    const provider = getRequestProviderLabel(
+      { providerName: "Claude (Session)", apiKeyName: " github " },
+      t,
+    );
+    expect(provider).toEqual({
+      label: "usage.sessionProvider.label:Claude Code-github",
+      shortLabel: "usage.sessionProvider.short-github",
+      hint: "usage.sessionProvider.hint",
+    });
+    expect(usageProviderTitle(provider)).toBe(
+      "usage.sessionProvider.label:Claude Code-github\nusage.sessionProvider.hint",
+    );
+    expect(
+      getRequestProviderLabel(
+        { providerName: undefined, apiKeyName: "github" },
+        t,
+      ).label,
+    ).toBe("usage.unknownProvider-github");
   });
 });

@@ -373,6 +373,38 @@ fn schema_create_tables_include_pricing_model_columns() {
 }
 
 #[test]
+fn schema_repairs_api_key_name_without_changing_upstream_version() -> Result<(), AppError> {
+    let conn = Connection::open_in_memory()?;
+    Database::create_tables_on_conn(&conn)?;
+    let column = get_column_info(&conn, "proxy_request_logs", "api_key_name");
+    assert_eq!(column.r#type, "TEXT");
+    assert_eq!(column.notnull, 0);
+
+    // Simulate an existing upstream database at the same schema version.
+    conn.execute(
+        "ALTER TABLE proxy_request_logs DROP COLUMN api_key_name",
+        [],
+    )?;
+    Database::set_user_version(&conn, SCHEMA_VERSION)?;
+    conn.execute(
+        "INSERT INTO proxy_request_logs
+         (request_id, provider_id, app_type, model, latency_ms, status_code, created_at)
+         VALUES ('historical', 'provider', 'codex', 'model', 10, 200, 1)",
+        [],
+    )?;
+    Database::create_tables_on_conn(&conn)?;
+    Database::create_tables_on_conn(&conn)?;
+    let name: Option<String> = conn.query_row(
+        "SELECT api_key_name FROM proxy_request_logs WHERE request_id = 'historical'",
+        [],
+        |row| row.get(0),
+    )?;
+    assert_eq!(name, None);
+    assert_eq!(Database::get_user_version(&conn)?, SCHEMA_VERSION);
+    Ok(())
+}
+
+#[test]
 fn schema_migration_v4_adds_pricing_model_columns() {
     let conn = Connection::open_in_memory().expect("open memory db");
     conn.execute_batch(

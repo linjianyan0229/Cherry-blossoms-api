@@ -58,6 +58,8 @@ pub struct RequestContext {
     /// usage 归因的兜底顺序：上游响应回显 → outbound_model → request_model。
     /// 不能直接用 request_model 兜底：接管场景下它是映射前的客户端别名。
     pub outbound_model: Option<String>,
+    /// Remark snapshotted from the upstream key actually used by this request.
+    pub api_key_name: Option<String>,
     /// 日志标签（如 "Claude"、"Codex"、"Gemini"）
     pub tag: &'static str,
     /// 应用类型字符串（如 "claude"、"codex"、"gemini"）
@@ -248,6 +250,7 @@ impl RequestContext {
             route_revision,
             request_model,
             outbound_model: None,
+            api_key_name: None,
             tag,
             app_type_str,
             app_type,

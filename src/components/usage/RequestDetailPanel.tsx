@@ -30,7 +30,7 @@ import {
   parseFiniteNumber,
 } from "./format";
 import { appDisplayName } from "./RequestLogTable";
-import { getUsageProviderLabel } from "./providerLabel";
+import { getRequestProviderLabel, usageProviderTitle } from "./providerLabel";
 
 interface RequestDetailPanelProps {
   /** 要看的请求；null 时抽屉关闭 */
@@ -127,6 +127,7 @@ function useDetailSections(request: RequestLog) {
   const estimatedTps = formatEstimatedTokensPerSecond(request);
   const latency = parseFiniteNumber(request.latencyMs);
   const firstToken = parseFiniteNumber(request.firstTokenMs);
+  const providerLabel = getRequestProviderLabel(request, t);
 
   const basic: DetailRow[] = [
     {
@@ -142,7 +143,8 @@ function useDetailSections(request: RequestLog) {
     {
       key: "provider",
       label: t("usage.provider"),
-      value: getUsageProviderLabel(request.providerName, t).shortLabel,
+      value: providerLabel.shortLabel,
+      title: usageProviderTitle(providerLabel),
     },
     { key: "model", label: t("usage.model"), value: request.model, mono: true },
   ];

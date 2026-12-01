@@ -78,6 +78,8 @@ impl UsageSemantic {
 pub struct RequestLog {
     pub request_id: String,
     pub provider_id: String,
+    /// 请求发送时选中 Key 的备注快照；不保存密钥，也不从后续配置反推。
+    pub api_key_name: Option<String>,
     pub app_type: String,
     pub model: String,
     pub request_model: String,
@@ -190,8 +192,8 @@ impl<'a> UsageLogger<'a> {
                 input_token_semantics,
                 input_cost_usd, output_cost_usd, cache_read_cost_usd, cache_creation_cost_usd, total_cost_usd,
                 latency_ms, first_token_ms, status_code, error_message, session_id,
-                provider_type, is_streaming, cost_multiplier, created_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25)"
+                provider_type, is_streaming, cost_multiplier, created_at, api_key_name
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)"
         );
         let affected_rows = conn
             .execute(
@@ -222,6 +224,7 @@ impl<'a> UsageLogger<'a> {
                     log.is_streaming as i64,
                     log.cost_multiplier,
                     created_at,
+                    log.api_key_name,
                 ],
             )
             .map_err(|e| AppError::Database(format!("记录请求日志失败: {e}")))?;
@@ -287,10 +290,12 @@ impl<'a> UsageLogger<'a> {
         is_streaming: bool,
         session_id: Option<String>,
         provider_type: Option<String>,
+        api_key_name: Option<String>,
     ) -> Result<(), AppError> {
         let log = RequestLog {
             request_id,
             provider_id,
+            api_key_name,
             app_type,
             model,
             request_model,
@@ -359,6 +364,7 @@ impl<'a> UsageLogger<'a> {
         session_id: Option<String>,
         provider_type: Option<String>,
         is_streaming: bool,
+        api_key_name: Option<String>,
     ) -> Result<(), AppError> {
         let pricing = self.get_model_pricing(&pricing_model)?;
 
@@ -377,6 +383,7 @@ impl<'a> UsageLogger<'a> {
         let log = RequestLog {
             request_id,
             provider_id,
+            api_key_name,
             app_type,
             model,
             request_model,
@@ -440,6 +447,7 @@ mod tests {
                 None,
                 None,
                 false,
+                None,
             )?;
         }
         {
@@ -494,6 +502,7 @@ mod tests {
             None,
             None,
             true,
+            None,
         )?;
         let conn = crate::database::lock_conn!(db.conn);
         let stored: String = conn.query_row(
@@ -525,6 +534,7 @@ mod tests {
         RequestLog {
             request_id: request_id.to_string(),
             provider_id: "provider-1".to_string(),
+            api_key_name: None,
             app_type: "codex".to_string(),
             model: "gpt-5.6".to_string(),
             request_model: "gpt-5.6".to_string(),
@@ -548,6 +558,96 @@ mod tests {
             is_streaming: true,
             cost_multiplier: "1".to_string(),
         }
+    }
+
+    #[test]
+    fn api_key_name_is_a_snapshot_in_list_detail_and_provider_stats() -> Result<(), AppError> {
+        use crate::services::usage_stats::{LogFilters, RequestLogDetail};
+
+        let db = Database::memory()?;
+        {
+            let conn = crate::database::lock_conn!(db.conn);
+            conn.execute(
+                "INSERT INTO providers (id, app_type, name, settings_config, meta)
+                 VALUES ('provider-1', 'codex', 'Supplier', '{}', '{}')",
+                [],
+            )?;
+        }
+        let logger = UsageLogger::new(&db);
+        for (id, name) in [
+            ("key-a", Some("日常账户")),
+            ("key-b", Some("备用账户")),
+            ("historical", None),
+        ] {
+            let mut log = request_log(id, 10);
+            log.api_key_name = name.map(str::to_owned);
+            logger.log_request(&log)?;
+        }
+        // The request's stored attribution must survive later configuration edits
+        // and a duplicate write with a different current key remark.
+        {
+            let conn = crate::database::lock_conn!(db.conn);
+            conn.execute(
+                "UPDATE providers SET meta = ?1",
+                [r#"{"apiKeyPool":{"enabled":true,"primaryName":"后来改名","keys":[]}}"#],
+            )?;
+        }
+        let mut repeated = request_log("key-a", 10);
+        repeated.api_key_name = Some("后来改名".into());
+        logger.log_request(&repeated)?;
+
+        let filters = LogFilters {
+            provider_name: Some("Supplier".into()),
+            ..Default::default()
+        };
+        let logs = db.get_request_logs(&filters, 0, 10)?;
+        assert_eq!(logs.total, 3);
+        for log in logs.data {
+            let detail = db.get_request_detail(&log.request_id)?.unwrap();
+            assert_eq!(log.api_key_name, detail.api_key_name);
+            assert_eq!(log.provider_name.as_deref(), Some("Supplier"));
+            let expected = match log.request_id.as_str() {
+                "key-a" => Some("日常账户"),
+                "key-b" => Some("备用账户"),
+                _ => None,
+            };
+            assert_eq!(log.api_key_name.as_deref(), expected);
+            let json = serde_json::to_value(&detail).unwrap();
+            assert_eq!(
+                json.get("apiKeyName").and_then(|value| value.as_str()),
+                expected
+            );
+            if expected.is_none() {
+                let historical: RequestLogDetail = serde_json::from_value(json).unwrap();
+                assert_eq!(historical.api_key_name, None);
+            }
+        }
+        let stats = db.get_provider_stats(None, None, Some("codex"), Some("Supplier"), None)?;
+        assert_eq!(stats.len(), 1);
+        assert_eq!(stats[0].provider_name, "Supplier");
+        assert_eq!(stats[0].request_count, 3);
+        assert_eq!(
+            db.get_request_logs(
+                &LogFilters {
+                    provider_name: Some("Supplier-日常账户".into()),
+                    ..Default::default()
+                },
+                0,
+                10,
+            )?
+            .total,
+            0
+        );
+        {
+            let conn = crate::database::lock_conn!(db.conn);
+            conn.execute("DELETE FROM providers WHERE id = 'provider-1'", [])?;
+        }
+        let deleted_provider_log = db.get_request_detail("key-a")?.unwrap();
+        assert_eq!(
+            deleted_provider_log.api_key_name.as_deref(),
+            Some("日常账户")
+        );
+        Ok(())
     }
 
     #[test]
@@ -592,19 +692,21 @@ mod tests {
             None,
             Some("claude".to_string()),
             false,
+            Some("主账户".to_string()),
         )?;
 
         // 验证记录已插入
         let conn = crate::database::lock_conn!(db.conn);
-        let (count, request_model): (i64, String) = conn
+        let (count, request_model, api_key_name): (i64, String, Option<String>) = conn
             .query_row(
-                "SELECT COUNT(*), request_model FROM proxy_request_logs WHERE request_id = 'req-123'",
+                "SELECT COUNT(*), request_model, api_key_name FROM proxy_request_logs WHERE request_id = 'req-123'",
                 [],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )
             .unwrap();
         assert_eq!(count, 1);
         assert_eq!(request_model, "req-model");
+        assert_eq!(api_key_name.as_deref(), Some("主账户"));
         Ok(())
     }
 
@@ -774,18 +876,20 @@ mod tests {
             false,
             None,
             None,
+            Some("备用账户".to_string()),
         )?;
 
         // 验证错误记录已插入
         let conn = crate::database::lock_conn!(db.conn);
-        let (status, error): (i64, Option<String>) = conn
+        let (status, error, api_key_name): (i64, Option<String>, Option<String>) = conn
             .query_row(
-                "SELECT status_code, error_message FROM proxy_request_logs WHERE request_id = 'req-error'",
+                "SELECT status_code, error_message, api_key_name FROM proxy_request_logs WHERE request_id = 'req-error'",
                 [],
-                |row| Ok((row.get(0)?, row.get(1)?)),
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
             )
             .unwrap();
         assert_eq!(status, 500);
+        assert_eq!(api_key_name.as_deref(), Some("备用账户"));
         assert_eq!(error, Some("Internal Server Error".to_string()));
         Ok(())
     }
@@ -827,6 +931,7 @@ mod tests {
             false,
             None,
             None,
+            None,
         )?;
 
         let conn = crate::database::lock_conn!(db.conn);
@@ -847,6 +952,7 @@ mod tests {
         let log = RequestLog {
             request_id: "grok-semantics".to_string(),
             provider_id: "grok-provider".to_string(),
+            api_key_name: None,
             app_type: "grokbuild".to_string(),
             model: "grok-4.5".to_string(),
             request_model: "grok-4.5".to_string(),

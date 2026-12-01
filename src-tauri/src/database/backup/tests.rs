@@ -1456,6 +1456,71 @@ fn every_sync_preserved_table_is_skipped_from_remote_payloads() {
 
 #[test]
 #[serial]
+fn request_api_key_name_survives_sql_and_binary_backup() -> Result<(), AppError> {
+    let _test_home = TestHomeGuard::new();
+    let source = Database::memory()?;
+    {
+        let conn = crate::database::lock_conn!(source.conn);
+        conn.execute_batch(
+            "INSERT INTO providers (id, app_type, name, settings_config, meta)
+             VALUES ('provider', 'codex', 'Supplier', '{}', '{}');
+             INSERT INTO proxy_request_logs
+             (request_id, provider_id, app_type, model, latency_ms, status_code, created_at, api_key_name)
+             VALUES ('named', 'provider', 'codex', 'model', 10, 200, 1, '账户 A'),
+                    ('historical', 'provider', 'codex', 'model', 10, 200, 2, NULL);",
+        )?;
+    }
+    let target = Database::memory()?;
+    target.import_sql_string(&source.export_sql_string()?)?;
+    assert_eq!(
+        target
+            .get_request_detail("named")?
+            .unwrap()
+            .api_key_name
+            .as_deref(),
+        Some("账户 A")
+    );
+    assert_eq!(
+        target
+            .get_request_detail("historical")?
+            .unwrap()
+            .api_key_name,
+        None
+    );
+
+    let snapshot = source.backup_database_file()?.unwrap();
+    {
+        let conn = crate::database::lock_conn!(target.conn);
+        conn.execute("UPDATE proxy_request_logs SET api_key_name = 'changed'", [])?;
+    }
+    target.restore_from_backup(snapshot.file_name().unwrap().to_str().unwrap())?;
+    assert_eq!(
+        target
+            .get_request_detail("named")?
+            .unwrap()
+            .api_key_name
+            .as_deref(),
+        Some("账户 A")
+    );
+
+    // An upstream export with no fork extension column is repaired on import.
+    {
+        let conn = crate::database::lock_conn!(source.conn);
+        conn.execute(
+            "ALTER TABLE proxy_request_logs DROP COLUMN api_key_name",
+            [],
+        )?;
+    }
+    target.import_sql_string(&source.export_sql_string()?)?;
+    assert_eq!(
+        target.get_request_detail("named")?.unwrap().api_key_name,
+        None
+    );
+    Ok(())
+}
+
+#[test]
+#[serial]
 fn sync_import_preserves_local_only_tables() -> Result<(), AppError> {
     let _test_home = TestHomeGuard::new();
     let remote_db = Database::memory()?;
@@ -1486,6 +1551,14 @@ fn sync_import_preserves_local_only_tables() -> Result<(), AppError> {
                  INSERT INTO session_log_sync (
                      file_path, last_modified, last_line_offset, last_synced_at
                  ) VALUES ('/remote/sessions/one.jsonl', 9, 99, 999);",
+        )?;
+    }
+    // Remote upstream installations can lack the fork-only extension column.
+    {
+        let conn = crate::database::lock_conn!(remote_db.conn);
+        conn.execute(
+            "ALTER TABLE proxy_request_logs DROP COLUMN api_key_name",
+            [],
         )?;
     }
     let remote_sql = remote_db.export_sql_string_for_sync()?;
@@ -1524,6 +1597,7 @@ fn sync_import_preserves_local_only_tables() -> Result<(), AppError> {
                      input_tokens, output_tokens, total_cost_usd,
                      latency_ms, status_code, created_at
                  ) VALUES ('req-1', 'local-provider', 'claude', 'claude-3', 100, 50, '0.01', 120, 200, 1000);
+                 UPDATE proxy_request_logs SET api_key_name = '本机账户';
                  INSERT INTO usage_daily_rollups (
                      date, app_type, provider_id, model, request_count, success_count,
                      input_tokens, output_tokens, cache_read_tokens, cache_creation_tokens,
@@ -1547,6 +1621,12 @@ fn sync_import_preserves_local_only_tables() -> Result<(), AppError> {
     local_db.import_sql_string_for_sync(&remote_sql)?;
 
     let conn = crate::database::lock_conn!(local_db.conn);
+    let key_name: Option<String> = conn.query_row(
+        "SELECT api_key_name FROM proxy_request_logs WHERE request_id = 'req-1'",
+        [],
+        |row| row.get(0),
+    )?;
+    assert_eq!(key_name.as_deref(), Some("本机账户"));
     let providers = conn
         .prepare("SELECT id FROM providers ORDER BY id")?
         .query_map([], |row| row.get::<_, String>(0))?

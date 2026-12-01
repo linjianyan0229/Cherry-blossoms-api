@@ -27,6 +27,7 @@ const MAX_RETRY_AFTER: Duration = Duration::from_secs(60 * 60);
 pub(super) struct SelectedKey {
     pub(super) id: String,
     pub(super) api_key: String,
+    pub(super) name: Option<String>,
     pub(super) rotation_scope: String,
 }
 
@@ -99,6 +100,12 @@ fn selected(candidate: &ApiKeyCandidate) -> SelectedKey {
     SelectedKey {
         id: candidate.id.clone(),
         api_key: candidate.api_key.clone(),
+        name: candidate
+            .name
+            .as_deref()
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned),
         rotation_scope: format!("api-key:{:x}", hash.finalize()),
     }
 }
@@ -843,6 +850,23 @@ pub(super) fn replace_override_credentials(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn selected_key_remark_is_a_trimmed_snapshot_without_id_fallback() {
+        let mut candidate = ApiKeyCandidate {
+            id: "private-internal-id".into(),
+            api_key: "private-secret".into(),
+            steps: 1,
+            name: Some("  Display remark  ".into()),
+        };
+        let selection = selected(&candidate);
+        candidate.name = Some("Changed later".into());
+        assert_eq!(selection.name.as_deref(), Some("Display remark"));
+        for name in [None, Some(" \t ".into())] {
+            candidate.name = name;
+            assert_eq!(selected(&candidate).name, None);
+        }
+    }
 
     fn pool(strategy: &str) -> ApiKeyPool {
         serde_json::from_value(json!({

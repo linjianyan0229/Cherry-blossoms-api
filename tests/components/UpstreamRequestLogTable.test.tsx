@@ -59,6 +59,51 @@ function renderTable(
 }
 
 describe("UpstreamRequestLogTable", () => {
+  it.each(["sending", "failed", "cancelled"] as const)(
+    "shows the dispatched key remark for %s attempts and their details",
+    async (status) => {
+      const user = userEvent.setup();
+      renderTable([request({ status, apiKeyName: "github" })]);
+      const provider = within(screen.getByRole("table")).getByText(
+        "Provider A-github",
+      );
+      expect(provider).toHaveAttribute("title", "Provider A-github");
+      await user.click(
+        screen.getByRole("button", { name: "usage.upstream.inspect" }),
+      );
+      const detail = screen.getByLabelText("usage.upstream.detailTitle");
+      expect(within(detail).getByText("Provider A-github")).toHaveAttribute(
+        "title",
+        "Provider A-github",
+      );
+    },
+  );
+
+  it("filters on the base provider while showing each key's saved remark", () => {
+    const github = request({ apiKeyName: "github" });
+    const linuxdo = request({ id: "attempt-b", apiKeyName: "linuxdo" });
+    const other = request({ id: "other", providerName: "Other provider" });
+    const logs = [github, linuxdo, other];
+    expect(
+      filterUpstreamRequestLogs(logs, { providerName: "Provider A" }),
+    ).toEqual([github, linuxdo]);
+    expect(
+      filterUpstreamRequestLogs(logs, { providerName: "Provider A-github" }),
+    ).toEqual([]);
+    renderTable(logs, { providerName: "Provider A" });
+    expect(screen.getByText("Provider A-github")).toBeInTheDocument();
+    expect(screen.getByText("Provider A-linuxdo")).toBeInTheDocument();
+    expect(screen.queryByText("Other provider")).not.toBeInTheDocument();
+  });
+
+  it.each([undefined, null, " "])(
+    "keeps legacy or unnamed attempts unsuffixed (%j)",
+    (apiKeyName) => {
+      renderTable([request({ apiKeyName })]);
+      expect(screen.getByTitle("Provider A")).toHaveTextContent("Provider A");
+    },
+  );
+
   it("shows pending attempts before HTTP headers or token usage exist", () => {
     renderTable([request()]);
     const row = within(screen.getByRole("table")).getAllByRole("row")[1];

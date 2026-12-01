@@ -1,0 +1,27 @@
+{
+  "version": "4.0.51",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.51",
+  "items": [
+    {
+      "type": "new",
+      "zh": "多 Key 配置支持为主 Key 设置备注名称",
+      "zh-TW": "多 Key 設定支援為主 Key 設定備註名稱",
+      "en": "Multi-key settings now let you name the primary key",
+      "ja": "複数キーの設定で主キーにも名前を付けられるようになりました"
+    },
+    {
+      "type": "improve",
+      "zh": "请求日志与实时上游日志显示供应商及实际使用的 Key 备注",
+      "zh-TW": "請求日誌與即時上游日誌顯示供應商及實際使用的 Key 備註",
+      "en": "Request and live upstream logs show the provider and the label of the key actually used",
+      "ja": "リクエストログと上流ログにプロバイダー名と実際に使用したキー名を表示"
+    },
+    {
+      "type": "improve",
+      "zh": "日志保留调用时的 Key 备注，兼容未记录备注的历史日志",
+      "zh-TW": "日誌保留呼叫時的 Key 備註，相容未記錄備註的歷史日誌",
+      "en": "Logs retain the key label from each request and support older records without labels",
+      "ja": "ログは呼び出し時のキー名を保持し、キー名のない過去の記録にも対応"
+    }
+  ]
+}

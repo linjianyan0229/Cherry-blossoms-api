@@ -56,6 +56,27 @@ const renderWith = (request: RequestLog) => {
 };
 
 describe("RequestDetailPanel", () => {
+  it.each(["github", "linuxdo"])(
+    "shows the saved %s key remark in provider details and hover text",
+    (apiKeyName) => {
+      renderWith(log({ providerName: "xxx供应商", apiKeyName }));
+      expect(screen.getByText(`xxx供应商-${apiKeyName}`)).toHaveAttribute(
+        "title",
+        `xxx供应商-${apiKeyName}`,
+      );
+    },
+  );
+
+  it.each([undefined, null, " "])(
+    "keeps old request details compatible with apiKeyName=%j",
+    (apiKeyName) => {
+      renderWith(log({ apiKeyName }));
+      expect(screen.getByTitle("GitHub Copilot")).toHaveTextContent(
+        "GitHub Copilot",
+      );
+    },
+  );
+
   it("copies the full request ID even when the row truncates it", async () => {
     const longId =
       "resp_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";

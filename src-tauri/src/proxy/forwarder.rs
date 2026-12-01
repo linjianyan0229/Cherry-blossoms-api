@@ -96,6 +96,8 @@ pub struct ForwardResult {
     /// usage 归因不能依赖 ctx.request_model（映射前的客户端别名）：上游响应
     /// 缺失 model 或回显别名时，接管流量会被记成 claude-* 并按其定价计费。
     pub outbound_model: Option<String>,
+    /// Display-only snapshot of the selected key's remark; never a credential or ID.
+    pub api_key_name: Option<String>,
     /// 活跃连接 RAII guard：随响应一起流转到 response_processor / handle_claude_transform，
     /// 最终被 move 进流式 body future（或非流式响应作用域），覆盖整个响应生命周期。
     pub(crate) connection_guard: Option<ActiveConnectionGuard>,
@@ -107,6 +109,7 @@ pub struct ForwardError {
     /// 最后一次尝试发往上游的模型名（映射之后）。错误行记这个，不记客户端别名：
     /// 路由下 Desktop 的 claude-haiku-* 实际发的是映射后的模型，记别名会被当成调错了模型。
     pub outbound_model: Option<String>,
+    pub api_key_name: Option<String>,
 }
 
 /// 活跃连接 RAII guard
@@ -269,6 +272,9 @@ pub struct RequestForwarder {
     /// 最近一次 `forward()` 定下的出站模型名，失败时随 [`ForwardError`] 交给日志。
     /// 每次 `forward()` 开头清空，映射失败等没走到出站的尝试留 None（日志回落到请求名）。
     last_outbound_model: std::sync::Mutex<Option<String>>,
+    /// Only updated when a prepared request starts sending. A failed selection
+    /// or an unattempted failover must not acquire another provider's key remark.
+    last_sent_api_key: std::sync::Mutex<Option<(String, Option<String>)>>,
     /// 隐私过滤配置。在 [`Self::forward`] 里对定稿的上游请求体执行，每次尝试都会执行。
     privacy_filter: PrivacyFilterConfig,
     #[cfg(test)]
@@ -435,6 +441,7 @@ impl RequestForwarder {
             stack_request: false,
             failover_chain: false,
             last_outbound_model: std::sync::Mutex::new(None),
+            last_sent_api_key: std::sync::Mutex::new(None),
             privacy_filter: PrivacyFilterConfig::default(),
             #[cfg(test)]
             test_copilot_auth: None,
@@ -564,6 +571,23 @@ impl RequestForwarder {
             .lock()
             .ok()
             .and_then(|slot| slot.clone())
+    }
+
+    fn note_sent_api_key(&self, provider_id: &str, name: Option<&str>) {
+        *self
+            .last_sent_api_key
+            .lock()
+            .unwrap_or_else(|error| error.into_inner()) =
+            Some((provider_id.to_owned(), name.map(str::to_owned)));
+    }
+
+    fn last_sent_api_key_name(&self, provider_id: &str) -> Option<String> {
+        self.last_sent_api_key
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .as_ref()
+            .filter(|(sent_provider, _)| sent_provider == provider_id)
+            .and_then(|(_, name)| name.clone())
     }
 
     /// 标记为 Stack 模型的请求。
@@ -723,6 +747,7 @@ impl RequestForwarder {
             claude_api_format,
             codex_upstream_format,
             outbound_model,
+            api_key_name: self.last_sent_api_key_name(&provider.id),
             connection_guard,
         };
         if !self.routing_state_enabled() {
@@ -807,6 +832,7 @@ impl RequestForwarder {
             error,
             provider: Some(provider.clone()),
             outbound_model: self.last_outbound_model(),
+            api_key_name: self.last_sent_api_key_name(&provider.id),
         }
     }
 
@@ -838,6 +864,10 @@ impl RequestForwarder {
         extensions: Extensions,
         providers: &[Provider],
     ) -> Result<ForwardResult, ForwardError> {
+        *self
+            .last_sent_api_key
+            .lock()
+            .unwrap_or_else(|error| error.into_inner()) = None;
         let mut rotation_steps = session_rotation::SessionRotationSteps::default();
         if !self.routing_state_enabled() {
             return self
@@ -908,6 +938,7 @@ impl RequestForwarder {
                 error,
                 provider: providers.first().cloned(),
                 outbound_model: None,
+                api_key_name: None,
             });
         }
         // 获取适配器
@@ -918,6 +949,7 @@ impl RequestForwarder {
             )),
             provider: None,
             outbound_model: None,
+            api_key_name: None,
         })?;
         let app_type_str = app_type.as_str();
 
@@ -926,6 +958,7 @@ impl RequestForwarder {
                 error: ProxyError::NoAvailableProvider,
                 provider: None,
                 outbound_model: None,
+                api_key_name: None,
             });
         }
 
@@ -986,6 +1019,7 @@ impl RequestForwarder {
                 error,
                 provider: Some(provider.clone()),
                 outbound_model: None,
+                api_key_name: self.last_sent_api_key_name(&provider.id),
             })?;
             self.prepare_provider_body(&mut provider_body, provider);
 
@@ -1038,6 +1072,7 @@ impl RequestForwarder {
                         error,
                         provider: Some(provider.clone()),
                         outbound_model: None,
+                        api_key_name: self.last_sent_api_key_name(&provider.id),
                     };
 
                     // 检测是否需要触发整流器（上游为 Anthropic Messages 的供应商）
@@ -1521,6 +1556,7 @@ impl RequestForwarder {
                 error: ProxyError::NoAvailableProvider,
                 provider: None,
                 outbound_model: None,
+                api_key_name: None,
             });
         }
 
@@ -1536,6 +1572,9 @@ impl RequestForwarder {
 
         Err(ForwardError {
             error: last_error.unwrap_or(ProxyError::MaxRetriesExceeded),
+            api_key_name: last_provider
+                .as_ref()
+                .and_then(|provider| self.last_sent_api_key_name(&provider.id)),
             provider: last_provider,
             outbound_model: self.last_outbound_model(),
         })
@@ -2952,6 +2991,9 @@ impl RequestForwarder {
             app_type: app_type.as_str().to_string(),
             provider_id: provider.id.clone(),
             provider_name: provider.name.clone(),
+            api_key_name: selected_api_key
+                .as_ref()
+                .and_then(|(_, selected)| selected.name.clone()),
             model: log_model,
             method: method.as_str().to_string(),
             endpoint: upstream_log_endpoint(endpoint),

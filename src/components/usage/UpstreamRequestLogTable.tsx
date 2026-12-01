@@ -18,6 +18,7 @@ import {
 } from "./RequestLogTable";
 import { TablePagination, useClientPagination } from "./TablePagination";
 import { usageTable } from "./usageTable";
+import { getRequestProviderLabel, usageProviderTitle } from "./providerLabel";
 
 const STATUSES: UpstreamRequestStatus[] = [
   "sending",
@@ -94,6 +95,7 @@ export function UpstreamRequestLogTable({
   );
   const activeCount = rows.filter(isActiveUpstreamRequest).length;
   const detail = snapshot.logs.find((log) => log.id === selectedId);
+  const detailProviderLabel = detail && getRequestProviderLabel(detail, t);
   const pagination = useClientPagination(
     rows,
     JSON.stringify([appType, providerName, model, status]),
@@ -199,6 +201,7 @@ export function UpstreamRequestLogTable({
               <tbody>
                 {pagination.pageRows.map((log) => {
                   const active = isActiveUpstreamRequest(log);
+                  const providerLabel = getRequestProviderLabel(log, t);
                   const elapsed = Math.max(
                     0,
                     (log.finishedAt ?? Math.max(now, log.updatedAt)) -
@@ -226,9 +229,9 @@ export function UpstreamRequestLogTable({
                       <td className={usageTable.td}>
                         <span
                           className="inline-block max-w-[180px] truncate align-middle"
-                          title={log.providerName}
+                          title={usageProviderTitle(providerLabel)}
                         >
-                          {log.providerName}
+                          {providerLabel.shortLabel}
                         </span>
                       </td>
                       <td className={cn(usageTable.td, usageTable.mono)}>
@@ -324,6 +327,17 @@ export function UpstreamRequestLogTable({
             </button>
           </div>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5">
+            {detailProviderLabel && (
+              <>
+                <dt>{t("usage.provider")}</dt>
+                <dd
+                  className="m-0 break-all"
+                  title={usageProviderTitle(detailProviderLabel)}
+                >
+                  {detailProviderLabel.shortLabel}
+                </dd>
+              </>
+            )}
             {[
               ["requestGroup", detail.requestGroupId],
               ["batch", detail.batchId],

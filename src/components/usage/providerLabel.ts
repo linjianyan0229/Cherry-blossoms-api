@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import { APP_DISPLAY_NAME } from "@/components/shell/AppGlyph";
 import type { AppId } from "@/lib/api";
+import type { RequestLog } from "@/types/usage";
 
 /**
  * 后端给会话日志导入的用量返回的占位供应商名（`usage_stats.rs` 的
@@ -75,4 +76,19 @@ export function usageProviderTitle({
   hint,
 }: Pick<UsageProviderLabel, "label" | "hint">) {
   return hint ? `${label}\n${hint}` : label;
+}
+
+/** 仅日志展示附加请求时保存的 Key 备注；筛选、分组仍使用原始供应商名。 */
+export function getRequestProviderLabel(
+  request: Pick<RequestLog, "providerName" | "apiKeyName">,
+  t: TFunction,
+): UsageProviderLabel {
+  const provider = getUsageProviderLabel(request.providerName, t);
+  const keyName = request.apiKeyName?.trim();
+  if (!keyName) return provider;
+  return {
+    ...provider,
+    label: `${provider.label}-${keyName}`,
+    shortLabel: `${provider.shortLabel}-${keyName}`,
+  };
 }

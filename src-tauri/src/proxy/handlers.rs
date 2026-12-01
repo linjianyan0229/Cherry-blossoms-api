@@ -420,6 +420,7 @@ async fn handle_messages_for_app(
             if let Some(provider) = err.provider.take() {
                 ctx.provider = provider;
             }
+            ctx.api_key_name = err.api_key_name.take();
             ctx.outbound_model = err.outbound_model.take();
             log_forward_error(&state, &ctx, is_stream, &err.error).await;
             return Err(err.error);
@@ -427,6 +428,7 @@ async fn handle_messages_for_app(
     };
 
     let connection_guard = result.connection_guard.take();
+    ctx.api_key_name = result.api_key_name.take();
     ctx.outbound_model = result.outbound_model.take();
     ctx.provider = result.provider;
     let resolved_api_format = result.claude_api_format.is_some();
@@ -562,6 +564,7 @@ struct ClaudeUsageLog {
     outbound_model: String,
     app_type: &'static str,
     provider_id: String,
+    api_key_name: Option<String>,
     session_id: String,
     usage: TokenUsage,
     latency_ms: u64,
@@ -595,6 +598,7 @@ fn prepare_claude_usage_log(
             .unwrap_or_else(|| ctx.request_model.clone()),
         app_type: ctx.app_type_str,
         provider_id: ctx.provider.id.clone(),
+        api_key_name: ctx.api_key_name.clone(),
         multiplier: crate::provider::billing_multiplier(&ctx.provider),
         session_id: ctx.session_id.clone(),
         usage,
@@ -619,6 +623,7 @@ async fn write_claude_usage_log(state: &ProxyState, log: ClaudeUsageLog) {
         log.is_streaming,
         log.status_code,
         Some(log.session_id),
+        log.api_key_name,
     )
     .await;
 }
@@ -748,6 +753,7 @@ async fn handle_claude_transform(
         let usage_collector = if usage_logging_enabled(state) {
             let state = state.clone();
             let provider_id = ctx.provider.id.clone();
+            let api_key_name = ctx.api_key_name.clone();
             let multiplier = crate::provider::billing_multiplier(&ctx.provider);
             let request_model = ctx.request_model.clone();
             // 上游/转换层未回显模型时，优先用映射后的出站模型兜底（路由接管真值），
@@ -783,6 +789,7 @@ async fn handle_claude_transform(
                         let latency_ms = start_time.elapsed().as_millis() as u64;
                         let state = state.clone();
                         let provider_id = provider_id.clone();
+                        let api_key_name = api_key_name.clone();
                         let session_id = session_id.clone();
                         let request_model = request_model.clone();
                         let outbound_model = fallback_model.clone();
@@ -802,6 +809,7 @@ async fn handle_claude_transform(
                                 true,
                                 status_code,
                                 Some(session_id),
+                                api_key_name,
                             )
                             .await;
                         });
@@ -1179,6 +1187,7 @@ pub async fn handle_chat_completions(
             if let Some(provider) = err.provider.take() {
                 ctx.provider = provider;
             }
+            ctx.api_key_name = err.api_key_name.take();
             ctx.outbound_model = err.outbound_model.take();
             log_forward_error(&state, &ctx, is_stream, &err.error).await;
             return build_codex_proxy_error_response(&ctx, &endpoint, &err.error, is_stream);
@@ -1186,6 +1195,7 @@ pub async fn handle_chat_completions(
     };
 
     let connection_guard = result.connection_guard.take();
+    ctx.api_key_name = result.api_key_name.take();
     ctx.outbound_model = result.outbound_model.take();
     ctx.provider = result.provider;
     let response = result.response;
@@ -1329,6 +1339,7 @@ async fn handle_responses_for_app(
             if let Some(provider) = err.provider.take() {
                 ctx.provider = provider;
             }
+            ctx.api_key_name = err.api_key_name.take();
             ctx.outbound_model = err.outbound_model.take();
             log_forward_error(&state, &ctx, is_stream, &err.error).await;
             return build_codex_proxy_error_response(&ctx, &endpoint, &err.error, is_stream);
@@ -1337,6 +1348,7 @@ async fn handle_responses_for_app(
 
     let connection_guard = result.connection_guard.take();
     let codex_upstream_format = result.codex_upstream_format;
+    ctx.api_key_name = result.api_key_name.take();
     ctx.outbound_model = result.outbound_model.take();
     ctx.provider = result.provider;
     let response = result.response;
@@ -1594,6 +1606,7 @@ async fn handle_codex_standalone_passthrough(
             if let Some(provider) = err.provider.take() {
                 ctx.provider = provider;
             }
+            ctx.api_key_name = err.api_key_name.take();
             ctx.outbound_model = err.outbound_model.take();
             log_forward_error(&state, &ctx, false, &err.error).await;
             return build_codex_proxy_error_response(&ctx, &endpoint, &err.error, false);
@@ -1601,6 +1614,7 @@ async fn handle_codex_standalone_passthrough(
     };
 
     let connection_guard = result.connection_guard.take();
+    ctx.api_key_name = result.api_key_name.take();
     ctx.outbound_model = result.outbound_model.take();
     ctx.provider = result.provider;
 
@@ -1797,6 +1811,7 @@ async fn handle_codex_xai_native_responses_rewrite(
                 tokio::spawn({
                     let state = state.clone();
                     let provider_id = ctx.provider.id.clone();
+                    let api_key_name = ctx.api_key_name.clone();
                     let multiplier = crate::provider::billing_multiplier(&ctx.provider);
                     let session_id = ctx.session_id.clone();
                     let latency_ms = ctx.latency_ms();
@@ -1815,6 +1830,7 @@ async fn handle_codex_xai_native_responses_rewrite(
                             false,
                             status.as_u16(),
                             Some(session_id),
+                            api_key_name,
                         )
                         .await;
                     }
@@ -1886,6 +1902,7 @@ async fn handle_codex_chat_to_responses_transform(
         let usage_collector = if usage_logging_enabled(state) {
             let state = state.clone();
             let provider_id = ctx.provider.id.clone();
+            let api_key_name = ctx.api_key_name.clone();
             let multiplier = crate::provider::billing_multiplier(&ctx.provider);
             let request_model = ctx.request_model.clone();
             // 接管/模型覆写场景的归因兜底：出站真值优先于客户端请求别名
@@ -1921,6 +1938,7 @@ async fn handle_codex_chat_to_responses_transform(
 
                     let state = state.clone();
                     let provider_id = provider_id.clone();
+                    let api_key_name = api_key_name.clone();
                     let request_model = request_model.clone();
                     let outbound_model = fallback_model.clone();
                     let session_id = session_id.clone();
@@ -1940,6 +1958,7 @@ async fn handle_codex_chat_to_responses_transform(
                             true,
                             status.as_u16(),
                             Some(session_id),
+                            api_key_name,
                         )
                         .await;
                     });
@@ -2057,6 +2076,7 @@ async fn handle_codex_chat_to_responses_transform(
         tokio::spawn({
             let state = state.clone();
             let provider_id = ctx.provider.id.clone();
+            let api_key_name = ctx.api_key_name.clone();
             let multiplier = crate::provider::billing_multiplier(&ctx.provider);
             let session_id = ctx.session_id.clone();
             let latency_ms = ctx.latency_ms();
@@ -2075,6 +2095,7 @@ async fn handle_codex_chat_to_responses_transform(
                     false,
                     status.as_u16(),
                     Some(session_id),
+                    api_key_name,
                 )
                 .await;
             }
@@ -2235,6 +2256,7 @@ async fn handle_codex_anthropic_to_responses_transform(
         tokio::spawn({
             let state = state.clone();
             let provider_id = ctx.provider.id.clone();
+            let api_key_name = ctx.api_key_name.clone();
             let multiplier = crate::provider::billing_multiplier(&ctx.provider);
             let session_id = ctx.session_id.clone();
             let latency_ms = ctx.latency_ms();
@@ -2253,6 +2275,7 @@ async fn handle_codex_anthropic_to_responses_transform(
                     false,
                     status.as_u16(),
                     Some(session_id),
+                    api_key_name,
                 )
                 .await;
             }
@@ -2296,6 +2319,7 @@ fn build_codex_anthropic_sse_response(
     let usage_collector = if usage_logging_enabled(state) {
         let state = state.clone();
         let provider_id = ctx.provider.id.clone();
+        let api_key_name = ctx.api_key_name.clone();
         let multiplier = crate::provider::billing_multiplier(&ctx.provider);
         let request_model = ctx.request_model.clone();
         let fallback_model = ctx
@@ -2324,6 +2348,7 @@ fn build_codex_anthropic_sse_response(
 
                 let state = state.clone();
                 let provider_id = provider_id.clone();
+                let api_key_name = api_key_name.clone();
                 let request_model = request_model.clone();
                 let outbound_model = fallback_model.clone();
                 let session_id = session_id.clone();
@@ -2343,6 +2368,7 @@ fn build_codex_anthropic_sse_response(
                         true,
                         status.as_u16(),
                         Some(session_id),
+                        api_key_name,
                     )
                     .await;
                 });
@@ -2763,6 +2789,7 @@ pub async fn handle_gemini(
             if let Some(provider) = err.provider.take() {
                 ctx.provider = provider;
             }
+            ctx.api_key_name = err.api_key_name.take();
             ctx.outbound_model = err.outbound_model.take();
             log_forward_error(&state, &ctx, is_stream, &err.error).await;
             return Err(err.error);
@@ -2770,6 +2797,7 @@ pub async fn handle_gemini(
     };
 
     let connection_guard = result.connection_guard.take();
+    ctx.api_key_name = result.api_key_name.take();
     ctx.outbound_model = result.outbound_model.take();
     ctx.provider = result.provider;
     let response = result.response;
@@ -2924,6 +2952,7 @@ pub async fn handle_agy(
             }
             // genai 请求体没有 `model`，失败行也要记上游名，不然会落回带 `@<档位>` 的
             // `request_model`，按模型统计多出一行
+            ctx.api_key_name = err.api_key_name.take();
             ctx.outbound_model = err
                 .outbound_model
                 .take()
@@ -2934,6 +2963,7 @@ pub async fn handle_agy(
     };
 
     let connection_guard = result.connection_guard.take();
+    ctx.api_key_name = result.api_key_name.take();
     ctx.outbound_model = result
         .outbound_model
         .take()
@@ -3017,7 +3047,7 @@ fn append_genai_models(list: &mut Value, models: Vec<Value>) {
 /// 把成员的模型接在后面。上游失败或回的不是列表时原样返回，不吞掉错误。
 async fn agy_upstream_model_list_with(
     state: &ProxyState,
-    ctx: RequestContext,
+    mut ctx: RequestContext,
     endpoint: &str,
     headers: axum::http::HeaderMap,
     extensions: http::Extensions,
@@ -3037,7 +3067,12 @@ async fn agy_upstream_model_list_with(
         .await
     {
         Ok(result) => result,
-        Err(err) => {
+        Err(mut err) => {
+            if let Some(provider) = err.provider.take() {
+                ctx.provider = provider;
+            }
+            ctx.api_key_name = err.api_key_name.take();
+            ctx.outbound_model = err.outbound_model.take();
             log_forward_error(state, &ctx, false, &err.error).await;
             return Err(err.error);
         }
@@ -3704,6 +3739,7 @@ async fn log_forward_error(
     // 移到阻塞线程池执行，避免卡住 tokio worker。
     let db = state.db.clone();
     let provider_id = ctx.provider.id.clone();
+    let api_key_name = ctx.api_key_name.clone();
     let app_type = ctx.app_type_str.to_string();
     let request_model = ctx.request_model.clone();
     // 记实际发往上游的模型名（与成功行同口径），映射前就失败的回落到请求名。
@@ -3726,6 +3762,7 @@ async fn log_forward_error(
             is_streaming,
             Some(session_id),
             None,
+            api_key_name,
         )
     });
     if let Err(e) = write.await.unwrap_or_else(|e| {
@@ -3756,6 +3793,7 @@ async fn log_usage(
     is_streaming: bool,
     status_code: u16,
     session_id: Option<String>,
+    api_key_name: Option<String>,
 ) {
     use super::usage::logger::UsageLogger;
 
@@ -3798,6 +3836,7 @@ async fn log_usage(
             session_id,
             None, // provider_type
             is_streaming,
+            api_key_name,
         )
     });
     if let Err(e) = write.await.unwrap_or_else(|e| {
@@ -5403,6 +5442,7 @@ mod copilot_native_responses_tests {
                         app_type: app_type.into(),
                         provider_id: ctx.provider.id.clone(),
                         provider_name: ctx.provider.name.clone(),
+                        api_key_name: ctx.api_key_name.clone(),
                         model: ctx.request_model.clone(),
                         method: "POST".into(),
                         endpoint: "/chat/completions".into(),
@@ -5495,6 +5535,7 @@ mod copilot_native_responses_tests {
                     app_type: "claude".into(),
                     provider_id: ctx.provider.id.clone(),
                     provider_name: ctx.provider.name.clone(),
+                    api_key_name: ctx.api_key_name.clone(),
                     model: ctx.request_model.clone(),
                     method: "POST".into(),
                     endpoint: "/responses".into(),
@@ -6125,6 +6166,74 @@ mod copilot_grok_responses_tests {
             response.into_body().collect().await.unwrap().to_bytes(),
             input
         );
+    }
+}
+
+#[cfg(test)]
+mod api_key_name_log_tests {
+    use super::*;
+    use crate::{database::Database, mode::stack::StackTarget, provider::Provider};
+    use std::sync::Arc;
+
+    #[tokio::test]
+    async fn api_key_name_snapshot_reaches_success_and_error_usage_rows(
+    ) -> Result<(), crate::error::AppError> {
+        let state = ProxyState::for_test(Arc::new(Database::memory().unwrap()));
+        let provider = Provider::with_id(
+            "key-remark-provider".into(),
+            "Original supplier".into(),
+            json!({}),
+            None,
+        );
+        let mut ctx = RequestContext::new(
+            &state,
+            &json!({"model": "test-model"}),
+            &axum::http::HeaderMap::new(),
+            AppType::Claude,
+            "Claude",
+            "claude",
+            Some(StackTarget {
+                provider,
+                upstream_model: "test-model".into(),
+                original_model: "test-model".into(),
+            }),
+        )
+        .await
+        .unwrap();
+        ctx.api_key_name = Some("Sent key remark".into());
+        let prepared = prepare_claude_usage_log(
+            &ctx,
+            &json!({"id": "named-success", "model": "test-model", "usage": {"input_tokens": 2, "output_tokens": 1}}),
+            200,
+            false,
+        )
+        .unwrap();
+        ctx.api_key_name = Some("Later key remark".into());
+        write_claude_usage_log(&state, prepared).await;
+        log_forward_error(
+            &state,
+            &ctx,
+            false,
+            &ProxyError::UpstreamError {
+                status: 401,
+                body: None,
+            },
+        )
+        .await;
+        let conn = crate::database::lock_conn!(state.db.conn);
+        let rows: Vec<(u16, Option<String>)> = conn.prepare(
+            "SELECT status_code, api_key_name FROM proxy_request_logs WHERE provider_id = 'key-remark-provider' ORDER BY status_code",
+        ).unwrap().query_map([], |row| Ok((row.get(0)?, row.get(1)?))).unwrap()
+            .collect::<Result<_, _>>().unwrap();
+        assert_eq!(
+            rows,
+            [
+                (200, Some("Sent key remark".into())),
+                (401, Some("Later key remark".into()))
+            ]
+        );
+        assert_eq!(ctx.provider.name, "Original supplier");
+        Ok(())
     }
 }
 

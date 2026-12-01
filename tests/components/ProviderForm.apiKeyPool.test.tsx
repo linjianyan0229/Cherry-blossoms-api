@@ -114,6 +114,7 @@ describe("multi-key configuration constraints", () => {
     enabled: true,
     strategy: "roundRobin" as const,
     quotaPriority: false,
+    primaryName: "",
     primarySteps: "1",
     keys: [{ id: "backup", apiKey: "backup-secret", steps: "2" }],
   };
@@ -252,6 +253,21 @@ describe("multi-key configuration constraints", () => {
     expect(result.current.config?.keys[0].id).toBe("key-backup");
     expect(result.current.config?.keys[0].apiKey).toBe("extra-secret");
   });
+
+  it("loads, trims, clears and resets the primary key remark", () => {
+    const namedPool = { ...pool, primaryName: "github" };
+    const { result, rerender } = renderHook(
+      ({ resetKey }) => useApiKeyPool(namedPool, resetKey, "primary-secret"),
+      { initialProps: { resetKey: "a" } },
+    );
+    expect(result.current.fieldProps.primaryName).toBe("github");
+    act(() => result.current.fieldProps.onPrimaryNameChange(" linuxdo "));
+    expect(result.current.config?.primaryName).toBe("linuxdo");
+    act(() => result.current.fieldProps.onPrimaryNameChange("   "));
+    expect(result.current.config?.primaryName).toBeUndefined();
+    rerender({ resetKey: "b" });
+    expect(result.current.fieldProps.primaryName).toBe("github");
+  });
 });
 
 describe("provider API key pool forms", () => {
@@ -273,6 +289,9 @@ describe("provider API key pool forms", () => {
   it("adds multiple masked keys with stable IDs and saves only additional keys", async () => {
     const { submit } = renderProvider();
     fireEvent.click(await screen.findByRole("switch", { name: switchName }));
+    fireEvent.change(screen.getByLabelText("Key 1 name (optional)"), {
+      target: { value: " github " },
+    });
     const second = screen.getByLabelText("Key 2");
     expect(second).toHaveAttribute("type", "password");
     fireEvent.change(second, { target: { value: " second-secret " } });
@@ -288,6 +307,7 @@ describe("provider API key pool forms", () => {
       enabled: true,
       strategy: "session",
       quotaPriority: false,
+      primaryName: "github",
       primarySteps: 1,
       keys: [
         { name: "Backup", apiKey: "second-secret", steps: 1 },

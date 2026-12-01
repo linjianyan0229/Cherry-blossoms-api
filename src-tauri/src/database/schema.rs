@@ -267,8 +267,12 @@ impl Database {
             duration_ms INTEGER, status_code INTEGER NOT NULL, error_message TEXT, session_id TEXT,
             provider_type TEXT, is_streaming INTEGER NOT NULL DEFAULT 0,
             cost_multiplier TEXT NOT NULL DEFAULT '1.0', created_at INTEGER NOT NULL,
-            data_source TEXT NOT NULL DEFAULT 'proxy'
+            data_source TEXT NOT NULL DEFAULT 'proxy', api_key_name TEXT
         )", []).map_err(|e| AppError::Database(e.to_string()))?;
+
+        // Fork 扩展采用可空附加列，不占用上游 SCHEMA_VERSION；启动、SQL 导入与备份
+        // 恢复均经过这里，旧数据库的历史行保持 NULL，重复初始化也不会重建日志表。
+        Self::add_column_if_missing(conn, "proxy_request_logs", "api_key_name", "TEXT")?;
 
         conn.execute("CREATE INDEX IF NOT EXISTS idx_request_logs_provider ON proxy_request_logs(provider_id, app_type)", [])
             .map_err(|e| AppError::Database(e.to_string()))?;

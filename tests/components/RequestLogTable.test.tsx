@@ -466,6 +466,45 @@ describe("RequestLogTable optional columns", () => {
     useRequestLogsMock.mockReset();
   });
 
+  it("shows saved key remarks in rows and tooltips while querying the base provider", () => {
+    const remarks = ["github", "linuxdo", null, undefined, "  "];
+    useRequestLogsMock.mockReturnValue({
+      data: {
+        data: remarks.map((apiKeyName, index) => ({
+          ...base,
+          requestId: `remark-${index}`,
+          appType: "codex",
+          apiKeyName,
+          latencyMs: 100,
+          statusCode: 200,
+        })),
+        total: remarks.length,
+        page: 0,
+        pageSize: 20,
+      },
+      isLoading: false,
+    });
+    render(
+      <RequestLogTable
+        range={{ preset: "today" }}
+        providerName="DeepSeek"
+        refreshIntervalMs={0}
+      />,
+    );
+    expect(screen.getByTitle("DeepSeek-github")).toHaveTextContent(
+      "DeepSeek-github",
+    );
+    expect(screen.getByTitle("DeepSeek-linuxdo")).toHaveTextContent(
+      "DeepSeek-linuxdo",
+    );
+    expect(screen.getAllByTitle("DeepSeek")).toHaveLength(3);
+    expect(useRequestLogsMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        filters: expect.objectContaining({ providerName: "DeepSeek" }),
+      }),
+    );
+  });
+
   it("shows only the default columns unless told otherwise", () => {
     useRequestLogsMock.mockReturnValue({
       data: { data: [], total: 0, page: 0, pageSize: 20 },

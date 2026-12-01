@@ -1115,3 +1115,285 @@ async fn api_key_pool_does_not_replace_oauth_or_official_passthrough_auth() {
         assert_eq!(auth.api_key, "original-token");
     }
 }
+
+async fn dispatch_named(
+    providers: &[Provider],
+    stack: bool,
+    endpoint: &str,
+) -> Result<ForwardResult, ForwardError> {
+    dispatch_named_session(providers, stack, endpoint, "key-remark-session").await
+}
+
+async fn dispatch_named_session(
+    providers: &[Provider],
+    stack: bool,
+    endpoint: &str,
+    session: &str,
+) -> Result<ForwardResult, ForwardError> {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let mut forwarder = test_forwarder(Duration::from_secs(5), Duration::from_secs(5));
+    forwarder.session_id = session.into();
+    forwarder.session_client_provided = true;
+    forwarder.stack_request = stack;
+    forwarder.max_attempts = providers.len();
+    forwarder
+        .forward_with_retry(
+            &AppType::Codex,
+            http::Method::POST,
+            endpoint,
+            wire_body(body(&AppType::Codex, "named key request")),
+            request_headers(Some(session)),
+            Extensions::new(),
+            providers,
+        )
+        .await
+}
+
+#[tokio::test]
+async fn api_key_name_wire_independent_concurrent_requests_keep_their_own_key() {
+    let arrived = Arc::new(tokio::sync::Barrier::new(2));
+    let app = axum::Router::new().fallback(move |request: axum::extract::Request| {
+        let arrived = arrived.clone();
+        async move {
+            let key = request.headers()[http::header::AUTHORIZATION]
+                .to_str()
+                .unwrap()
+                .to_owned();
+            axum::body::to_bytes(request.into_body(), 1024 * 1024)
+                .await
+                .unwrap();
+            arrived.wait().await;
+            axum::Json(
+                json!({"id": key, "object": "response", "status": "completed", "output": []}),
+            )
+        }
+    });
+    let url = serve_upstream(app).await;
+    let mut provider = provider(&url, &AppType::Codex, "openai_responses", "session");
+    let pool = provider
+        .meta
+        .as_mut()
+        .unwrap()
+        .api_key_pool
+        .as_mut()
+        .unwrap();
+    pool.primary_name = Some("Concurrent primary".into());
+    pool.keys[0].name = Some("Concurrent secondary".into());
+    let (first, second) = tokio::join!(
+        dispatch_named_session(
+            std::slice::from_ref(&provider),
+            true,
+            "/v1/responses",
+            "first"
+        ),
+        dispatch_named_session(
+            std::slice::from_ref(&provider),
+            true,
+            "/v1/responses",
+            "second"
+        ),
+    );
+    let mut names = Vec::new();
+    for result in [first, second] {
+        let result = result.unwrap_or_else(|error| panic!("{}", error.error));
+        let bytes = result.response.bytes_with_limit(64 * 1024).await.unwrap();
+        let response: Value = serde_json::from_slice(&bytes).unwrap();
+        let expected = match response["id"].as_str().unwrap() {
+            "Bearer primary-key" => "Concurrent primary",
+            "Bearer secondary-key" => "Concurrent secondary",
+            key => panic!("unexpected wire key: {key}"),
+        };
+        assert_eq!(result.api_key_name.as_deref(), Some(expected));
+        names.push(result.api_key_name.unwrap());
+    }
+    names.sort();
+    assert_eq!(names, ["Concurrent primary", "Concurrent secondary"]);
+    let mut logged_names: Vec<_> = crate::proxy::upstream_request_log::snapshot()
+        .logs
+        .into_iter()
+        .filter(|row| row.provider_id == provider.id)
+        .map(|row| row.api_key_name.unwrap())
+        .collect();
+    logged_names.sort();
+    assert_eq!(logged_names, names);
+}
+
+#[tokio::test]
+async fn api_key_name_wire_snapshots_retry_winner_and_terminal_failure() {
+    use crate::proxy::upstream_request_log::{snapshot, UpstreamRequestStatus};
+    for stack in [false, true] {
+        for fail_all in [false, true] {
+            let upstream = if fail_all {
+                upstream_with_status(|_, _| StatusCode::UNAUTHORIZED).await
+            } else {
+                upstream_with_status(|seen, _| {
+                    if outbound_key(seen, "authorization") == "primary-key" {
+                        StatusCode::TOO_MANY_REQUESTS
+                    } else {
+                        StatusCode::OK
+                    }
+                })
+                .await
+            };
+            let mut provider = provider(
+                &upstream.url,
+                &AppType::Codex,
+                "openai_responses",
+                "session",
+            );
+            let pool = provider
+                .meta
+                .as_mut()
+                .unwrap()
+                .api_key_pool
+                .as_mut()
+                .unwrap();
+            pool.primary_name = Some("  First remark  ".into());
+            pool.keys[0].name = Some("  Selected remark  ".into());
+            let result =
+                dispatch_named(std::slice::from_ref(&provider), stack, "/v1/responses").await;
+            let key_name = match result {
+                Ok(result) => {
+                    assert!(!fail_all);
+                    assert_eq!(result.provider.name, provider.name);
+                    result.response.bytes_with_limit(64 * 1024).await.unwrap();
+                    result.api_key_name
+                }
+                Err(error) => {
+                    assert!(fail_all, "{}", error.error);
+                    assert_eq!(error.provider.as_ref().unwrap().id, provider.id);
+                    error.api_key_name
+                }
+            };
+            assert_eq!(key_name.as_deref(), Some("Selected remark"));
+            let requests = upstream.requests.lock().await;
+            assert_eq!(requests.len(), 2);
+            assert_eq!(outbound_key(&requests[0], "authorization"), "primary-key");
+            assert_eq!(outbound_key(&requests[1], "authorization"), "secondary-key");
+            drop(requests);
+            // Editing/removing a remark after completion must not rewrite history.
+            provider
+                .meta
+                .as_mut()
+                .unwrap()
+                .api_key_pool
+                .as_mut()
+                .unwrap()
+                .keys[0]
+                .name = None;
+            let rows: Vec<_> = snapshot()
+                .logs
+                .into_iter()
+                .filter(|row| row.provider_id == provider.id)
+                .collect();
+            assert_eq!(rows.len(), 2);
+            assert!(rows.iter().all(|row| row.provider_name == provider.name));
+            let primary = rows
+                .iter()
+                .find(|row| row.api_key_name.as_deref() == Some("First remark"))
+                .unwrap();
+            let secondary = rows
+                .iter()
+                .find(|row| row.api_key_name.as_deref() == Some("Selected remark"))
+                .unwrap();
+            assert_eq!(primary.status, UpstreamRequestStatus::Failed);
+            assert_eq!(
+                secondary.status,
+                if fail_all {
+                    UpstreamRequestStatus::Failed
+                } else {
+                    UpstreamRequestStatus::Success
+                }
+            );
+            assert_eq!(secondary.selected, !fail_all);
+            let json = serde_json::to_string(&rows).unwrap();
+            assert!(!json.contains("primary-key") && !json.contains("secondary-key"));
+            assert!(json.contains("apiKeyName"));
+        }
+    }
+}
+
+#[tokio::test]
+async fn api_key_name_wire_failover_uses_winner_and_never_unattempted_fallback() {
+    let failing = upstream_with_status(|_, _| StatusCode::INTERNAL_SERVER_ERROR).await;
+    let winning = upstream().await;
+    let mut first = provider(&failing.url, &AppType::Codex, "openai_responses", "session");
+    first
+        .meta
+        .as_mut()
+        .unwrap()
+        .api_key_pool
+        .as_mut()
+        .unwrap()
+        .primary_name = Some("First provider key".into());
+    let mut second = provider(&winning.url, &AppType::Codex, "openai_responses", "session");
+    second
+        .meta
+        .as_mut()
+        .unwrap()
+        .api_key_pool
+        .as_mut()
+        .unwrap()
+        .primary_name = Some("Winning provider key".into());
+    let result = dispatch_named(&[first.clone(), second.clone()], false, "/v1/responses")
+        .await
+        .unwrap_or_else(|error| panic!("{}", error.error));
+    assert_eq!(result.provider.id, second.id);
+    assert_eq!(result.api_key_name.as_deref(), Some("Winning provider key"));
+    result.response.bytes_with_limit(64 * 1024).await.unwrap();
+
+    second.settings_config = json!({});
+    let error = match dispatch_named(&[first, second.clone()], false, "/v1/responses").await {
+        Ok(_) => panic!("invalid provider unexpectedly sent"),
+        Err(error) => error,
+    };
+    assert_eq!(error.provider.as_ref().unwrap().id, second.id);
+    assert_eq!(error.api_key_name, None);
+    assert_eq!(winning.requests.lock().await.len(), 1);
+}
+
+#[tokio::test]
+async fn api_key_name_wire_disabled_unnamed_and_unbound_auxiliary_are_absent() {
+    for scenario in ["disabled", "unnamed", "unbound-auxiliary"] {
+        let upstream = upstream().await;
+        let mut provider = provider(
+            &upstream.url,
+            &AppType::Codex,
+            "openai_responses",
+            "session",
+        );
+        let pool = provider
+            .meta
+            .as_mut()
+            .unwrap()
+            .api_key_pool
+            .as_mut()
+            .unwrap();
+        pool.primary_name = Some(
+            if scenario == "unnamed" {
+                "   "
+            } else {
+                "Configured remark"
+            }
+            .into(),
+        );
+        pool.enabled = scenario != "disabled";
+        let endpoint = if scenario == "unbound-auxiliary" {
+            "/v1/responses/compact"
+        } else {
+            "/v1/responses"
+        };
+        let result = dispatch_named(std::slice::from_ref(&provider), true, endpoint)
+            .await
+            .unwrap_or_else(|error| panic!("{}", error.error));
+        assert_eq!(result.api_key_name, None, "{scenario}");
+        result.response.bytes_with_limit(64 * 1024).await.unwrap();
+        let rows: Vec<_> = crate::proxy::upstream_request_log::snapshot()
+            .logs
+            .into_iter()
+            .filter(|row| row.provider_id == provider.id)
+            .collect();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].api_key_name, None, "{scenario}");
+    }
+}

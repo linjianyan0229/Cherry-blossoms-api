@@ -5,6 +5,22 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.51] - 2026-12-01
+
+### Added / 新增
+
+- The primary key can now have a custom name in multi-key settings. Request logs, live upstream logs and their details display the provider with the label of the key actually used.
+  多 Key 配置支持为主 Key 设置备注名称；请求日志、实时上游日志及其详情显示供应商与实际使用的 Key 备注。
+
+### Changed / 改进
+
+- Upstream logs capture key labels when requests are sent, including key-switch retries, concurrent replicas, failures and cancellations. Saved request logs retain the label from each request even after the key is renamed or its configuration is removed.
+  上游日志在发送时记录 Key 备注，覆盖换 Key 重试、并发副本、失败和取消；请求日志保存调用时的备注，后续改名或删除 Key 配置不影响已有记录。
+- Historical logs without key labels and unnamed keys continue to show the provider name. Provider filters and usage summaries continue to group requests by provider.
+  未记录 Key 备注的历史日志与未命名 Key 继续显示供应商名称；供应商筛选和用量汇总仍按供应商统计。
+
+See the [v4.0.51 release notes](docs/release-notes/v4.0.51-zh.md).
+
 ## [4.0.50] - 2026-12-01
 
 This fork integrates official CC Switch v4.0.46 and subsequent fixes through `64c9fb44`, while retaining multi-key scheduling, upstream session ID rotation, concurrent requests, live upstream logs and the fork updater channel.

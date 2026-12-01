@@ -758,6 +758,7 @@ pub(crate) fn create_usage_collector(
 
     let state = state.clone();
     let provider_id = ctx.provider.id.clone();
+    let api_key_name = ctx.api_key_name.clone();
     let multiplier = crate::provider::billing_multiplier(&ctx.provider);
     let request_model = ctx.request_model.clone();
     // 流式事件缺失模型名时的归因兜底：映射后的出站模型（路由接管真值）优先，
@@ -787,6 +788,7 @@ pub(crate) fn create_usage_collector(
 
                 let state = state.clone();
                 let provider_id = provider_id.clone();
+                let api_key_name = api_key_name.clone();
                 let session_id = session_id.clone();
                 let request_model = request_model.clone();
                 let outbound_model = fallback_model.clone();
@@ -808,6 +810,7 @@ pub(crate) fn create_usage_collector(
                         status_code,
                         Some(session_id),
                         usage_request_id,
+                        api_key_name,
                     )
                     .await;
                 });
@@ -816,6 +819,7 @@ pub(crate) fn create_usage_collector(
                 let latency_ms = start_time.elapsed().as_millis() as u64;
                 let state = state.clone();
                 let provider_id = provider_id.clone();
+                let api_key_name = api_key_name.clone();
                 let session_id = session_id.clone();
                 let request_model = request_model.clone();
                 let outbound_model = fallback_model.clone();
@@ -837,6 +841,7 @@ pub(crate) fn create_usage_collector(
                         status_code,
                         Some(session_id),
                         usage_request_id,
+                        api_key_name,
                     )
                     .await;
                 });
@@ -865,6 +870,7 @@ fn spawn_log_usage(
 
     let state = state.clone();
     let provider_id = ctx.provider.id.clone();
+    let api_key_name = ctx.api_key_name.clone();
     let multiplier = crate::provider::billing_multiplier(&ctx.provider);
     let app_type_str = ctx.app_type_str.to_string();
     let model = model.to_string();
@@ -894,6 +900,7 @@ fn spawn_log_usage(
             status_code,
             Some(session_id),
             usage_request_id,
+            api_key_name,
         )
         .await;
     });
@@ -929,6 +936,7 @@ async fn log_usage_internal(
     status_code: u16,
     session_id: Option<String>,
     request_id: Option<String>,
+    api_key_name: Option<String>,
 ) {
     use super::usage::logger::UsageLogger;
 
@@ -987,6 +995,7 @@ async fn log_usage_internal(
             session_id,
             None, // provider_type
             is_streaming,
+            api_key_name,
         )
     });
     if let Err(e) = write.await.unwrap_or_else(|e| {
@@ -1659,6 +1668,7 @@ mod tests {
                 None,
                 index == 1,
                 200,
+                None,
                 None,
                 None,
             )
@@ -2358,6 +2368,7 @@ mod tests {
             200,
             None,
             None,
+            None,
         )
         .await;
 
@@ -2411,6 +2422,7 @@ mod tests {
                 200,
                 Some("session".into()),
                 id.map(str::to_string),
+                None,
             )
             .await;
         }
@@ -2424,6 +2436,116 @@ mod tests {
             .map_err(|e| AppError::Database(e.to_string()))?;
         assert_eq!(ids, ["agy:s:4"]);
         Ok(())
+    }
+
+    #[tokio::test]
+    async fn api_key_name_snapshot_reaches_passthrough_usage_rows() -> Result<(), AppError> {
+        let db = Arc::new(Database::memory()?);
+        let state = build_state(db.clone());
+        for (index, streaming) in [false, true].into_iter().enumerate() {
+            log_usage_internal(
+                &state,
+                "selected-provider",
+                Decimal::ONE,
+                "codex",
+                "test-model",
+                "test-model",
+                "test-model",
+                TokenUsage {
+                    input_tokens: 2,
+                    output_tokens: 1,
+                    ..Default::default()
+                },
+                1,
+                None,
+                streaming,
+                200,
+                None,
+                Some(format!("selected-key-{index}")),
+                Some("Selected key remark".into()),
+            )
+            .await;
+        }
+        let conn = crate::database::lock_conn!(db.conn);
+        let count: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM proxy_request_logs WHERE provider_id='selected-provider' AND api_key_name='Selected key remark'",
+            [], |row| row.get(0),
+        ).unwrap();
+        assert_eq!(count, 2);
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn api_key_name_snapshot_survives_stream_body_failure() {
+        let state = build_state(Arc::new(Database::memory().unwrap()));
+        let provider = crate::provider::Provider::with_id(
+            "stream-key-provider".into(),
+            "Supplier".into(),
+            serde_json::json!({}),
+            None,
+        );
+        let mut ctx = RequestContext::new(
+            &state,
+            &serde_json::json!({"model": "test-model"}),
+            &axum::http::HeaderMap::new(),
+            AppType::Claude,
+            "Claude",
+            "claude",
+            Some(crate::mode::stack::StackTarget {
+                provider,
+                upstream_model: "test-model".into(),
+                original_model: "test-model".into(),
+            }),
+        )
+        .await
+        .unwrap();
+        for with_usage in [false, true] {
+            ctx.api_key_name = Some("Sent stream key".into());
+            ctx.usage_request_id = Some(format!("key-stream-{with_usage}"));
+            let collector = create_usage_collector(
+                &ctx,
+                &state,
+                200,
+                &crate::proxy::handler_config::CLAUDE_PARSER_CONFIG,
+            );
+            ctx.api_key_name = Some("Later config key".into());
+            let mut chunks = Vec::new();
+            if with_usage {
+                chunks.push(Ok(Bytes::from_static(b"event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"stream-with-usage\",\"model\":\"test-model\",\"usage\":{\"input_tokens\":2,\"output_tokens\":1}}}\n\n")));
+            }
+            chunks.push(Err(std::io::Error::other("upstream stream failed")));
+            let stream = create_logged_passthrough_stream_with_terminal_hook(
+                futures::stream::iter(chunks),
+                "Claude",
+                collector,
+                StreamingTimeoutConfig {
+                    first_byte_timeout: 0,
+                    idle_timeout: 0,
+                },
+                None,
+                None,
+            );
+            futures::pin_mut!(stream);
+            let mut failed = false;
+            while let Some(chunk) = stream.next().await {
+                failed |= chunk.is_err();
+            }
+            assert!(failed);
+        }
+        tokio::time::timeout(Duration::from_secs(5), async {
+            loop {
+                let count: i64 = {
+                    let conn = crate::database::lock_conn!(state.db.conn);
+                    conn.query_row(
+                        "SELECT COUNT(*) FROM proxy_request_logs WHERE provider_id='stream-key-provider' AND api_key_name='Sent stream key' AND is_streaming=1",
+                        [], |row| row.get(0),
+                    ).unwrap()
+                };
+                if count == 2 { break; }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+            Ok::<(), AppError>(())
+        }).await.expect("both streaming failure snapshots persisted").unwrap();
     }
 
     #[tokio::test]
@@ -2472,6 +2594,7 @@ mod tests {
             None,
             false,
             200,
+            None,
             None,
             None,
         )
@@ -2570,6 +2693,7 @@ mod tests {
                 None,
                 false,
                 200,
+                None,
                 None,
                 None,
             )

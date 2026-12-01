@@ -113,6 +113,10 @@ impl RequestForwarder {
             .map(|(replica_index, replica)| {
                 let failure_observations = failure_observations.clone();
                 async move {
+                    self.note_sent_api_key(
+                        &log_context.provider_id,
+                        log_context.api_key_name.as_deref(),
+                    );
                     // Create the row when this actual upstream attempt starts,
                     // before waiting for a connection or response headers.
                     let guard = super::super::upstream_request_log::start(

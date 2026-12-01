@@ -1,0 +1,34 @@
+{
+  "version": "4.0.50",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.50",
+  "items": [
+    {
+      "type": "new",
+      "zh": "Antigravity 新增第三方供应商路由、故障转移和聚合",
+      "zh-TW": "Antigravity 新增第三方供應商路由、故障轉移和彙總",
+      "en": "Antigravity gains routing, failover, and aggregation for third-party providers",
+      "ja": "Antigravity の外部プロバイダーでルーティング、フェイルオーバー、集約に対応"
+    },
+    {
+      "type": "improve",
+      "zh": "Codex 可按模型设置 Fast、Lite，聚合保留会话请求头",
+      "zh-TW": "Codex 可按模型設定 Fast、Lite，彙總保留工作階段標頭",
+      "en": "Codex adds per-model Fast and Lite settings and preserves session headers in aggregation",
+      "ja": "Codex のモデル別 Fast・Lite 設定と、集約時のセッションヘッダー維持に対応"
+    },
+    {
+      "type": "new",
+      "zh": "WebDAV、S3 同步支持可选的客户端加密",
+      "zh-TW": "WebDAV、S3 同步支援可選的用戶端加密",
+      "en": "WebDAV and S3 sync support optional client-side encryption",
+      "ja": "WebDAV・S3 同期に任意のクライアント側暗号化を追加"
+    },
+    {
+      "type": "improve",
+      "zh": "用量热力图新增详情，支持 Shift + 点击选择日期区间",
+      "zh-TW": "用量熱力圖新增詳情，支援 Shift + 點擊選擇日期區間",
+      "en": "The usage heatmap adds inline details and date range selection with Shift + click",
+      "ja": "使用量ヒートマップに詳細表示と Shift + クリックでの日付範囲選択を追加"
+    }
+  ]
+}

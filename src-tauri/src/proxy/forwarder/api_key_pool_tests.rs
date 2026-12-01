@@ -70,7 +70,7 @@ fn provider(url: &str, app: &AppType, format: &str, strategy: &str) -> Provider 
             "auth": {"OPENAI_API_KEY": "primary-key"},
             "config": format!("model_provider = \"custom\"\nmodel = \"test-model\"\n[model_providers.custom]\nname = \"custom\"\nbase_url = \"{url}/v1\"\nwire_api = \"responses\"\n")
         }),
-        AppType::Gemini => json!({
+        AppType::Gemini | AppType::Agy => json!({
             "env": {"GEMINI_API_KEY": "primary-key", "GOOGLE_GEMINI_BASE_URL": url}
         }),
         _ => json!({
@@ -303,51 +303,102 @@ async fn api_key_pool_auxiliary_401_does_not_rotate_and_keeps_the_model_binding(
 }
 
 #[tokio::test]
-async fn api_key_pool_gemini_cooldown_uses_the_model_in_the_url() {
+async fn api_key_pool_genai_cooldown_uses_the_model_in_the_url() {
     const MODEL_A: &str = "/v1beta/models/model-a:generateContent";
     const MODEL_B: &str = "/v1beta/models/model-b:generateContent";
-    let app = AppType::Gemini;
-    let upstream = upstream_with_status(|seen, _| {
-        if seen.uri == MODEL_A && seen.headers["x-goog-api-key"] == "primary-key" {
-            http::StatusCode::TOO_MANY_REQUESTS
-        } else {
-            http::StatusCode::OK
-        }
-    })
-    .await;
-    let provider = provider(&upstream.url, &app, "gemini_native", "session");
-    for (session, endpoint) in [("first", MODEL_A), ("second", MODEL_A), ("third", MODEL_B)] {
-        dispatch(
-            &app,
-            &provider,
-            Some(session),
-            http::Method::POST,
-            endpoint,
-            json!({"contents": [{"role": "user", "parts": [{"text": "hello"}]}]}),
-            false,
-        )
-        .await
-        .unwrap();
-    }
-    let requests = upstream.requests.lock().await;
-    let sent: Vec<_> = requests
-        .iter()
-        .map(|request| {
-            (
-                request.uri.as_str(),
-                request.headers["x-goog-api-key"].to_str().unwrap(),
-            )
+    for app in [AppType::Gemini, AppType::Agy] {
+        let upstream = upstream_with_status(|seen, _| {
+            if seen.uri == MODEL_A && seen.headers["x-goog-api-key"] == "primary-key" {
+                http::StatusCode::TOO_MANY_REQUESTS
+            } else {
+                http::StatusCode::OK
+            }
         })
-        .collect();
-    assert_eq!(
-        sent,
-        [
-            (MODEL_A, "primary-key"),
-            (MODEL_A, "secondary-key"),
-            (MODEL_A, "secondary-key"),
-            (MODEL_B, "primary-key"),
-        ]
-    );
+        .await;
+        let provider = provider(&upstream.url, &app, "gemini_native", "session");
+        for (session, endpoint) in [("first", MODEL_A), ("second", MODEL_A), ("third", MODEL_B)] {
+            dispatch(
+                &app,
+                &provider,
+                Some(session),
+                http::Method::POST,
+                endpoint,
+                json!({"contents": [{"role": "user", "parts": [{"text": "hello"}]}]}),
+                false,
+            )
+            .await
+            .unwrap();
+        }
+        let requests = upstream.requests.lock().await;
+        let sent: Vec<_> = requests
+            .iter()
+            .map(|request| {
+                (
+                    request.uri.as_str(),
+                    request.headers["x-goog-api-key"].to_str().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            sent,
+            [
+                (MODEL_A, "primary-key"),
+                (MODEL_A, "secondary-key"),
+                (MODEL_A, "secondary-key"),
+                (MODEL_B, "primary-key"),
+            ],
+            "{app:?}: cooling one model must not block the same key on another model"
+        );
+    }
+}
+
+#[tokio::test]
+async fn api_key_pool_agy_custom_auth_header_rotates_only_an_exact_primary_key() {
+    for custom_key in ["primary-key", "independent-key", "prefix-primary-key"] {
+        let upstream = upstream().await;
+        let app = AppType::Agy;
+        let mut provider = provider(&upstream.url, &app, "gemini_native", "roundRobin");
+        provider.settings_config["gateway"] = json!({
+            "wireProtocol": "genai",
+            "customHeaders": {
+                "X-Goog-Api-Key": custom_key,
+                "x-team": "primary-key",
+                "authorization": "Bearer unrelated-key"
+            }
+        });
+        for _ in 0..4 {
+            dispatch(
+                &app,
+                &provider,
+                Some("session"),
+                http::Method::POST,
+                "/v1beta/models/test-model:generateContent",
+                json!({"contents": [{"role": "user", "parts": [{"text": "hello"}]}]}),
+                false,
+            )
+            .await
+            .unwrap();
+        }
+        let requests = upstream.requests.lock().await;
+        assert_eq!(requests.len(), 4);
+        for (request, selected) in requests.iter().zip([
+            "primary-key",
+            "secondary-key",
+            "secondary-key",
+            "primary-key",
+        ]) {
+            assert_eq!(outbound_key(request, "authorization"), selected);
+            assert_eq!(
+                request.headers["x-goog-api-key"],
+                if custom_key == "primary-key" {
+                    selected
+                } else {
+                    custom_key
+                }
+            );
+            assert_eq!(request.headers["x-team"], "primary-key");
+        }
+    }
 }
 
 #[tokio::test]

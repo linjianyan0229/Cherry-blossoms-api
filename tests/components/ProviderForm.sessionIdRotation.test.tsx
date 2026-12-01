@@ -139,7 +139,7 @@ describe("provider upstream session ID rotation", () => {
     });
   });
 
-  it.each(["codex", "gemini"] as const)(
+  it.each(["codex", "gemini", "agy"] as const)(
     "exposes the setting for %s local routing",
     async (appId) => {
       form({ appId });

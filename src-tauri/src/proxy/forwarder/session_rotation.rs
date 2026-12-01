@@ -216,15 +216,33 @@ impl RequestForwarder {
         // Without a pool, keep the existing wire ID in the first segment
         // (Codex's local ID has an app prefix). Pool scopes start independently.
         // Later requests may omit the header, so the store owns the wire ID.
-        let initial_id = SESSION_HEADERS
-            .iter()
-            .find_map(|name| headers.get(*name)?.to_str().ok().filter(|s| !s.is_empty()))
+        // Match extraction precedence: Agy's cascade is authoritative even if
+        // a gateway also supplies a shared session header for different chats.
+        let initial_id = matches!(app_type, AppType::Agy)
+            .then(|| crate::proxy::session::agy_cascade_id(body))
+            .flatten()
+            .or_else(|| {
+                SESSION_HEADERS
+                    .iter()
+                    .find_map(|name| headers.get(*name)?.to_str().ok().filter(|s| !s.is_empty()))
+            })
             .unwrap_or(client_identity);
         let Some(id) = rotation_steps.get_or_reserve_replica(key, initial_id, limit, replica_index)
         else {
             return;
         };
         rewrite_identity(headers, body, &id);
+        if matches!(app_type, AppType::Agy) {
+            // Only the outbound copy changes. The handler already captured the
+            // original cascade/step for local usage deduplication and history.
+            if let Some(cascade) = body
+                .get_mut("labels")
+                .and_then(|labels| labels.get_mut("cascade_id"))
+                .filter(|value| value.is_string())
+            {
+                *cascade = Value::String(id);
+            }
+        }
     }
 }
 

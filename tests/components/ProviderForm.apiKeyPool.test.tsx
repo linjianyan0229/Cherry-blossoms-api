@@ -217,6 +217,16 @@ describe("multi-key configuration constraints", () => {
         apiKey: "unused-key",
       }),
     ).toBe("gemini-key");
+    expect(
+      apiKeyPoolPrimaryKey("agy", {
+        env: {
+          ANTHROPIC_AUTH_TOKEN: "unused-key",
+          GEMINI_API_KEY: "agy-key",
+        },
+        apiKey: "unused-key",
+      }),
+    ).toBe("agy-key");
+    expect(apiKeyPoolPrimaryKey("agy", { apiKey: "unused-key" })).toBe("");
   });
 
   it("loads missing per-key weights as one and resets when the edited provider changes", () => {
@@ -415,30 +425,33 @@ describe("provider API key pool forms", () => {
     },
   );
 
-  it("uses Gemini's saved env key as the primary credential", async () => {
-    const { submit } = renderProvider({
-      appId: "gemini",
-      initialData: {
-        ...initialData,
-        settingsConfig: {
-          env: {
-            GEMINI_API_KEY: "primary-secret",
-            GOOGLE_GEMINI_BASE_URL: "https://example.com",
+  it.each(["gemini", "agy"] as const)(
+    "uses %s's saved env key as the primary credential",
+    async (appId) => {
+      const { submit } = renderProvider({
+        appId,
+        initialData: {
+          ...initialData,
+          settingsConfig: {
+            env: {
+              GEMINI_API_KEY: "primary-secret",
+              GOOGLE_GEMINI_BASE_URL: "https://example.com",
+            },
+            config: {},
           },
-          config: {},
+          meta: { apiKeyPool: pool },
         },
-        meta: { apiKeyPool: pool },
-      },
-    });
-    expect(
-      await screen.findByRole("switch", { name: switchName }),
-    ).toBeChecked();
-    const value = await save(submit);
-    expect(value.meta.apiKeyPool).toEqual(pool);
-    expect(JSON.parse(value.settingsConfig).env.GEMINI_API_KEY).toBe(
-      "primary-secret",
-    );
-  });
+      });
+      expect(
+        await screen.findByRole("switch", { name: switchName }),
+      ).toBeChecked();
+      const value = await save(submit);
+      expect(value.meta.apiKeyPool).toEqual(pool);
+      expect(JSON.parse(value.settingsConfig).env.GEMINI_API_KEY).toBe(
+        "primary-secret",
+      );
+    },
+  );
 
   it.each([
     { category: "official" as const, meta: {} },
@@ -465,19 +478,22 @@ describe("provider API key pool forms", () => {
     },
   );
 
-  it("hides scheduling for Gemini OAuth tokens", async () => {
-    renderProvider({
-      appId: "gemini",
-      initialData: {
-        ...initialData,
-        settingsConfig: { env: { GEMINI_API_KEY: "ya29.oauth-token" } },
-      },
-    });
-    await screen.findByRole("button", { name: "save-provider" });
-    expect(
-      screen.queryByRole("switch", { name: switchName }),
-    ).not.toBeInTheDocument();
-  });
+  it.each(["gemini", "agy"] as const)(
+    "hides scheduling for %s Google OAuth tokens",
+    async (appId) => {
+      renderProvider({
+        appId,
+        initialData: {
+          ...initialData,
+          settingsConfig: { env: { GEMINI_API_KEY: "ya29.oauth-token" } },
+        },
+      });
+      await screen.findByRole("button", { name: "save-provider" });
+      expect(
+        screen.queryByRole("switch", { name: switchName }),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it.each(["grokbuild", "claude-desktop"] as const)(
     "disables a retained key pool when saving a %s official provider",

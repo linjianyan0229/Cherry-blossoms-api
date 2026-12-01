@@ -55,7 +55,7 @@ fn provider(upstream: &Upstream, app: &AppType, format: &str, limit: Option<u32>
             "auth": {"OPENAI_API_KEY": "test"},
             "config": format!("model_provider = \"custom\"\nmodel = \"test-model\"\n[model_providers.custom]\nname = \"custom\"\nbase_url = \"{}/v1\"\nwire_api = \"responses\"\n", upstream.url)
         }),
-        AppType::Gemini => {
+        AppType::Gemini | AppType::Agy => {
             json!({"env": {"GEMINI_API_KEY": "test", "GOOGLE_GEMINI_BASE_URL": upstream.url}})
         }
         _ => json!({"env": {"ANTHROPIC_AUTH_TOKEN": "test", "ANTHROPIC_BASE_URL": upstream.url}}),
@@ -154,6 +154,115 @@ fn claude_body(session: &str, streaming: bool, tools: bool) -> Value {
         ]}));
     }
     body
+}
+
+#[tokio::test]
+async fn session_rotation_agy_labels_preserve_local_usage_and_other_fields() {
+    let upstream = upstream().await;
+    let app = AppType::Agy;
+    let endpoint = "/v1beta/models/test-model:generateContent";
+    for limit in [None, Some(2)] {
+        let provider = provider(&upstream, &app, "gemini_native", limit);
+        let session = uuid::Uuid::new_v4().to_string();
+        for step in [0, 3, 6] {
+            let body = json!({
+                "labels": {"cascade_id": session, "last_step_index": step, "custom": "kept"},
+                "contents": [{"role": "user", "parts": [{"text": "hello"}]}]
+            });
+            // Match handle_agy's ordering: capture the local usage key before forwarding.
+            let usage_id = crate::proxy::providers::agy::session_usage_id(endpoint, &body);
+            let mut incoming = HeaderMap::new();
+            incoming.insert(
+                "session_id",
+                HeaderValue::from_static("shared-gateway-session"),
+            );
+            dispatch(&app, &provider, incoming, body.clone(), endpoint).await;
+            assert_eq!(usage_id, Some(format!("agy:{session}:{}", step + 1)));
+            assert_eq!(body["labels"]["cascade_id"], session);
+        }
+        let mut requests = upstream.requests.lock().await;
+        assert_eq!(requests.len(), 3);
+        for (request, step) in requests.iter().zip([0, 3, 6]) {
+            assert_eq!(request.body["labels"]["last_step_index"], step);
+            assert_eq!(request.body["labels"]["custom"], "kept");
+            assert_eq!(request.body["contents"][0]["parts"][0]["text"], "hello");
+            if limit.is_some() {
+                assert_eq!(
+                    request.body["labels"]["cascade_id"].as_str(),
+                    request.headers["session_id"].to_str().ok()
+                );
+            } else {
+                assert_eq!(request.headers["session_id"], "shared-gateway-session");
+                assert_eq!(request.body["labels"]["cascade_id"], session);
+            }
+        }
+        if limit.is_some() {
+            assert_eq!(requests[0].body["labels"]["cascade_id"], session);
+            assert_eq!(requests[1].body["labels"]["cascade_id"], session);
+            assert_ne!(requests[2].body["labels"]["cascade_id"], session);
+        }
+        requests.clear();
+    }
+}
+
+#[tokio::test]
+async fn session_rotation_agy_key_pool_binds_cascades_and_rotates_each_key_independently() {
+    let upstream = upstream().await;
+    let app = AppType::Agy;
+    let mut provider = provider(&upstream, &app, "gemini_native", Some(2));
+    provider.meta.as_mut().unwrap().api_key_pool = Some(
+        serde_json::from_value(json!({
+            "enabled": true, "strategy": "session", "primarySteps": 1,
+            "keys": [{"id": "secondary", "name": "Second", "apiKey": "second", "steps": 1}]
+        }))
+        .unwrap(),
+    );
+    let sessions = [
+        uuid::Uuid::new_v4().to_string(),
+        uuid::Uuid::new_v4().to_string(),
+    ];
+    for step in [0, 3, 6] {
+        for session in &sessions {
+            dispatch(
+                &app,
+                &provider,
+                HeaderMap::new(),
+                json!({
+                    "labels": {"cascade_id": session, "last_step_index": step},
+                    "contents": [{"role": "user", "parts": [{"text": "hello"}]}]
+                }),
+                "/v1beta/models/test-model:generateContent",
+            )
+            .await;
+        }
+    }
+    let requests = upstream.requests.lock().await;
+    assert_eq!(requests.len(), 6);
+    for (index, request) in requests.iter().enumerate() {
+        assert_eq!(
+            request.headers["x-goog-api-key"],
+            if index % 2 == 0 { "test" } else { "second" }
+        );
+        assert_eq!(
+            request.body["labels"]["cascade_id"].as_str(),
+            request.headers["session_id"].to_str().ok()
+        );
+        assert_ne!(request.body["labels"]["cascade_id"], sessions[index % 2]);
+    }
+    assert_ne!(
+        requests[0].headers["session_id"],
+        requests[1].headers["session_id"]
+    );
+    for index in 0..2 {
+        assert_eq!(
+            requests[index].headers["session_id"],
+            requests[index + 2].headers["session_id"]
+        );
+        assert_ne!(
+            requests[index].headers["session_id"],
+            requests[index + 4].headers["session_id"]
+        );
+    }
 }
 
 #[tokio::test]
@@ -593,4 +702,117 @@ async fn session_rotation_wire_gemini_native_uses_stable_client_header() {
         requests[2].headers["session_id"]
     );
     assert!(requests[2].body.to_string().contains("first result"));
+}
+
+#[tokio::test]
+async fn session_rotation_wire_codex_stack_rotates_session_aliases_and_preserves_request_ids() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let upstream = upstream().await;
+    let app = AppType::Codex;
+    let aliases = [
+        "session_id",
+        "session-id",
+        "x-session-id",
+        "thread-id",
+        "conversation_id",
+        "x-claude-code-session-id",
+        "claude-code-session-id",
+        "x-opencode-session",
+        "x-grok-conv-id",
+        "x-grok-session-id",
+    ];
+    for format in ["openai_responses", "openai_chat"] {
+        for request_id_matches_session in [true, false] {
+            let provider = provider(&upstream, &app, format, Some(2));
+            let session = uuid::Uuid::new_v4().to_string();
+            let mut client_request_ids = Vec::new();
+            for step in 0..3 {
+                let mut incoming = HeaderMap::new();
+                for name in aliases {
+                    incoming.insert(name, HeaderValue::from_str(&session).unwrap());
+                }
+                let request_id = if request_id_matches_session {
+                    session.clone()
+                } else {
+                    format!("request-{step}-{}", uuid::Uuid::new_v4())
+                };
+                incoming.insert(
+                    "x-client-request-id",
+                    HeaderValue::from_str(&request_id).unwrap(),
+                );
+                client_request_ids.push(request_id);
+                incoming.insert(
+                    "x-codex-window-id",
+                    HeaderValue::from_str(&format!("{session}:0")).unwrap(),
+                );
+                incoming.insert("originator", HeaderValue::from_static("codex_cli_rs"));
+                incoming.insert("chatgpt-account-id", HeaderValue::from_static("account-id"));
+                let request = json!({
+                    "model": "test-model",
+                    "input": [{"role": "user", "content": "continue"}]
+                });
+                let identity =
+                    crate::proxy::session::extract_session_id(&incoming, &request, app.as_str());
+                let mut forwarder = test_forwarder(Duration::from_secs(5), Duration::from_secs(5));
+                forwarder.session_id = identity.session_id.clone();
+                forwarder.session_client_provided = identity.client_provided;
+                forwarder.stack_request = true;
+                let result = forwarder
+                    .forward_with_retry(
+                        &app,
+                        http::Method::POST,
+                        "/v1/responses",
+                        wire_body(request),
+                        incoming,
+                        Extensions::new(),
+                        std::slice::from_ref(&provider),
+                    )
+                    .await
+                    .unwrap_or_else(|error| panic!("forward failed: {}", error.error));
+                result
+                    .response
+                    .bytes_with_limit(64 * 1024)
+                    .await
+                    .expect("consume complete response");
+                assert_eq!(forwarder.session_id, identity.session_id);
+            }
+
+            let mut requests = upstream.requests.lock().await;
+            assert_eq!(requests.len(), 3);
+            assert_eq!(requests[0].headers["session_id"], session);
+            assert_eq!(
+                requests[0].headers["session_id"], requests[1].headers["session_id"],
+                "{format}: requests within the threshold share one identity"
+            );
+            assert_ne!(
+                requests[1].headers["session_id"], requests[2].headers["session_id"],
+                "{format}: stack request rotates after the second model step"
+            );
+            for (step, request) in requests.iter().enumerate() {
+                let wire_session = request.headers["session_id"].to_str().unwrap();
+                for name in aliases {
+                    assert_eq!(
+                        request.headers[name], wire_session,
+                        "{format}: {name} must follow the same upstream identity"
+                    );
+                }
+                assert_eq!(
+                    request.headers["x-codex-window-id"],
+                    format!("{wire_session}:0")
+                );
+                assert_eq!(
+                    request.headers["x-client-request-id"].to_str().unwrap(),
+                    if request_id_matches_session {
+                        wire_session
+                    } else {
+                        client_request_ids[step].as_str()
+                    },
+                    "{format}: independent request IDs must retain their client values"
+                );
+                assert_eq!(request.headers["originator"], "codex_cli_rs");
+                assert!(!request.headers.contains_key("chatgpt-account-id"));
+            }
+            requests.clear();
+        }
+    }
 }

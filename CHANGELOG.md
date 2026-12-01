@@ -5,6 +5,30 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.50] - 2026-12-01
+
+This fork integrates official CC Switch v4.0.46 and subsequent fixes through `64c9fb44`, while retaining multi-key scheduling, upstream session ID rotation, concurrent requests, live upstream logs and the fork updater channel.
+
+本 fork 整合官方 CC Switch v4.0.46 及截至 `64c9fb44` 的后续更新，保留多 Key 调度、上游会话 ID 轮换、并发请求、实时上游日志和独立更新渠道。
+
+### Added / 新增
+
+- Antigravity routing, failover and aggregation with per-model context, output and thinking settings; Codex per-model Fast and Lite settings.
+  Antigravity 新增路由、故障转移、聚合及模型上下文、输出上限和思考档位；Codex 支持逐模型 Fast / Lite 设置。
+- Optional client-side encryption for WebDAV / S3 synchronization and usage heatmap range selection with inline request details.
+  WebDAV / S3 同步支持可选客户端加密；用量热力图支持范围选择及内嵌请求详情。
+
+### Fixed / 修复
+
+- Keep Antigravity multi-key configuration aligned with its primary credential, bind and rotate outbound cascade IDs while preserving local usage deduplication, and scope key cooldowns to URL model names.
+  修复 Antigravity 多 Key 主凭证读取，按原始会话绑定 Key 并轮换出站会话 ID，保留本地用量去重；按 URL 模型隔离 Key 冷却，并让精确匹配主 Key 的自定义鉴权头跟随轮换。
+- Preserve Codex session headers in aggregation; restore Claude response model names after mapping and keep Gemini prompt caching stable on OpenAI-compatible routes.
+  聚合模式保留 Codex 会话头；模型映射后恢复 Claude 响应模型名，并改善 OpenAI 兼容路由上 Gemini 的提示词缓存。
+- Apply the global proxy to launched subprocesses; fix Antigravity login state, Windows terminal exit detection and background quota windows, and recover Claude usage timing after long attachments.
+  全局代理覆盖启动的子进程；修复 Antigravity 登录状态、Windows 终端退出检测和后台额度弹窗，以及 Claude 长附件请求的用量耗时。
+
+See the [v4.0.50 release notes](docs/release-notes/v4.0.50-zh.md). Historical fork release notes retain their original version meanings.
+
 ## [4.0.49] - 2026-11-30
 
 ### Changed / 改进

@@ -9,6 +9,7 @@
 //!   `user_xxx_session_yyy` 格式) 或 `metadata.session_id` 提取
 //! - Codex: 从 headers 中的 `session_id` / `x-session-id` / `session-id` / `thread-id` 或 `metadata.session_id` 提取
 //! - Grok Build: 从 headers 中的 `x-grok-conv-id` / `x-grok-session-id` 提取
+//! - Antigravity: 从 `labels.cascade_id` 提取，兼容会话 headers
 //! - 其他: 生成新的 UUID
 
 use axum::http::HeaderMap;
@@ -25,6 +26,8 @@ pub enum SessionIdSource {
     MetadataUserId,
     /// 从 metadata.session_id 提取
     MetadataSessionId,
+    /// 从 labels.cascade_id 提取 (Antigravity)
+    LabelsCascadeId,
     /// 从 headers 提取
     Header,
     /// 新生成
@@ -75,6 +78,15 @@ pub fn extract_session_id(
     body: &serde_json::Value,
     client_format: &str,
 ) -> SessionIdResult {
+    if client_format == "agy" {
+        if let Some(session_id) = agy_cascade_id(body) {
+            return SessionIdResult {
+                session_id: format!("agy_{session_id}"),
+                source: SessionIdSource::LabelsCascadeId,
+                client_provided: true,
+            };
+        }
+    }
     if matches!(client_format, "claude" | "claude-desktop") {
         if let Some(result) = extract_claude_session(headers, body) {
             return result;
@@ -83,11 +95,11 @@ pub fn extract_session_id(
 
     // Responses 请求特殊处理。Grok Build 使用与 Codex 相同的客户端协议，
     // 但保留独立前缀，避免统计和缓存键跨应用碰撞。
-    if matches!(client_format, "codex" | "openai" | "grokbuild") {
-        let prefix = if client_format == "grokbuild" {
-            "grokbuild"
-        } else {
-            "codex"
+    if matches!(client_format, "codex" | "openai" | "grokbuild" | "agy") {
+        let prefix = match client_format {
+            "grokbuild" => "grokbuild",
+            "agy" => "agy",
+            _ => "codex",
         };
         if let Some(result) = extract_responses_session(headers, body, prefix) {
             return result;
@@ -101,6 +113,14 @@ pub fn extract_session_id(
 
     // 兜底：生成新 Session ID
     generate_new_session_id()
+}
+
+pub(super) fn agy_cascade_id(body: &serde_json::Value) -> Option<&str> {
+    body.get("labels")?
+        .get("cascade_id")?
+        .as_str()
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
 }
 
 /// 提取 Claude Session ID
@@ -249,6 +269,34 @@ mod tests {
     use serde_json::json;
 
     // ========== Session ID 提取测试 ==========
+
+    #[test]
+    fn agy_cascade_identity_is_stable_across_steps_and_scoped_to_agy() {
+        for step in [0, 3, 6] {
+            let body =
+                json!({"labels": {"cascade_id": " client-cascade ", "last_step_index": step}});
+            let result = extract_session_id(&HeaderMap::new(), &body, "agy");
+            assert_eq!(result.session_id, "agy_client-cascade");
+            assert_eq!(result.source, SessionIdSource::LabelsCascadeId);
+            assert!(result.client_provided);
+            assert!(!extract_session_id(&HeaderMap::new(), &body, "gemini").client_provided);
+        }
+        for cascade in [json!(" "), json!(null), json!(123)] {
+            let body = json!({"labels": {"cascade_id": cascade}});
+            assert!(!extract_session_id(&HeaderMap::new(), &body, "agy").client_provided);
+        }
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "session-id",
+            "12345678-1234-1234-1234-123456789abc".parse().unwrap(),
+        );
+        let result = extract_session_id(&headers, &json!({"messages": []}), "agy");
+        assert_eq!(
+            result.session_id,
+            "agy_12345678-1234-1234-1234-123456789abc"
+        );
+        assert!(result.client_provided);
+    }
 
     #[test]
     fn test_claude_json_user_id_keeps_session_across_requests() {

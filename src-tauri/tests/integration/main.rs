@@ -4,6 +4,13 @@
 //! `cc_switch_lib` 和全部依赖：链接时间和 target 目录的占用都随文件数成倍增长。
 //! 新的集成测试写成本目录下的模块，在这里登记，不要再在 `tests/` 顶层加文件。
 
+// GNU integration tests need the same Common Controls v6 resource as unit tests.
+// Tauri otherwise links it only into application binaries, leaving TaskDialogIndirect
+// unresolved when the integration test process starts.
+#[cfg(all(target_os = "windows", target_env = "gnu"))]
+#[link(name = "resource", kind = "static")]
+extern "C" {}
+
 mod support;
 
 mod app_config_load;

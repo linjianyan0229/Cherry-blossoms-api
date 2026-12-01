@@ -35,7 +35,8 @@ const COPILOT_UNIT_PREMIUM: &str = "requests";
 
 pub const TRAY_ID: &str = "cc-switch";
 
-/// 进托盘的应用，顺序和侧栏一致。累加式应用没有「当前供应商」，不进托盘。
+/// 进托盘的应用。累加式应用没有「当前供应商」，不进托盘。实际显示哪些、什么顺序看
+/// [`shown_tray_apps`]。
 pub const TRAY_APPS: [AppType; 6] = [
     AppType::Claude,
     AppType::ClaudeDesktop,
@@ -44,6 +45,15 @@ pub const TRAY_APPS: [AppType; 6] = [
     AppType::GrokBuild,
     AppType::Agy,
 ];
+
+/// 托盘实际显示的应用：应用页里没隐藏的，按应用页排的顺序（`appOrder`）。
+fn shown_tray_apps(settings: &crate::settings::AppSettings) -> Vec<AppType> {
+    let visible_apps = settings.visible_apps.clone().unwrap_or_default();
+    AppType::ordered(settings.app_order.as_deref())
+        .into_iter()
+        .filter(|app| TRAY_APPS.contains(app) && visible_apps.is_visible(app))
+        .collect()
+}
 
 /// 问题区最多几行，再多写「还有 N 个问题」。
 const MAX_PROBLEM_ROWS: usize = 2;
@@ -88,6 +98,8 @@ pub struct TrayTexts {
     pub mode_stack: &'static str,
     pub needs_routing_suffix: &'static str,
     pub official_blocked_suffix: &'static str,
+    /// 不是官方订阅、但只能直连的卡（Antigravity 没填 Key、用了自定义 CA 证书）
+    pub direct_only_suffix: &'static str,
     pub open_app_page: &'static str,
     pub add_provider: &'static str,
     pub almost_out: &'static str,
@@ -203,6 +215,7 @@ impl TrayTexts {
                 mode_stack: "Aggregation",
                 needs_routing_suffix: " (needs routing)…",
                 official_blocked_suffix: " (official plans don't go through routing)",
+                direct_only_suffix: " (direct connection only)",
                 open_app_page: "Open {app} page",
                 add_provider: "Add provider…",
                 almost_out: "almost out",
@@ -262,6 +275,7 @@ impl TrayTexts {
                 mode_stack: "통합",
                 needs_routing_suffix: " (라우팅 필요)…",
                 official_blocked_suffix: " (공식 요금제는 라우팅을 사용하지 않음)",
+                direct_only_suffix: " (직접 연결만 가능)",
                 open_app_page: "{app} 페이지 열기",
                 add_provider: "공급자 추가…",
                 almost_out: "거의 소진됨",
@@ -319,6 +333,7 @@ impl TrayTexts {
                 mode_stack: "Aggregation",
                 needs_routing_suffix: " (benötigt Routing)…",
                 official_blocked_suffix: " (offizielle Tarife laufen nicht über Routing)",
+                direct_only_suffix: " (nur Direktverbindung)",
                 open_app_page: "Seite von {app} öffnen",
                 add_provider: "Anbieter hinzufügen…",
                 almost_out: "fast aufgebraucht",
@@ -378,6 +393,7 @@ impl TrayTexts {
                 mode_stack: "Агрегация",
                 needs_routing_suffix: " (нужна маршрутизация)…",
                 official_blocked_suffix: " (официальные планы не идут через маршрутизацию)",
+                direct_only_suffix: " (только прямое подключение)",
                 open_app_page: "Открыть страницу {app}",
                 add_provider: "Добавить провайдера…",
                 almost_out: "почти исчерпано",
@@ -435,6 +451,7 @@ impl TrayTexts {
                 mode_stack: "Birleştirme",
                 needs_routing_suffix: " (yönlendirme gerekir)…",
                 official_blocked_suffix: " (resmî abonelikler yönlendirmeyi kullanmaz)",
+                direct_only_suffix: " (yalnızca doğrudan bağlantı)",
                 open_app_page: "{app} sayfasını aç",
                 add_provider: "Sağlayıcı ekle…",
                 almost_out: "bitmek üzere",
@@ -492,6 +509,7 @@ impl TrayTexts {
                 mode_stack: "集約",
                 needs_routing_suffix: "（ルーティングが必要）…",
                 official_blocked_suffix: "（公式サブスクリプションはルーティングを通りません）",
+                direct_only_suffix: "（直接接続のみ）",
                 open_app_page: "{app} のページを開く",
                 add_provider: "プロバイダーを追加…",
                 almost_out: "残りわずか",
@@ -551,6 +569,7 @@ impl TrayTexts {
                 mode_stack: "聚合",
                 needs_routing_suffix: "（需要路由）…",
                 official_blocked_suffix: "（官方訂閱不經過路由）",
+                direct_only_suffix: "（只能直連）",
                 open_app_page: "開啟 {app} 頁面",
                 add_provider: "新增供應商…",
                 almost_out: "快用完",
@@ -608,6 +627,7 @@ impl TrayTexts {
                 mode_stack: "聚合",
                 needs_routing_suffix: "（需要路由）…",
                 official_blocked_suffix: "（官方订阅不经过路由）",
+                direct_only_suffix: "（只能直连）",
                 open_app_page: "打开 {app} 页面",
                 add_provider: "添加供应商…",
                 almost_out: "快用完",
@@ -1164,13 +1184,25 @@ enum TrayUsageSource {
 
 /// Keep the tray's refresh and display paths on the same credentials and toggle.
 fn tray_usage_source(app_type: &AppType, provider: &Provider) -> Option<TrayUsageSource> {
-    // Antigravity 绑号的官方卡和卡片一样：开了官方额度才查（`agy -p /usage` 要起 agy），
-    // 不像别家绑号卡那样默认开着
-    if *app_type == AppType::Agy {
-        if let Some(account_id) = agy_bound_account_id(provider) {
-            return provider_uses_official_subscription(provider)
-                .then_some(TrayUsageSource::AgyAccount(account_id));
+    // Antigravity 官方卡（同卡片）：没存过用量配置时默认查官方额度，和 4.0.44 托盘默认实时查
+    // agy 当前登录的号一致；用户关掉了就不查。绑了号的按账号取，没绑的跟随 agy 当前登录，
+    // 读应用级订阅缓存。
+    if *app_type == AppType::Agy && crate::services::provider::agy_direct::is_official(provider) {
+        let enabled = match provider
+            .meta
+            .as_ref()
+            .and_then(|meta| meta.usage_script.as_ref())
+        {
+            None => true,
+            Some(_) => provider_uses_official_subscription(provider),
+        };
+        if !enabled {
+            return None;
         }
+        return Some(match agy_bound_account_id(provider) {
+            Some(account_id) => TrayUsageSource::AgyAccount(account_id),
+            None => TrayUsageSource::Subscription,
+        });
     }
     // Copilot 反代卡（任意应用下，含聚合成员）：卡片底部恒显示 Copilot 额度，这类卡的
     // 「配置用量查询」入口也已隐藏、存不下开关（#10106），托盘同口径按 Copilot 路径查。
@@ -1295,6 +1327,9 @@ fn is_official_account(app: &AppType, provider: &Provider) -> bool {
 
 /// 官方订阅不经过路由（Codex 官方卡除外）：路由 / 聚合下不能选。
 fn blocked_from_routing(app: &AppType, provider: &Provider) -> bool {
+    if *app == AppType::Agy {
+        return !crate::services::provider::agy_direct::can_route(provider);
+    }
     is_official_account(app, provider)
         && !crate::services::provider::official_provider_supports_proxy_takeover(app, provider)
 }
@@ -2185,7 +2220,14 @@ fn provider_rows(texts: &TrayTexts, snapshot: &AppSnapshot) -> Vec<TrayEntry> {
                     if p.blocked_from_routing {
                         TrayEntry::label(
                             format!("info:{}:blocked:{}", app.as_str(), p.id),
-                            format!("{name}{}", texts.official_blocked_suffix),
+                            format!(
+                                "{name}{}",
+                                if p.official {
+                                    texts.official_blocked_suffix
+                                } else {
+                                    texts.direct_only_suffix
+                                }
+                            ),
                         )
                     } else {
                         TrayEntry::check(provider_id_for(app, &p.id), name, true, is_current(p))
@@ -2253,7 +2295,7 @@ fn app_children(
     let mut children = Vec::new();
 
     let header = match snapshot.mode {
-        // 没有路由模式的应用（Antigravity）只有直连，写出来没有信息量
+        // 没有路由模式的应用只有直连，写出来没有信息量（托盘里的应用现在都有路由模式）
         TrayMode::Direct if !snapshot.app.spec().route_mode => None,
         TrayMode::Direct => Some(texts.header_direct.to_string()),
         TrayMode::Route => Some(texts.header_route.to_string()),
@@ -2416,7 +2458,6 @@ fn collect_snapshots(
     texts: &TrayTexts,
 ) -> Result<(Vec<AppSnapshot>, Vec<TrayProblem>), AppError> {
     let settings = crate::settings::get_settings();
-    let visible_apps = settings.visible_apps.clone().unwrap_or_default();
     let running = service_running(app_state);
     let profiles = if settings.show_profile_switcher {
         app_state.db.get_all_profiles()?
@@ -2426,7 +2467,7 @@ fn collect_snapshots(
 
     let accounts = TrayAccountLabels::load_from_disk(&crate::config::get_app_config_dir());
     let mut snapshots = Vec::new();
-    for app in TRAY_APPS.iter().filter(|app| visible_apps.is_visible(app)) {
+    for app in &shown_tray_apps(&settings) {
         snapshots.push(collect_app_snapshot(
             app_state, texts, &settings, app, running, &profiles, &accounts,
         )?);
@@ -2978,10 +3019,13 @@ fn icon_with_problem_dot(icon: &Image<'_>, template: bool) -> Image<'static> {
 /// 出现在鼠标停留的别处，只有退出应用才消失。macOS 上出问题时照样有图标圆点，点开面板能看到问题区。
 pub const TRAY_TOOLTIP_ENABLED: bool = cfg!(not(target_os = "macos"));
 
+/// 托盘默认悬停提示（构建托盘时已设置；无问题时与之相同，启动首轮无需再调 `set_tooltip`）。
+pub const DEFAULT_TRAY_TOOLTIP: &str = "CC Switch";
+
 /// 悬停提示：平时 `CC Switch`，出问题时 `CC Switch · 需要处理：<问题区第一条>`。额度不算问题。
 fn tray_tooltip(texts: &TrayTexts, problems: &[TrayProblem]) -> String {
     match problems.first() {
-        None => "CC Switch".to_string(),
+        None => DEFAULT_TRAY_TOOLTIP.to_string(),
         Some(problem) => truncate_chars(
             &fill(
                 texts.tooltip_problem,
@@ -2992,8 +3036,34 @@ fn tray_tooltip(texts: &TrayTexts, problems: &[TrayProblem]) -> String {
     }
 }
 
-/// 现在托盘上的（有没有圆点，悬停提示）；`None` = 托盘图标还没建好，还是建图标时的样子。
+/// 现在托盘上的（有没有圆点，悬停提示）；`None` = 托盘图标还是建图标时的样子（无圆点、默认提示）。
 static APPLIED_INDICATOR: Mutex<Option<(bool, String)>> = Mutex::new(None);
+
+fn plan_indicator_update(
+    applied: &mut Option<(bool, String)>,
+    has_dot: bool,
+    tooltip: String,
+    tooltip_enabled: bool,
+) -> (bool, bool) {
+    let (prev_dot, prev_tip) = match applied.as_ref() {
+        Some((dot, tip)) => (*dot, tip.as_str()),
+        None => (
+            false,
+            if tooltip_enabled {
+                DEFAULT_TRAY_TOOLTIP
+            } else {
+                ""
+            },
+        ),
+    };
+    if applied.is_some() && prev_dot == has_dot && prev_tip == tooltip {
+        return (false, false);
+    }
+    let icon_changed = prev_dot != has_dot;
+    let tooltip_changed = tooltip_enabled && prev_tip != tooltip;
+    *applied = Some((has_dot, tooltip));
+    (icon_changed, tooltip_changed)
+}
 
 /// 问题区有内容时托盘图标加圆点、悬停提示写第一条问题（macOS 不设提示，见
 /// `TRAY_TOOLTIP_ENABLED`）；问题都消失后换回原图标和提示。只在变了时才动（Linux 每次换图标
@@ -3010,15 +3080,13 @@ fn update_problem_indicator(app: &tauri::AppHandle, texts: &TrayTexts, problems:
         String::new()
     };
     // 只在锁里比对和记账：换图标要回主线程执行，不能拿着锁等。
-    let icon_changed = {
+    let (icon_changed, tooltip_changed) = {
         let mut applied = APPLIED_INDICATOR.lock_recover();
-        if applied.as_ref() == Some(&(has_dot, tooltip.clone())) {
-            return;
-        }
-        let changed = applied.as_ref().map_or(has_dot, |(dot, _)| *dot != has_dot);
-        *applied = Some((has_dot, tooltip.clone()));
-        changed
+        plan_indicator_update(&mut applied, has_dot, tooltip.clone(), TRAY_TOOLTIP_ENABLED)
     };
+    if !icon_changed && !tooltip_changed {
+        return;
+    }
     if icon_changed {
         if let Some((base, template)) = base_tray_icon(app) {
             let icon = if has_dot {
@@ -3038,7 +3106,7 @@ fn update_problem_indicator(app: &tauri::AppHandle, texts: &TrayTexts, problems:
         }
     }
     // Linux（AppIndicator）不显示悬停提示，设了也无害。
-    if TRAY_TOOLTIP_ENABLED {
+    if tooltip_changed {
         if let Err(e) = tray.set_tooltip(Some(&tooltip)) {
             log::warn!("[Tray] 更新托盘悬停提示失败: {e}");
         }
@@ -3697,16 +3765,11 @@ pub(crate) async fn refresh_all_usage_in_tray(app: &tauri::AppHandle) {
     // 与 `create_tray_menu` 保持一致：用户隐藏的 app 不参与外部 API 查询，
     // 避免在未使用的 app 上浪费请求、撞 rate limit 或反复触发鉴权失败日志。
     let settings = crate::settings::get_settings();
-    let visible_apps = settings.visible_apps.unwrap_or_default();
     let official_manual_only = settings.official_quota_manual_only;
 
     let mut usage_futures = Vec::new();
 
-    for app_type in TRAY_APPS.iter() {
-        if !visible_apps.is_visible(app_type) {
-            continue;
-        }
-
+    for app_type in &shown_tray_apps(&settings) {
         let app_type_str = app_type.as_str();
         let log_name = app_type.display_name();
 
@@ -3873,10 +3936,9 @@ pub(crate) async fn refresh_panel_provider_usage(app: &tauri::AppHandle) {
         return;
     };
     let settings = crate::settings::get_settings();
-    let visible_apps = settings.visible_apps.unwrap_or_default();
     let official_manual_only = settings.official_quota_manual_only;
     let mut due = Vec::new();
-    for app_type in TRAY_APPS.iter().filter(|app| visible_apps.is_visible(app)) {
+    for app_type in &shown_tray_apps(&settings) {
         let rows = match app_state.db.get_provider_rows(app_type) {
             Ok(rows) => rows.readable,
             Err(e) => {

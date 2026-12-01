@@ -144,6 +144,9 @@ export function apiKeyPoolPrimaryKey(appId: AppId, value: unknown): string {
         ""
       ).trim();
     }
+    if (appId === "agy") {
+      return (first(config?.env?.GEMINI_API_KEY) ?? "").trim();
+    }
     return (
       first(
         config?.env?.ANTHROPIC_AUTH_TOKEN,

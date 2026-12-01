@@ -9,7 +9,20 @@ if (typeof globalThis.ResizeObserver === "undefined") {
 
 const storage = new Map<string, string>();
 
-if (
+// Vitest 2 leaves newer Node storage globals in place when installing jsdom.
+// Use the test document's Storage so prototype spies and enumerable keys behave
+// like the browser, and caches can be cleared between tests.
+const jsdomWindow = (
+  globalThis as typeof globalThis & { jsdom?: { window: Window } }
+).jsdom?.window;
+if (jsdomWindow) {
+  for (const name of ["localStorage", "sessionStorage"] as const) {
+    Object.defineProperty(globalThis, name, {
+      get: () => jsdomWindow[name],
+      configurable: true,
+    });
+  }
+} else if (
   typeof globalThis.localStorage === "undefined" ||
   typeof globalThis.localStorage?.getItem !== "function"
 ) {

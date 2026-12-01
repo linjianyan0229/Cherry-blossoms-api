@@ -149,6 +149,26 @@ pub fn desktop_status() -> AgyDesktopStatus {
     }
 }
 
+/// Antigravity 桌面端能直接启动的入口：检测到的路径是可执行文件（Windows/Linux）或
+/// `.app` bundle（macOS）时返回它；只检测到用户数据目录（桌面端装在非标准位置）时返回
+/// `None`，启动交给用户手动。桌面端登录与 CLI 共用钥匙串，用它给「添加账号」当登录入口。
+pub fn desktop_launch_target() -> Option<PathBuf> {
+    let (path, _) = detect_current_platform_desktop()?;
+    is_launchable_desktop_path(&path).then_some(path)
+}
+
+/// 检测到的路径能不能直接启动：macOS 的 `.app` bundle（目录）、Windows/Linux 的可执行文件。
+fn is_launchable_desktop_path(path: &Path) -> bool {
+    if cfg!(target_os = "macos") {
+        return path.is_dir()
+            && path
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("app"));
+    }
+    path.is_file()
+}
+
 fn sanitize_desktop_version(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
     let version = trimmed
@@ -654,8 +674,38 @@ fn read_gateway_settings() -> Result<Option<Value>, AppError> {
         .flatten()
         .filter_map(|entry| text(entry.get("modelId")).map(Value::String))
         .collect();
+    // 条目上 agy 认的模型选项原样读回行的 `modelOptions`（投影的逆向，见 live::project::agy）。
+    let mut model_options = serde_json::Map::new();
+    for entry in models
+        .and_then(|models| models.get("list"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let Some(id) = text(entry.get("modelId")) else {
+            continue;
+        };
+        let mut own = serde_json::Map::new();
+        if let Some(name) = text(entry.get("displayName")) {
+            own.insert("displayName".into(), json!(name));
+        }
+        for key in ["maxTokens", "maxOutputTokens"] {
+            if let Some(value) = entry.get(key).and_then(Value::as_u64).filter(|v| *v > 0) {
+                own.insert(key.into(), json!(value));
+            }
+        }
+        if entry.get("supportsThinking").and_then(Value::as_bool) == Some(true) {
+            own.insert("supportsThinking".into(), json!(true));
+        }
+        if !own.is_empty() {
+            model_options.insert(id, Value::Object(own));
+        }
+    }
     if !ids.is_empty() {
         options.insert("models".into(), Value::Array(ids));
+        if !model_options.is_empty() {
+            options.insert("modelOptions".into(), Value::Object(model_options));
+        }
         if let Some(default) = text(models.and_then(|models| models.get("defaultModelId"))) {
             options.insert("defaultModel".into(), json!(default));
         }
@@ -1077,7 +1127,9 @@ fn resolve_real_agy(
     dirs.push(home.join(".local").join("bin"));
     dirs.extend(system_dirs.iter().cloned());
     let names: &[&str] = if cfg!(windows) {
-        &["agy.exe", "agy.cmd", "agy"]
+        // 只认真正的二进制：`agy.cmd`/`agy` 是启动器脚本（npm 式 shim），CLI 卸载后残留的
+        // 脚本会把客户端文件重新下载回来，既不能当成 agy 还装着，更不能由 CC Switch 拉起。
+        &["agy.exe"]
     } else {
         &["agy"]
     };
@@ -1113,11 +1165,27 @@ fn is_real_binary(path: &Path) -> bool {
 }
 
 /// 在登录 shell 里 `command -v agy`，限时 2 秒，避免用户的 rc 文件卡住界面。
+/// 只在 `.zshrc` / `.bashrc` 里加了 PATH 时，非交互登录 shell 看不到，仅对 zsh / bash 再试一次交互登录 shell。
 fn login_shell_agy() -> Option<PathBuf> {
-    use std::process::Stdio;
     let shell = std::env::var("SHELL").ok().filter(|s| !s.is_empty())?;
+    login_shell_agy_in(&shell)
+}
+
+fn login_shell_agy_in(shell: &str) -> Option<PathBuf> {
+    if let Some(found) = probe_shell_agy(shell, &["-l", "-c", "command -v agy"]) {
+        return Some(found);
+    }
+    let base = Path::new(shell).file_name().and_then(|n| n.to_str());
+    if matches!(base, Some("zsh" | "bash")) {
+        return probe_shell_agy(shell, &["-l", "-i", "-c", "command -v agy"]);
+    }
+    None
+}
+
+fn probe_shell_agy(shell: &str, args: &[&str]) -> Option<PathBuf> {
+    use std::process::Stdio;
     let mut child = Command::new(shell)
-        .args(["-l", "-c", "command -v agy"])
+        .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -1138,8 +1206,14 @@ fn login_shell_agy() -> Option<PathBuf> {
     }
     let output = child.wait_with_output().ok()?;
     let text = String::from_utf8(output.stdout).ok()?;
-    let path = PathBuf::from(text.lines().rev().find(|l| !l.trim().is_empty())?.trim());
-    path.is_absolute().then_some(path)
+    text.lines()
+        .rev()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .find_map(|line| {
+            let path = PathBuf::from(line);
+            path.is_absolute().then_some(path)
+        })
 }
 
 /// 撤掉 #8268 测试版装的启动器：`bin/agy` 包装脚本、带 Key 的 `env` 文件和各 shell
@@ -1256,6 +1330,20 @@ mod tests {
             windows_agy_dirs(None, home),
             vec![PathBuf::from("/home/me/.gemini/bin")]
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_resolver_ignores_launcher_script_residue() {
+        // 卸载 agy.exe 后残留的 `agy.cmd`/`agy` 启动器脚本不算 agy：跑它会尝试恢复客户端文件
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().join("home");
+        let shim_dir = tmp.path().join("shim");
+        fs::create_dir_all(&shim_dir).unwrap();
+        fs::write(shim_dir.join("agy.cmd"), "@echo off\r\nbootstrap\r\n").unwrap();
+        fs::write(shim_dir.join("agy"), "node entry").unwrap();
+        let path = std::env::join_paths([&shim_dir]).unwrap();
+        assert_eq!(resolve_real_agy(&path, &home, &[], false), None);
     }
 
     fn patched(patch: &JsonPatch, before: &str) -> Value {
@@ -1839,7 +1927,7 @@ mod integration_tests {
         fs::create_dir_all(customizations_dir()).unwrap();
         fs::write(
             gateway_config_path(),
-            r#"{"gateway":{"enabled":true,"url":"https://relay.test","apiKey":"fixture","wireProtocol":"openai","customHeaders":{"x-goog-api-key":"fixture","X-Team":"dev"}},"models":{"defaultModelId":"b","list":[{"modelId":"a"},{"modelId":"b"}]},"caCertPath":"/ca.pem"}"#,
+            r#"{"gateway":{"enabled":true,"url":"https://relay.test","apiKey":"fixture","wireProtocol":"openai","customHeaders":{"x-goog-api-key":"fixture","X-Team":"dev"}},"models":{"defaultModelId":"b","list":[{"modelId":"a"},{"modelId":"b","displayName":"Bee","maxTokens":200000,"maxOutputTokens":32000,"supportsThinking":true}]},"caCertPath":"/ca.pem"}"#,
         )
         .unwrap();
         let db = Arc::new(Database::memory().unwrap());
@@ -1862,6 +1950,8 @@ mod integration_tests {
                     "customHeaders": {"x-goog-api-key": "fixture", "X-Team": "dev"},
                     "models": ["a", "b"],
                     "defaultModel": "b",
+                    "modelOptions": {"b": {"displayName": "Bee", "maxTokens": 200000,
+                                           "maxOutputTokens": 32000, "supportsThinking": true}},
                     "caCertPath": "/ca.pem",
                 },
             })
@@ -2085,5 +2175,23 @@ mod integration_tests {
         let real = fake_agy(&real_dir);
         let path = std::env::join_paths([&wrapper_dir, &plain, &real_dir]).unwrap();
         assert_eq!(resolve_real_agy(&path, &home, &[], false), Some(real));
+    }
+
+    #[test]
+    fn login_shell_falls_back_to_interactive_for_zsh_and_bash_only() {
+        let tmp = tempfile::tempdir().unwrap();
+        let zsh = tmp.path().join("zsh");
+        let sh = tmp.path().join("sh");
+        let agy = fake_agy(&tmp.path().join("custom"));
+        let script = format!(
+            "#!/bin/sh\nif [ \"$1\" = \"-l\" ] && [ \"$2\" = \"-i\" ]; then\n  echo 'welcome'\n  printf '%s\\n' '{}'\n  exit 0\nfi\nexit 1\n",
+            agy.display()
+        );
+        for bin in [&zsh, &sh] {
+            fs::write(bin, &script).unwrap();
+            fs::set_permissions(bin, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        assert_eq!(login_shell_agy_in(&zsh.to_string_lossy()), Some(agy));
+        assert_eq!(login_shell_agy_in(&sh.to_string_lossy()), None);
     }
 }

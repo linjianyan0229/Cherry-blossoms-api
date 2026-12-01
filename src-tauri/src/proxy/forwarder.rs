@@ -2225,7 +2225,7 @@ impl RequestForwarder {
             .filter(|m| !m.is_empty())
             .map(str::to_string);
         if outbound_model.is_none()
-            && (matches!(app_type, AppType::Gemini)
+            && (matches!(app_type, AppType::Gemini | AppType::Agy)
                 || matches!(resolved_claude_api_format.as_deref(), Some("gemini_native")))
         {
             outbound_model =
@@ -2771,11 +2771,8 @@ impl RequestForwarder {
             codex_official_auth_passthrough,
             codex_impersonate_claude_code,
             codex_responses_to_anthropic,
-            codex_responses_to_chat,
-            codex_stack_request,
             codex_unmanaged_upstream: matches!(app_type, AppType::Codex)
                 && !provider.is_codex_oauth(),
-            effective_endpoint: &effective_endpoint,
             force_identity_encoding,
             is_copilot,
             custom_user_agent,
@@ -2819,6 +2816,24 @@ impl RequestForwarder {
                 previous,
                 &selected.api_key,
             );
+        }
+
+        if matches!(app_type, AppType::Agy) {
+            let mut row_headers = crate::proxy::providers::agy::upstream_headers(provider);
+            if let Some((previous, selected)) = &selected_api_key {
+                // Agy permits a custom Google auth header. Follow pool selection
+                // only when it repeats the primary key; an independent credential
+                // remains an explicit user override.
+                for (name, value) in &mut row_headers {
+                    if name.eq_ignore_ascii_case("x-goog-api-key")
+                        && !previous.is_empty()
+                        && value.as_str() == previous.as_str()
+                    {
+                        value.clone_from(&selected.api_key);
+                    }
+                }
+            }
+            apply_agy_row_headers(&mut ordered_headers, row_headers);
         }
 
         // 托管 OAuth 的 workspace 由账号绑定决定，覆盖客户端或本地代理配置的旧值。

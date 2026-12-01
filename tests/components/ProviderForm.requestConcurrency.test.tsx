@@ -22,6 +22,7 @@ const apps = [
   "claude",
   "codex",
   "gemini",
+  "agy",
   "grokbuild",
   "claude-desktop",
 ] as const;
@@ -61,7 +62,7 @@ function initialData(appId: App): ProviderFormProps["initialData"] {
               contextWindow: 500000,
             }),
           }
-        : appId === "gemini"
+        : appId === "gemini" || appId === "agy"
           ? {
               env: {
                 GEMINI_API_KEY: "primary-secret",

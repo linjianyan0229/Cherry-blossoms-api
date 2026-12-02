@@ -5,6 +5,28 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.52] - 2026-12-02
+
+This fork integrates official CC Switch v4.0.47 at `95d4ce7b`, preserving multi-key scheduling, upstream session ID rotation, concurrent requests, live upstream logs, Key remark snapshots and the fork updater channel.
+
+本 fork 整合官方 CC Switch v4.0.47（`95d4ce7b`），保留多 Key 调度、上游会话 ID 轮换、并发请求、实时上游日志、Key 备注快照和独立更新渠道。
+
+### Added / 新增
+
+- Antigravity third-party models support image input on the Gemini native protocol. Usage from CodeBuddy IDE plugins can be imported.
+  Antigravity 第三方模型支持 Gemini 原生协议图片输入；可导入 CodeBuddy IDE 插件的用量。
+
+### Fixed / 修复
+
+- Preserve Codex CLI managed logins after token bookkeeping changes and retain API-key logins when switching providers. Fix Claude Code terminal launches with non-ASCII provider IDs on Windows and stable-channel update checks.
+  兼容 Codex CLI 登录元数据变化，切换供应商时保留 API Key 登录；修复 Windows 中文供应商 ID 的 Claude Code 终端启动和 stable 通道更新检查。
+- Correct OpenClaw model registration, OpenCode OMO rollback, overlapping Skill toggles, provider-list refresh on window focus and the last hourly usage bucket.
+  修复 OpenClaw 模型登记、OpenCode OMO 失败回滚、Skills 并行开关、供应商列表焦点刷新和用量末小时边界统计。
+- Improve tray quota layout, discover Antigravity bundled CLI installations, skip Linux VS Code copilot-shim placeholders and localize the macOS context menu.
+  改进托盘额度布局、识别 Antigravity 自带 CLI、跳过 Linux VS Code copilot-shim 占位程序，并适配 macOS 右键菜单语言。
+
+See the [v4.0.52 release notes](docs/release-notes/v4.0.52-zh.md).
+
 ## [4.0.51] - 2026-12-01
 
 ### Added / 新增

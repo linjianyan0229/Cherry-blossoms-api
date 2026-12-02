@@ -128,6 +128,13 @@ pub struct TrayTexts {
     pub tier_gemini_flash: &'static str,
     pub tier_gemini_flash_lite: &'static str,
     pub tier_premium: &'static str,
+    /// Antigravity 各档（模型名不翻译，窗口照主界面 `subscription.agy*`）；Claude/GPT 共用的那组
+    /// 照主界面短档名 `subscription.short.agyThirdParty*` 只写 Claude，长了面板一行放不下重置时间
+    pub tier_agy_gemini_five_hour: &'static str,
+    pub tier_agy_gemini_weekly: &'static str,
+    pub tier_agy_third_party_five_hour: &'static str,
+    pub tier_agy_third_party_weekly: &'static str,
+    pub tier_agy_argon_weekly: &'static str,
     pub tier_left: &'static str,
     pub tier_used: &'static str,
     pub tier_used_up: &'static str,
@@ -242,6 +249,11 @@ impl TrayTexts {
                 tier_gemini_flash: "Flash",
                 tier_gemini_flash_lite: "Flash Lite",
                 tier_premium: "Credits",
+                tier_agy_gemini_five_hour: "Gemini 5-hour",
+                tier_agy_gemini_weekly: "Gemini weekly",
+                tier_agy_third_party_five_hour: "Claude 5-hour",
+                tier_agy_third_party_weekly: "Claude weekly",
+                tier_agy_argon_weekly: "Argon weekly",
                 tier_left: "{label} {value}% left",
                 tier_used: "{label} {value}% used",
                 tier_used_up: "{label} used up",
@@ -300,6 +312,11 @@ impl TrayTexts {
                 tier_gemini_flash: "Flash",
                 tier_gemini_flash_lite: "Flash Lite",
                 tier_premium: "프리미엄 요청",
+                tier_agy_gemini_five_hour: "Gemini 5시간",
+                tier_agy_gemini_weekly: "Gemini 주간",
+                tier_agy_third_party_five_hour: "Claude 5시간",
+                tier_agy_third_party_weekly: "Claude 주간",
+                tier_agy_argon_weekly: "Argon 주간",
                 tier_left: "{label} {value}% 남음",
                 tier_used: "{label} {value}% 사용",
                 tier_used_up: "{label} 소진됨",
@@ -360,6 +377,11 @@ impl TrayTexts {
                 tier_gemini_flash: "Flash",
                 tier_gemini_flash_lite: "Flash Lite",
                 tier_premium: "Credits",
+                tier_agy_gemini_five_hour: "Gemini 5 Stunden",
+                tier_agy_gemini_weekly: "Gemini wöchentlich",
+                tier_agy_third_party_five_hour: "Claude 5 Stunden",
+                tier_agy_third_party_weekly: "Claude wöchentlich",
+                tier_agy_argon_weekly: "Argon wöchentlich",
                 tier_left: "{label}: {value} % übrig",
                 tier_used: "{label}: {value} % verbraucht",
                 tier_used_up: "{label}: aufgebraucht",
@@ -418,6 +440,11 @@ impl TrayTexts {
                 tier_gemini_flash: "Flash",
                 tier_gemini_flash_lite: "Flash Lite",
                 tier_premium: "Credits",
+                tier_agy_gemini_five_hour: "Gemini, 5 часов",
+                tier_agy_gemini_weekly: "Gemini, неделя",
+                tier_agy_third_party_five_hour: "Claude, 5 часов",
+                tier_agy_third_party_weekly: "Claude, неделя",
+                tier_agy_argon_weekly: "Argon, неделя",
                 tier_left: "{label}: осталось {value}%",
                 tier_used: "{label}: использовано {value}%",
                 tier_used_up: "{label}: исчерпано",
@@ -476,6 +503,11 @@ impl TrayTexts {
                 tier_gemini_flash: "Flash",
                 tier_gemini_flash_lite: "Flash Lite",
                 tier_premium: "Credits",
+                tier_agy_gemini_five_hour: "Gemini 5 saatlik",
+                tier_agy_gemini_weekly: "Gemini haftalık",
+                tier_agy_third_party_five_hour: "Claude 5 saatlik",
+                tier_agy_third_party_weekly: "Claude haftalık",
+                tier_agy_argon_weekly: "Argon haftalık",
                 tier_left: "{label} %{value} kaldı",
                 tier_used: "{label} %{value} kullanıldı",
                 tier_used_up: "{label} tükendi",
@@ -536,6 +568,11 @@ impl TrayTexts {
                 tier_gemini_flash: "Flash",
                 tier_gemini_flash_lite: "Flash Lite",
                 tier_premium: "Credits",
+                tier_agy_gemini_five_hour: "Gemini 5時間",
+                tier_agy_gemini_weekly: "Gemini 週間",
+                tier_agy_third_party_five_hour: "Claude 5時間",
+                tier_agy_third_party_weekly: "Claude 週間",
+                tier_agy_argon_weekly: "Argon 週間",
                 tier_left: "{label} 残り {value}%",
                 tier_used: "{label} 使用済み {value}%",
                 tier_used_up: "{label} 使い切り",
@@ -594,6 +631,11 @@ impl TrayTexts {
                 tier_gemini_flash: "Flash",
                 tier_gemini_flash_lite: "Flash Lite",
                 tier_premium: "Credits",
+                tier_agy_gemini_five_hour: "Gemini 5 小時",
+                tier_agy_gemini_weekly: "Gemini 每週",
+                tier_agy_third_party_five_hour: "Claude 5 小時",
+                tier_agy_third_party_weekly: "Claude 每週",
+                tier_agy_argon_weekly: "Argon 每週",
                 tier_left: "{labelSp}剩餘 {value}%",
                 tier_used: "{labelSp}已用 {value}%",
                 tier_used_up: "{labelSp}已用完",
@@ -652,6 +694,11 @@ impl TrayTexts {
                 tier_gemini_flash: "Flash",
                 tier_gemini_flash_lite: "Flash Lite",
                 tier_premium: "Credits",
+                tier_agy_gemini_five_hour: "Gemini 5 小时",
+                tier_agy_gemini_weekly: "Gemini 每周",
+                tier_agy_third_party_five_hour: "Claude 5 小时",
+                tier_agy_third_party_weekly: "Claude 每周",
+                tier_agy_argon_weekly: "Argon 每周",
                 tier_left: "{labelSp}剩余 {value}%",
                 tier_used: "{labelSp}已用 {value}%",
                 tier_used_up: "{labelSp}已用完",
@@ -738,9 +785,12 @@ enum TierGroup {
     GeminiFlash,
     GeminiFlashLite,
     Premium,
-    /// Antigravity：Gemini 一组（5 小时 + 每周）、Claude 和 GPT 共用一组、Pro 档另有 Argon 每周
-    AgyGemini,
-    AgyThirdParty,
+    /// Antigravity：Gemini、Claude/GPT（共用额度）各有 5 小时和每周两档，Pro 档另有 Argon 每周。
+    /// 每档各一行，同主界面卡片（曾按模型合成一行只留用得多的那档，周限就看不到了）。
+    AgyGeminiFiveHour,
+    AgyGeminiWeekly,
+    AgyThirdPartyFiveHour,
+    AgyThirdPartyWeekly,
     AgyArgon,
 }
 
@@ -767,18 +817,20 @@ const TIER_GROUPS: &[(TierGroup, &[&str])] = {
         (TierGroup::GeminiFlashLite, &[s::TIER_GEMINI_FLASH_LITE]),
         (TierGroup::Premium, &["premium"]),
         (
-            TierGroup::AgyGemini,
-            &[
-                crate::services::subscription_agy::TIER_AGY_GEMINI_FIVE_HOUR,
-                crate::services::subscription_agy::TIER_AGY_GEMINI_WEEKLY,
-            ],
+            TierGroup::AgyGeminiFiveHour,
+            &[crate::services::subscription_agy::TIER_AGY_GEMINI_FIVE_HOUR],
         ),
         (
-            TierGroup::AgyThirdParty,
-            &[
-                crate::services::subscription_agy::TIER_AGY_THIRD_PARTY_FIVE_HOUR,
-                crate::services::subscription_agy::TIER_AGY_THIRD_PARTY_WEEKLY,
-            ],
+            TierGroup::AgyGeminiWeekly,
+            &[crate::services::subscription_agy::TIER_AGY_GEMINI_WEEKLY],
+        ),
+        (
+            TierGroup::AgyThirdPartyFiveHour,
+            &[crate::services::subscription_agy::TIER_AGY_THIRD_PARTY_FIVE_HOUR],
+        ),
+        (
+            TierGroup::AgyThirdPartyWeekly,
+            &[crate::services::subscription_agy::TIER_AGY_THIRD_PARTY_WEEKLY],
         ),
         (
             TierGroup::AgyArgon,
@@ -803,10 +855,35 @@ fn tier_label(texts: &TrayTexts, group: TierGroup, tier_name: &str) -> &'static 
         TierGroup::GeminiFlash => texts.tier_gemini_flash,
         TierGroup::GeminiFlashLite => texts.tier_gemini_flash_lite,
         TierGroup::Premium => texts.tier_premium,
-        // 模型名，不翻译（同前端 `subscription.agyGemini` 等）
-        TierGroup::AgyGemini => "Gemini",
-        TierGroup::AgyThirdParty => "Claude/GPT",
-        TierGroup::AgyArgon => "Argon",
+        TierGroup::AgyGeminiFiveHour => texts.tier_agy_gemini_five_hour,
+        TierGroup::AgyGeminiWeekly => texts.tier_agy_gemini_weekly,
+        TierGroup::AgyThirdPartyFiveHour => texts.tier_agy_third_party_five_hour,
+        TierGroup::AgyThirdPartyWeekly => texts.tier_agy_third_party_weekly,
+        TierGroup::AgyArgon => texts.tier_agy_argon_weekly,
+    }
+}
+
+/// 托盘面板专用的紧凑短档名：去重中文宽字符、让各应用与子账号的进度条垂直对齐。
+fn tier_short_label(texts: &TrayTexts, group: TierGroup, tier_name: &str) -> &'static str {
+    match group {
+        TierGroup::FiveHour => "5h",
+        TierGroup::Weekly => "7d",
+        TierGroup::Fable => "Fable",
+        TierGroup::Monthly if tier_name == crate::services::subscription::TIER_THIRTY_DAY => "30d",
+        TierGroup::Monthly => "Mo",
+        TierGroup::KimiMonthlyTotal => "Mo total",
+        TierGroup::KimiMonthlyCode => "Mo code",
+        TierGroup::Credits => texts.tier_credits,
+        TierGroup::GeminiPro => "Pro",
+        TierGroup::GeminiFlash => "Flash",
+        TierGroup::GeminiFlashLite => "Lite",
+        TierGroup::Premium => "Credits",
+        // Antigravity 每档一行，短名带上窗口才分得清（列宽随最长短名放宽，见面板 `shortLabelWidth`）
+        TierGroup::AgyGeminiFiveHour => "Gemini 5h",
+        TierGroup::AgyGeminiWeekly => "Gemini 7d",
+        TierGroup::AgyThirdPartyFiveHour => "Claude 5h",
+        TierGroup::AgyThirdPartyWeekly => "Claude 7d",
+        TierGroup::AgyArgon => "Argon 7d",
     }
 }
 
@@ -817,6 +894,8 @@ struct QuotaLine {
     left: f64,
     /// 档名（重置说明用；余额等没有档名）。
     label: Option<&'static str>,
+    /// 托盘面板用的紧凑短档名（`5h`、`7d`、`30d`、`Gemini`、`Claude` 等）。
+    short_label: Option<&'static str>,
     resets_at: Option<String>,
     /// 要上色的那段数值（还有余额时的金额，照卡片 `balanceLine` 的 `emphasis`）；其余为空。
     emphasis: Option<String>,
@@ -846,6 +925,7 @@ struct TierEntry<'a> {
 fn tier_line(
     texts: &TrayTexts,
     label: &'static str,
+    short_label: &'static str,
     utilization: f64,
     resets_at: Option<String>,
 ) -> QuotaLine {
@@ -863,6 +943,7 @@ fn tier_line(
         text,
         left,
         label: Some(label),
+        short_label: Some(short_label),
         resets_at,
         emphasis: None,
     }
@@ -884,6 +965,7 @@ fn grouped_tier_lines(texts: &TrayTexts, entries: &[TierEntry<'_>]) -> Vec<Quota
             lines.push(tier_line(
                 texts,
                 tier_label(texts, group, entry.name),
+                tier_short_label(texts, group, entry.name),
                 entry.utilization,
                 entry.resets_at.clone(),
             ));
@@ -964,6 +1046,7 @@ fn plan_line(texts: &TrayTexts, data: &crate::provider::UsageData) -> Option<Quo
             text: texts.plan_expired.to_string(),
             left: -1.0,
             label: None,
+            short_label: None,
             resets_at: None,
             emphasis: None,
         });
@@ -979,7 +1062,13 @@ fn plan_line(texts: &TrayTexts, data: &crate::provider::UsageData) -> Option<Quo
             return None;
         }
         let utilization = (total - remaining) / total * 100.0;
-        return Some(tier_line(texts, texts.tier_premium, utilization, None));
+        return Some(tier_line(
+            texts,
+            texts.tier_premium,
+            tier_short_label(texts, TierGroup::Premium, ""),
+            utilization,
+            None,
+        ));
     }
     if let Some(remaining) = data.remaining {
         // 余额不提示「快用完」，只有用完才算（和卡片 `quotaRules.balanceLine` 一致）；
@@ -992,6 +1081,7 @@ fn plan_line(texts: &TrayTexts, data: &crate::provider::UsageData) -> Option<Quo
             text,
             left,
             label: None,
+            short_label: None,
             resets_at: None,
             emphasis,
         });
@@ -1000,6 +1090,7 @@ fn plan_line(texts: &TrayTexts, data: &crate::provider::UsageData) -> Option<Quo
         text: fill(texts.used_amount, &[("value", &amount(used, unit))]),
         left: f64::INFINITY,
         label: None,
+        short_label: None,
         resets_at: None,
         emphasis: None,
     })
@@ -2584,12 +2675,18 @@ pub struct PanelQuota {
     pub note: Option<String>,
     /// ChatGPT 订阅（Codex）可用的额度重置次数；没有这项数据时为空。
     pub reset_credits: Option<usize>,
+    /// 百分比是否按「已用」展示（同设置 `quota_shows_used`）。
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shows_used: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PanelQuotaLine {
     pub text: String,
+    /// 托盘面板专用的紧凑短档名（如 `5h`、`7d`、`30d`、`Gemini`、`Claude`）。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub short_label: Option<String>,
     /// 剩余百分比（0–100）；余额这种没有总额的为空，不画进度条。
     pub left: Option<f64>,
     pub warn: bool,
@@ -2633,6 +2730,7 @@ fn panel_quota(
                 .iter()
                 .map(|line| PanelQuotaLine {
                     text: line.text.clone(),
+                    short_label: line.short_label.map(str::to_string),
                     left: line.left.is_finite().then(|| line.left.clamp(0.0, 100.0)),
                     warn: line.left < WARN_BELOW_PERCENT,
                     resets_at: line.resets_at.clone(),
@@ -2641,11 +2739,13 @@ fn panel_quota(
                 .collect(),
             note: None,
             reset_credits,
+            shows_used: texts.quota_used,
         },
         QuotaView::Failed(_) => PanelQuota {
             lines: Vec::new(),
             note: quota_note(texts, view, now),
             reset_credits: None,
+            shows_used: texts.quota_used,
         },
     }
 }

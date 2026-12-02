@@ -1,0 +1,27 @@
+{
+  "version": "4.0.52",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.52",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "整合官方 v4.0.47，保留多 Key、并发请求、会话轮换及 Key 备注日志",
+      "zh-TW": "整合官方 v4.0.47，保留多 Key、並行請求、會話輪替及 Key 備註日誌",
+      "en": "Integrates v4.0.47 with multi-key, concurrent requests, session rotation and key labels",
+      "ja": "公式 v4.0.47 を統合し、複数キー・並列リクエスト・セッション更新・キー名ログを継続"
+    },
+    {
+      "type": "new",
+      "zh": "Antigravity 支持图片，可导入 CodeBuddy 插件用量",
+      "zh-TW": "Antigravity 支援圖片，可匯入 CodeBuddy 外掛用量",
+      "en": "Antigravity gateway image input and CodeBuddy IDE plugin usage imports",
+      "ja": "Antigravity の画像入力と CodeBuddy IDE プラグインの使用量取り込みに対応"
+    },
+    {
+      "type": "fix",
+      "zh": "修复 Codex 登录兼容、Windows 终端启动、OMO 回滚及小时统计边界",
+      "zh-TW": "修復 Codex 登入相容、Windows 終端啟動、OMO 復原及小時統計邊界",
+      "en": "Fixes Codex login compatibility, Windows terminals, OMO rollback and hourly usage boundaries",
+      "ja": "Codex ログイン、Windows ターミナル、OMO 復元、時間別使用量の境界を修正"
+    }
+  ]
+}

@@ -5,6 +5,13 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.54] - 2026-12-04
+
+### Fixed / 修复
+
+- Fix Linux and macOS test compilation by passing `Bytes` to the system-proxy recovery test's forwarder helper. Retain all v4.0.53 upstream integrations and fork features.
+  修复 Linux 和 macOS 测试编译：系统代理恢复测试的请求体改为与转发接口一致的 `Bytes`。继续包含 v4.0.53 的官方整合和 fork 功能。
+
 ## [4.0.53] - 2026-12-04
 
 This fork integrates official CC Switch main through `f5cf21121731326b7b859250d40eaef18d65abe7` (`f5cf2112`). The latest official stable tag remains v4.0.47; this update includes subsequent development-branch changes.

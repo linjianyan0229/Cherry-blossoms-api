@@ -6366,7 +6366,7 @@ mod system_proxy_quit {
                 &http::Method::POST,
                 http::HeaderMap::new(),
                 &http::Extensions::new(),
-                b"{}".to_vec(),
+                bytes::Bytes::from_static(b"{}"),
                 streaming,
                 false, // preserve_exact_header_case → pooled reqwest path
                 None,

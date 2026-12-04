@@ -575,6 +575,32 @@ pub(super) fn retry_candidate_count(
 }
 
 impl RequestForwarder {
+    pub(super) fn count_selected_key_retry(
+        &self,
+        app_type: &AppType,
+        provider: &Provider,
+        client_identity: Option<&str>,
+        selection: &SelectedKey,
+        replica_count: u32,
+    ) {
+        let identity = client_identity
+            .map(str::trim)
+            .filter(|identity| !identity.is_empty())
+            .map(str::to_owned);
+        let key = (app_type.as_str().to_owned(), provider.id.clone(), identity);
+        let mut store = store().lock().unwrap_or_else(|error| error.into_inner());
+        // A concurrent client request may already have advanced the binding.
+        // A late retry must never overwrite or charge that newer credential.
+        if let Some(state) = store
+            .sessions
+            .get_mut(&key)
+            .filter(|state| state.key_id == selection.id)
+        {
+            state.steps = state.steps.saturating_add(replica_count);
+            state.touched = Instant::now();
+        }
+    }
+
     pub(super) fn reuse_api_key_pool_binding(
         &self,
         app_type: &AppType,

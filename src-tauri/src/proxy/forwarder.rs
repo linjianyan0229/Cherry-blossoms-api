@@ -2538,8 +2538,8 @@ impl RequestForwarder {
             );
         }
 
-        // Stack 请求发往拒收托管 `web_search` 的原生 Responses 上游：去掉这个工具，和 Chat、
-        // Anthropic 转换丢掉托管工具是同一件事。只对 Stack 请求、只对名单上的上游生效；
+        // Stack 请求发往禁用或拒收托管 `web_search` 的原生 Responses 上游时，去掉这个工具，
+        // 和 Chat、Anthropic 转换丢掉托管工具是同一件事。仅检查 Stack 成员的配置和兼容性规则；
         // 路由请求和其他 Stack 请求逐字节不变。
         if codex_stack_request && !codex_responses_to_chat && !codex_responses_to_anthropic {
             let request_model = request_body
@@ -2975,6 +2975,10 @@ impl RequestForwarder {
             first_body_hash
         );
         let log_model = request_model.to_owned();
+        // Keep retry copies only for gateways that can reject optional sampling parameters.
+        let optional_sampling_retry = adapter.name() == "Claude"
+            && resolved_claude_api_format.as_deref() == Some("openai_responses")
+            && (filtered_body.get("temperature").is_some() || filtered_body.get("top_p").is_some());
         drop(filtered_body);
 
         let preserve_exact_header_case = should_preserve_exact_header_case(
@@ -3000,7 +3004,8 @@ impl RequestForwarder {
             target: crate::redact_url_origin_for_log(&url),
             replica_count: replica_count as usize,
         };
-        let response = self
+        let retry_replicas = optional_sampling_retry.then(|| replicas.clone());
+        let mut response = self
             .send_prepared_replicas(
                 &url,
                 &target_for_log,
@@ -3018,6 +3023,96 @@ impl RequestForwarder {
                 &log_context,
             )
             .await;
+
+        // Retry rejected optional fields through the ordinary race and activity logging.
+        // Keep the selected key and count each retry as a new upstream model step.
+        let rejected_field = match &response {
+            Err(ProxyError::UpstreamError { status, body }) if optional_sampling_retry => {
+                rejected_optional_sampling_param(*status, body.as_deref())
+            }
+            _ => None,
+        };
+        if let (Some(field), Some(mut replicas)) = (rejected_field, retry_replicas) {
+            let mut removed_everywhere = true;
+            for replica in &mut replicas {
+                let mut body: Value = serde_json::from_slice(&replica.body).map_err(|error| {
+                    ProxyError::Internal(format!("Failed to parse Responses retry body: {error}"))
+                })?;
+                if body
+                    .as_object_mut()
+                    .is_none_or(|object| object.remove(field).is_none())
+                {
+                    removed_everywhere = false;
+                    break;
+                }
+                replica.body = Bytes::from(serde_json::to_vec(&body).map_err(|error| {
+                    ProxyError::Internal(format!(
+                        "Failed to serialize Responses retry body: {error}"
+                    ))
+                })?);
+            }
+            if removed_everywhere {
+                if model_request {
+                    rotation_steps.begin_retry_batch();
+                    if let Some((_, selected)) = &selected_api_key {
+                        self.count_selected_key_retry(
+                            app_type,
+                            provider,
+                            rotation_identity.as_deref(),
+                            selected,
+                            replica_count,
+                        );
+                    }
+                    for (index, replica) in replicas.iter_mut().enumerate() {
+                        let mut retry_body: Value =
+                            serde_json::from_slice(&replica.body).map_err(|error| {
+                                ProxyError::Internal(format!(
+                                    "Failed to parse Responses retry body: {error}"
+                                ))
+                            })?;
+                        self.rotate_upstream_session_replica(
+                            app_type,
+                            provider,
+                            rotation_identity.as_deref(),
+                            selected_api_key
+                                .as_ref()
+                                .map(|(_, selected)| selected.rotation_scope.as_str()),
+                            rotation_steps,
+                            &mut replica.headers,
+                            &mut retry_body,
+                            index,
+                        );
+                        replica.body =
+                            Bytes::from(serde_json::to_vec(&retry_body).map_err(|error| {
+                                ProxyError::Internal(format!(
+                                    "Failed to serialize Responses retry body: {error}"
+                                ))
+                            })?);
+                    }
+                }
+                log::warn!("[{tag}] upstream rejected optional parameter {field}; retrying once without it");
+                let mut retry_log_context = log_context;
+                retry_log_context.batch_id = uuid::Uuid::new_v4().to_string();
+                response = self
+                    .send_prepared_replicas(
+                        &url,
+                        &target_for_log,
+                        method,
+                        extensions,
+                        replicas,
+                        request_is_streaming,
+                        preserve_exact_header_case,
+                        codex_responses_to_anthropic,
+                        resolved_claude_api_format.as_deref(),
+                        auto_deadline,
+                        quota_token,
+                        headers,
+                        &unauthorized,
+                        &retry_log_context,
+                    )
+                    .await;
+            }
+        }
 
         if let Some(route) = &auto_route {
             if response.is_err() && unauthorized.load(std::sync::atomic::Ordering::Relaxed) {

@@ -4,6 +4,7 @@ use super::*;
 use futures::{future::BoxFuture, stream::FuturesUnordered, FutureExt};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+#[derive(Clone)]
 pub(super) struct PreparedReplica {
     pub(super) headers: http::HeaderMap,
     pub(super) body: Bytes,
@@ -161,7 +162,7 @@ impl RequestForwarder {
                                     .unwrap_or_else(|error| error.into_inner())
                                     .push((response.status().as_u16(), retry_after));
                             }
-                            return Err(upstream_error(response).await?);
+                            return Err(upstream_error(response, race_deadline.or(deadline)).await?);
                         }
                         let response = self
                             .validate_success_response(

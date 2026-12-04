@@ -5,6 +5,34 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.53] - 2026-12-04
+
+This fork integrates official CC Switch main through `f5cf21121731326b7b859250d40eaef18d65abe7` (`f5cf2112`). The latest official stable tag remains v4.0.47; this update includes subsequent development-branch changes.
+
+本 fork 整合官方 main 截至 `f5cf21121731326b7b859250d40eaef18d65abe7`（`f5cf2112`）的更新。官方最新正式标签仍为 v4.0.47；本版包含其后的开发分支改动。
+
+### Added / 新增
+
+- Add Qoder CLI international and China editions with native provider, account, MCP, Skills, prompt, session and usage management, plus a multilingual onboarding tutorial. Qoder is not connected to local routing, multi-key scheduling or concurrent requests.
+  新增 Qoder CLI 国际版与国内版的原生供应商、账号、MCP、Skills、提示词、会话及用量管理，以及多语言首次使用引导。Qoder 不接入本地路由、多 Key 调度或并发请求。
+- Add Codex archive-status filtering, final-reply image labels in Markdown exports, and MiniMax-M4 presets.
+  新增 Codex 归档状态筛选、Markdown 导出中的最终回复图片标记，以及 MiniMax-M4 预设。
+
+### Fixed / 修复
+
+- Improve Responses optional-parameter retries, JSON bodies mislabeled as SSE, empty or truncated Codex replies, Claude usage accounting, aggregation web-search settings, failover refresh and system-proxy connection recovery.
+  改进 Responses 可选参数重试、SSE 头的 JSON 响应、Codex 空或截断回复、Claude 用量统计、聚合网页搜索设置、故障转移刷新与系统代理连接恢复。
+- Improve Codex Windows CLI detection and model base instructions, Antigravity ACP login, quota caching, usage recovery and avatar loading. Respect manual-only quota policies for DeepSeek and Kimi; accept UTF-8 BOM in DeepSeek Harness configuration.
+  改进 Codex Windows CLI 识别和模型基础指令、Antigravity ACP 登录、额度缓存、用量恢复及头像加载；遵循 DeepSeek 和 Kimi 的手动额度策略，并读取带 UTF-8 BOM 的 DSH 配置。
+- Add conditional Wayland tray blur with a solid fallback, improve Linux rendering and window restoration, declare OpenSSL 3 dependencies, restore Bash job control and retry only unfinished MCP batch imports.
+  在支持的 Wayland 环境增加托盘模糊并保留纯色回退，改善 Linux 渲染和窗口恢复，声明 OpenSSL 3 依赖，恢复 Bash 作业控制，并仅重试未完成的 MCP 导入项。
+
+Multi-key scheduling, upstream session rotation, concurrent replicas and per-request step accounting, live upstream logs, Key remark snapshots, and the independent updater channel and signing public key are retained.
+
+保留多 Key 调度、上游会话轮换、并发副本与逐请求计步、实时上游日志、Key 备注快照，以及独立更新渠道和签名公钥。
+
+See the [v4.0.53 release notes](docs/release-notes/v4.0.53-zh.md).
+
 ## [4.0.52] - 2026-12-02
 
 This fork integrates official CC Switch v4.0.47 at `95d4ce7b`, preserving multi-key scheduling, upstream session ID rotation, concurrent requests, live upstream logs, Key remark snapshots and the fork updater channel.

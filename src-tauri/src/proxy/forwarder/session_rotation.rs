@@ -38,6 +38,13 @@ pub(super) struct SessionRotationSteps {
 }
 
 impl SessionRotationSteps {
+    /// A compatibility retry is another upstream model step for every replica.
+    /// Keep its selected credential, but reserve fresh session steps and rotate
+    /// the outbound identity when that credential reaches its configured limit.
+    pub(super) fn begin_retry_batch(&mut self) {
+        self.ids.clear();
+    }
+
     #[cfg(test)]
     fn get_or_reserve(
         &mut self,

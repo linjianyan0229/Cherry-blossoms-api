@@ -1,0 +1,34 @@
+{
+  "version": "4.0.53",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.53",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "整合官方 main 更新，保留多 Key、并发、会话轮换和 Key 备注日志",
+      "zh-TW": "整合官方 main 更新，保留多 Key、並行、會話輪替和 Key 備註日誌",
+      "en": "Updates from upstream main retain multi-key, concurrency, session rotation and key labels",
+      "ja": "公式 main を統合し、複数キー・並列リクエスト・セッション更新・キー名ログを継続"
+    },
+    {
+      "type": "new",
+      "zh": "新增 Qoder CLI 双版本支持和多语言首次使用引导",
+      "zh-TW": "新增 Qoder CLI 雙版本支援和多語言首次使用引導",
+      "en": "Adds international and China Qoder CLI support and a multilingual first-run tutorial",
+      "ja": "Qoder CLI の国際版・中国版と多言語の初回ガイドに対応"
+    },
+    {
+      "type": "fix",
+      "zh": "改善 Responses 兼容、用量统计、系统代理恢复及 Codex 会话",
+      "zh-TW": "改善 Responses 相容、用量統計、系統代理復原及 Codex 會話",
+      "en": "Improves Responses compatibility, usage accounting, proxy recovery and Codex sessions",
+      "ja": "Responses 互換性、使用量、プロキシ復旧、Codex セッションを改善"
+    },
+    {
+      "type": "fix",
+      "zh": "修复 AGY 登录与额度、DSH 配置读取，并改进 Linux 显示与依赖",
+      "zh-TW": "修復 AGY 登入與額度、DSH 設定讀取，並改進 Linux 顯示與依賴",
+      "en": "Fixes AGY login and quota, DSH config parsing, and Linux rendering and package dependencies",
+      "ja": "AGY ログインと残量、DSH 設定読み込み、Linux の表示と依存を改善"
+    }
+  ]
+}

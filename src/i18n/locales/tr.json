@@ -5893,6 +5893,11 @@
     "vision": "Görsel girdisi"
   },
   "modelIntelligence": {
+    "failed": "Başarısız",
+    "failedCount": "Başarısız {{count}}",
+    "passedCount": "Başarılı {{count}}",
+    "pendingCount": "Bekleyen {{count}}",
+    "viewResults": "Model testi sonuçlarını görüntüle",
     "title": "Model zekâ testi",
     "models": "Test modelleri",
     "modelRequired": "Alınan model listesinden en az bir model seçin.",

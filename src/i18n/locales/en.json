@@ -5893,6 +5893,11 @@
     "vision": "Image input"
   },
   "modelIntelligence": {
+    "failed": "Failed",
+    "failedCount": "Failed {{count}}",
+    "passedCount": "Passed {{count}}",
+    "pendingCount": "Pending {{count}}",
+    "viewResults": "View model test results",
     "title": "Model intelligence test",
     "models": "Test models",
     "modelRequired": "Choose at least one model from the fetched model list.",

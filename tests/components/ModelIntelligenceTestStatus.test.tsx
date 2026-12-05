@@ -51,7 +51,7 @@ const result: ModelIntelligenceTestResult = {
 };
 
 describe("ModelIntelligenceTestStatus", () => {
-  it("renders each key/model verdict independently and retains answer details", () => {
+  it("summarizes results until opened and retains every key/model verdict and detail", () => {
     render(
       <ModelIntelligenceTestStatus
         providerName="Acme"
@@ -59,17 +59,30 @@ describe("ModelIntelligenceTestStatus", () => {
         result={result}
       />,
     );
-    expect(screen.getByText("Acme-github")).toBeInTheDocument();
-    expect(screen.getAllByText("Acme-linuxdo")).toHaveLength(2);
+    expect(screen.getByText("成功 2")).toHaveClass("text-success-text");
+    expect(screen.getByText("失败 1")).toHaveClass("text-danger-text");
+    expect(screen.queryByText("成功，123ms")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "查看模型测试结果" }));
+    expect(
+      screen.getByRole("dialog", { name: "查看模型测试结果" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("github")).toBeInTheDocument();
+    expect(screen.getAllByText("linuxdo")).toHaveLength(2);
     expect(screen.getByText("成功，123ms").parentElement).toHaveClass(
       "text-success-text",
     );
-    expect(screen.getByText("失败，model-a模型").parentElement).toHaveClass(
+    expect(screen.getByText("失败").parentElement).toHaveClass(
       "text-danger-text",
     );
-    expect(
-      screen.getByText("失败，model-a模型").parentElement?.title,
-    ).toContain("模型回答：22");
+    expect(screen.getByText("失败").parentElement?.title).toContain(
+      "模型回答：22",
+    );
+    expect(screen.getByText("失败").parentElement?.title).toContain(
+      "失败原因：Wrong answer",
+    );
+    expect(screen.getByText("失败").parentElement?.title).toContain(
+      "Acme-linuxdo · model-a",
+    );
     expect(screen.getByText("成功，250ms")).toBeInTheDocument();
   });
 
@@ -84,6 +97,9 @@ describe("ModelIntelligenceTestStatus", () => {
     );
     expect(screen.getByText("未启用")).toBeInTheDocument();
     expect(screen.queryByText("成功，123ms")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "查看模型测试结果" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "立即测试" }),
     ).not.toBeInTheDocument();
@@ -101,6 +117,7 @@ describe("ModelIntelligenceTestStatus", () => {
       />,
     );
     expect(screen.getByText("测试中")).toBeInTheDocument();
+    expect(screen.getByText("成功 2")).toBeInTheDocument();
     const run = screen.getByRole("button", { name: "立即测试" });
     expect(run).toBeDisabled();
     fireEvent.click(run);
@@ -137,11 +154,12 @@ describe("ModelIntelligenceTestStatus", () => {
         }}
       />,
     );
+    expect(screen.getByText("待完成 1")).toHaveClass("text-fg-3");
+    expect(screen.queryByText("失败 1")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "查看模型测试结果" }));
     expect(screen.getAllByText("测试中")).toHaveLength(2);
-    expect(screen.queryByText("失败，model-a模型")).not.toBeInTheDocument();
-    expect(screen.getByText("Acme-主 Key").parentElement).toHaveClass(
-      "text-fg-3",
-    );
+    expect(screen.queryByText("失败")).not.toBeInTheDocument();
+    expect(screen.getByText("主 Key").parentElement).toHaveClass("text-fg-3");
   });
 
   it("renders a passed result without a reported duration as success", () => {
@@ -155,6 +173,8 @@ describe("ModelIntelligenceTestStatus", () => {
         }}
       />,
     );
+    expect(screen.getByText("成功 1")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "查看模型测试结果" }));
     expect(screen.getByText("成功").parentElement).toHaveClass(
       "text-success-text",
     );

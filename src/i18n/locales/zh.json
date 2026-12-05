@@ -5893,6 +5893,11 @@
     "vision": "图片输入"
   },
   "modelIntelligence": {
+    "failed": "失败",
+    "failedCount": "失败 {{count}}",
+    "passedCount": "成功 {{count}}",
+    "pendingCount": "待完成 {{count}}",
+    "viewResults": "查看模型测试结果",
     "title": "模型智商测试",
     "models": "测试模型",
     "modelRequired": "请从获取的模型列表中选择至少一个测试模型。",

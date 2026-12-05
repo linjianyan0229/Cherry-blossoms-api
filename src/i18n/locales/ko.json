@@ -5893,6 +5893,11 @@
     "vision": "이미지 입력"
   },
   "modelIntelligence": {
+    "failed": "실패",
+    "failedCount": "실패 {{count}}",
+    "passedCount": "성공 {{count}}",
+    "pendingCount": "대기 중 {{count}}",
+    "viewResults": "모델 테스트 결과 보기",
     "title": "모델 지능 테스트",
     "models": "테스트 모델",
     "modelRequired": "가져온 모델 목록에서 하나 이상 선택하세요.",

@@ -5893,6 +5893,11 @@
     "vision": "Bildeingabe"
   },
   "modelIntelligence": {
+    "failed": "Fehlgeschlagen",
+    "failedCount": "Fehlgeschlagen {{count}}",
+    "passedCount": "Bestanden {{count}}",
+    "pendingCount": "Ausstehend {{count}}",
+    "viewResults": "Modelltestergebnisse anzeigen",
     "title": "Modell-Intelligenztest",
     "models": "Testmodelle",
     "modelRequired": "Wählen Sie mindestens ein Modell aus der abgerufenen Liste.",

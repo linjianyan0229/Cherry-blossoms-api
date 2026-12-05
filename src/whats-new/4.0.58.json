@@ -1,0 +1,20 @@
+{
+  "version": "4.0.58",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.58",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "模型测试结果改为单行摘要，多模型与多 Key 不再撑高供应商卡片",
+      "zh-TW": "模型測試結果改為單行摘要，多模型與多 Key 不再撐高供應商卡片",
+      "en": "Model test summaries stay on one line, keeping provider cards compact with many models and Keys",
+      "ja": "モデルテスト結果を1行に集約し、モデルやキーが増えてもカードをコンパクトに表示"
+    },
+    {
+      "type": "improve",
+      "zh": "点击摘要可查看各模型和 Key 的结果、耗时与错误详情",
+      "zh-TW": "點擊摘要可查看各模型和 Key 的結果、耗時與錯誤詳情",
+      "en": "Open the summary to inspect each model and Key, response times and error details",
+      "ja": "サマリーから各モデルとキーの結果、応答時間、エラー詳細を確認"
+    }
+  ]
+}

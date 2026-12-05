@@ -5891,6 +5891,11 @@
     "vision": "Ввод изображений"
   },
   "modelIntelligence": {
+    "failed": "Ошибка",
+    "failedCount": "Ошибки {{count}}",
+    "passedCount": "Успешно {{count}}",
+    "pendingCount": "Ожидают {{count}}",
+    "viewResults": "Посмотреть результаты тестов моделей",
     "title": "Тест интеллекта модели",
     "models": "Модели для теста",
     "modelRequired": "Выберите хотя бы одну модель из полученного списка.",

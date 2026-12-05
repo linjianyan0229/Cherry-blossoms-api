@@ -5,6 +5,17 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.58] - 2026-12-05
+
+### Changed / 改进
+
+- Keep model intelligence test results on one compact line in provider cards, with failed, passed and pending counts instead of a growing list. Truncate long text to keep narrow layouts compact.
+  供应商卡片中的模型智商测试结果改为单行摘要，显示失败、成功与待完成数量；长文本自动省略，模型和 Key 较多时不再撑高卡片。
+- Open the summary to inspect every Key and model in a scrollable popover, retaining response times, answers, failure reasons and test timestamps.
+  点击摘要可在可滚动浮层中查看各 Key 和模型的独立结果，保留耗时、回答、失败原因和测试时间。
+
+See the [v4.0.58 release notes](docs/release-notes/v4.0.58-zh.md).
+
 ## [4.0.57] - 2026-12-05
 
 ### Changed / 改进

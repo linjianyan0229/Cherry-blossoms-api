@@ -5893,6 +5893,11 @@
     "vision": "画像入力"
   },
   "modelIntelligence": {
+    "failed": "失敗",
+    "failedCount": "失敗 {{count}}",
+    "passedCount": "成功 {{count}}",
+    "pendingCount": "未完了 {{count}}",
+    "viewResults": "モデルのテスト結果を表示",
     "title": "モデル知能テスト",
     "models": "テスト対象モデル",
     "modelRequired": "取得したモデル一覧から少なくとも1つ選択してください。",

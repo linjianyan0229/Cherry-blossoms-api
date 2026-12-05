@@ -252,7 +252,7 @@ export interface ProviderMeta {
   requestConcurrency?: RequestConcurrency;
   // Local proxy only. The existing native API key remains the primary key.
   apiKeyPool?: ApiKeyPool;
-  // Opt-in Codex model tests run by the Manxue AI candy-test service.
+  // Opt-in Codex candy tests run locally against the provider's Responses endpoint.
   modelIntelligenceTest?: ModelIntelligenceTestConfig;
   // Whether this provider is currently projected into an additive app's live config.
   liveConfigManaged?: boolean;

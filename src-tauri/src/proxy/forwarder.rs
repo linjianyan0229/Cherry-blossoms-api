@@ -7,13 +7,15 @@ mod concurrency;
 mod copilot;
 mod diagnostics;
 mod endpoint;
-mod headers;
+pub(crate) mod headers;
 mod managed_auth;
 mod opencode;
 mod request_body;
 mod response_check;
 mod send;
 mod session_rotation;
+
+pub(crate) use api_key_pool::replace_override_credentials;
 
 use super::hyper_client::{ProxyResponse, MAX_RESPONSE_BODY_BYTES};
 use super::{

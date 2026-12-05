@@ -72,65 +72,92 @@ describe("useModelIntelligenceResults", () => {
     );
   });
 
-  it("clears an old verdict as soon as a key changes and never restores a stale manual reply", async () => {
-    let current: Record<string, ModelIntelligenceTestResult> = {
-      provider: passed,
-    };
-    let finishTest: (() => void) | undefined;
-    let started = false;
-    server.use(
-      http.post("http://tauri.local/get_model_intelligence_results", () =>
-        HttpResponse.json(current),
-      ),
-      http.post(
-        "http://tauri.local/test_provider_model_intelligence",
-        async ({ request }) => {
-          expect(await request.json()).toEqual({
-            appType: "codex",
-            providerId: "provider",
-          });
-          started = true;
-          await new Promise<void>((resolve) => {
-            finishTest = resolve;
-          });
-          return HttpResponse.json(passed);
-        },
-      ),
-    );
-    const { result, rerender } = renderHook(
-      ({ providers }) => useModelIntelligenceResults("codex", providers),
-      {
-        initialProps: { providers: { provider } },
-        wrapper: wrapper(),
+  it.each([
+    {
+      change: "key",
+      updatedProvider: {
+        ...provider,
+        settingsConfig: { auth: { OPENAI_API_KEY: "test-only-new-key" } },
       },
-    );
-    await waitFor(() =>
-      expect(result.current.results.provider).toEqual(passed),
-    );
-    let pendingTest: Promise<ModelIntelligenceTestResult | null>;
-    act(() => {
-      pendingTest = result.current.checkProvider("provider");
-    });
-    await waitFor(() => expect(started).toBe(true));
-    current = {};
-    rerender({
-      providers: {
-        provider: {
-          ...provider,
-          settingsConfig: { auth: { OPENAI_API_KEY: "test-only-new-key" } },
+    },
+    {
+      change: "User-Agent",
+      updatedProvider: {
+        ...provider,
+        meta: { ...provider.meta, customUserAgent: "updated-test-agent" },
+      },
+    },
+    {
+      change: "request header",
+      updatedProvider: {
+        ...provider,
+        meta: {
+          ...provider.meta,
+          localProxyRequestOverrides: {
+            headers: { "X-Test": "updated-header" },
+          },
         },
       },
-    });
-    expect(result.current.results.provider).toBeUndefined();
-    await act(async () => {
-      finishTest?.();
-      await pendingTest!;
-    });
-    await waitFor(() =>
-      expect(result.current.isChecking("provider")).toBe(false),
-    );
-    expect(result.current.results.provider).toBeUndefined();
-  });
+    },
+  ])(
+    "clears an old verdict as soon as the $change changes and never restores a stale manual reply",
+    async ({ updatedProvider }) => {
+      let current: Record<string, ModelIntelligenceTestResult> = {
+        provider: passed,
+      };
+      let finishTest: (() => void) | undefined;
+      let started = false;
+      server.use(
+        http.post("http://tauri.local/get_model_intelligence_results", () =>
+          HttpResponse.json(current),
+        ),
+        http.post(
+          "http://tauri.local/test_provider_model_intelligence",
+          async ({ request }) => {
+            expect(await request.json()).toEqual({
+              appType: "codex",
+              providerId: "provider",
+            });
+            started = true;
+            await new Promise<void>((resolve) => {
+              finishTest = resolve;
+            });
+            return HttpResponse.json(passed);
+          },
+        ),
+      );
+      const { result, rerender } = renderHook(
+        ({ providers }) => useModelIntelligenceResults("codex", providers),
+        {
+          initialProps: { providers: { provider } },
+          wrapper: wrapper(),
+        },
+      );
+      await waitFor(() =>
+        expect(result.current.results.provider).toEqual(passed),
+      );
+      let pendingTest: Promise<ModelIntelligenceTestResult | null>;
+      act(() => {
+        pendingTest = result.current.checkProvider("provider");
+      });
+      await waitFor(() => expect(started).toBe(true));
+      current = {};
+      rerender({
+        providers: {
+          provider: updatedProvider,
+        },
+      });
+      expect(result.current.results.provider).toBeUndefined();
+      await act(async () => {
+        finishTest?.();
+        await pendingTest!;
+      });
+      await waitFor(() =>
+        expect(result.current.isChecking("provider")).toBe(false),
+      );
+      expect(result.current.results.provider).toBeUndefined();
+    },
+  );
 
   it("does not read or run model tests for other applications", async () => {
     const { result } = renderHook(

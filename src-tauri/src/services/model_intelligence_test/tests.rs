@@ -1,0 +1,392 @@
+use super::*;
+use axum::{extract::State, http::HeaderMap, routing::post, Json, Router};
+use serde_json::Value;
+
+fn provider(models: &[&str], multi_key: bool) -> Provider {
+    let mut provider = Provider::with_id(
+        "candy-provider".into(),
+        "Candy".into(),
+        json!({"base_url":"https://api.example.com", "auth":{"OPENAI_API_KEY":"secret-primary-candy"}}),
+        None,
+    );
+    provider.meta = Some(
+        serde_json::from_value(json!({
+            "modelIntelligenceTest":{"enabled":true,"models":models,"intervalHours":1},
+            "apiKeyPool":{"enabled":multi_key,"primaryName":"github","keys":[
+                {"id":"secondary","name":"linuxdo","apiKey":"secret-secondary-candy"}
+            ]}
+        }))
+        .unwrap(),
+    );
+    provider
+}
+
+#[test]
+fn config_defaults_and_invalid_values() {
+    let config: ModelIntelligenceTest = serde_json::from_value(json!({})).unwrap();
+    assert!(!config.enabled);
+    assert_eq!(config.interval_hours, 1.0);
+    for value in [
+        json!({"enabled":true,"models":[],"intervalHours":1}),
+        json!({"enabled":true,"models":["x","x"],"intervalHours":1}),
+        json!({"enabled":true,"models":["x"],"intervalHours":0}),
+        json!({"enabled":true,"models":["x"],"intervalHours":8761}),
+        json!({"enabled":true,"models":["x"],"reasoningEffort":"unknown"}),
+    ] {
+        assert!(serde_json::from_value::<ModelIntelligenceTest>(value)
+            .unwrap()
+            .validate()
+            .is_err());
+    }
+}
+
+#[test]
+fn native_responses_url_and_effective_key_pool_are_preserved() {
+    let mut p = provider(&["m1", "m2"], true);
+    assert_eq!(
+        snapshot(&p).unwrap().url,
+        "https://api.example.com/v1/responses"
+    );
+    assert_eq!(snapshot(&p).unwrap().keys.len(), 2);
+    p.settings_config["base_url"] = json!("https://api.example.com/custom");
+    assert_eq!(
+        snapshot(&p).unwrap().url,
+        "https://api.example.com/custom/responses"
+    );
+    p.settings_config["base_url"] = json!("https://api.example.com/custom/responses/");
+    p.meta.as_mut().unwrap().is_full_url = Some(true);
+    assert_eq!(
+        snapshot(&p).unwrap().url,
+        "https://api.example.com/custom/responses"
+    );
+    p.meta
+        .as_mut()
+        .unwrap()
+        .api_key_pool
+        .as_mut()
+        .unwrap()
+        .enabled = false;
+    let only_primary = snapshot(&p).unwrap();
+    assert_eq!(only_primary.keys.len(), 1);
+    assert_eq!(only_primary.keys[0].id, "primary");
+    for format in ["openai_chat", "anthropic"] {
+        p.meta.as_mut().unwrap().api_format = Some(format.into());
+        assert!(snapshot(&p).is_err());
+    }
+    p.meta.as_mut().unwrap().api_format = None;
+    p.meta.as_mut().unwrap().is_full_url = None;
+    p.settings_config["base_url"] = json!("http://localhost:4444");
+    assert_eq!(
+        snapshot(&p).unwrap().url,
+        "http://localhost:4444/v1/responses"
+    );
+    for invalid in [
+        "file:///etc/passwd",
+        "https://user:pass@api.example.com",
+        "https://api.example.com?key=secret",
+        "https://api.example.com#fragment",
+    ] {
+        p.settings_config["base_url"] = json!(invalid);
+        assert!(snapshot(&p).is_err());
+    }
+}
+
+#[test]
+fn grades_only_a_single_final_integer_and_redacts_results() {
+    let current = snapshot(&provider(&["m1"], true)).unwrap();
+    let mut batch = new_batch("p", &current, 1);
+    for (text, expected) in [
+        ("21", true),
+        (" 21\n", true),
+        ("121", false),
+        ("21 or 22", false),
+        ("22", false),
+        ("reasoning 21 final 22", false),
+    ] {
+        apply_outcome(
+            &mut batch.result.models[0],
+            Ok(Answer {
+                text: text.into(),
+                input_tokens: Some(10),
+                output_tokens: Some(20),
+            }),
+            &current.secrets,
+        );
+        assert_eq!(batch.result.models[0].success, expected, "{text}");
+        assert_eq!(batch.result.models[0].output_tokens, Some(20));
+    }
+    apply_outcome(
+        &mut batch.result.models[0],
+        Ok(Answer {
+            text: "secret-secondary-candy 21".into(),
+            input_tokens: None,
+            output_tokens: None,
+        }),
+        &current.secrets,
+    );
+    apply_outcome(
+        &mut batch.result.models[1],
+        Err("secret-primary-candy failed".into()),
+        &current.secrets,
+    );
+    let encoded = serde_json::to_string(&batch).unwrap();
+    assert!(!encoded.contains("secret-primary-candy"));
+    assert!(!encoded.contains("secret-secondary-candy"));
+    assert!(encoded.contains("[REDACTED]"));
+    assert_eq!(batch.result.models[1].status, "error");
+}
+
+#[test]
+fn headers_and_transport_are_part_of_revision_and_header_secrets_are_redacted() {
+    let mut p = provider(&["m1"], false);
+    let original = snapshot(&p).unwrap().fingerprint;
+    p.meta.as_mut().unwrap().custom_user_agent = Some("configured-agent/1".into());
+    let with_ua = snapshot(&p).unwrap().fingerprint;
+    assert_ne!(original, with_ua);
+    p.meta.as_mut().unwrap().local_proxy_request_overrides = Some(
+        serde_json::from_value(json!({"headers":{"X-Vendor-Secret":"vendor-secret-candy"}}))
+            .unwrap(),
+    );
+    let current = snapshot(&p).unwrap();
+    assert_ne!(with_ua, current.fingerprint);
+    assert_eq!(
+        clean_text("failed vendor-secret-candy", &current.secrets),
+        "failed [REDACTED]"
+    );
+    assert_ne!(current.fingerprint, "old-manxue-fingerprint");
+}
+
+#[test]
+fn unrelated_settings_and_toml_formatting_do_not_restart_a_paid_test() {
+    let mut p = provider(&["m1"], false);
+    p.settings_config["config"] = json!("model_provider = 'chosen'\nmodel = 'default-a'\n[model_providers.chosen.http_headers]\nx-tenant = 'test'\nx-client = 'codex'\n");
+    let original = snapshot(&p).unwrap().fingerprint;
+    p.settings_config["config"] = json!("# User comment\nmodel = 'default-b'\nmodel_provider = 'chosen'\n\n[model_providers.chosen.http_headers]\nx-client = 'codex'\nx-tenant = 'test'\n");
+    assert_eq!(snapshot(&p).unwrap().fingerprint, original);
+    p.settings_config["unused"] = json!("not part of the test");
+    assert_eq!(snapshot(&p).unwrap().fingerprint, original);
+}
+
+#[derive(Clone, Default)]
+struct FakeServer {
+    requests: Arc<Mutex<Vec<(HeaderMap, Value)>>>,
+    barrier: Option<Arc<tokio::sync::Barrier>>,
+    change_revision: Option<(Arc<Database>, Provider)>,
+    fail: bool,
+}
+
+async fn respond(
+    State(state): State<FakeServer>,
+    headers: HeaderMap,
+    Json(body): Json<Value>,
+) -> (axum::http::StatusCode, Json<Value>) {
+    state
+        .requests
+        .lock()
+        .unwrap()
+        .push((headers.clone(), body.clone()));
+    if let Some(barrier) = state.barrier {
+        barrier.wait().await;
+    }
+    if let Some((db, mut provider)) = state.change_revision {
+        provider
+            .meta
+            .as_mut()
+            .unwrap()
+            .model_intelligence_test
+            .as_mut()
+            .unwrap()
+            .models = vec!["changed".into()];
+        db.save_provider(&AppType::Codex, &provider).unwrap();
+    }
+    if state.fail {
+        return (
+            axum::http::StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({"error":{"message":"upstream unavailable"}})),
+        );
+    }
+    let answer = if headers["authorization"] == "Bearer secret-primary-candy" {
+        "21"
+    } else {
+        "22"
+    };
+    (
+        axum::http::StatusCode::OK,
+        Json(json!({"object":"response","status":"completed",
+        "output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":answer}]}],
+        "usage":{"input_tokens":10,"output_tokens":20}})),
+    )
+}
+
+async fn server(state: FakeServer) -> (String, tokio::task::JoinHandle<()>) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let app = Router::new()
+        .route("/v1/responses", post(respond))
+        .with_state(state);
+    let handle = tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    (url, handle)
+}
+
+async fn run_fixture(
+    mut p: Provider,
+    state: FakeServer,
+    interrupted: bool,
+) -> (ModelIntelligenceTestService, StoredBatch) {
+    let db = state
+        .change_revision
+        .as_ref()
+        .map(|(db, _)| db.clone())
+        .unwrap_or_else(|| Arc::new(Database::memory().unwrap()));
+    let (url, server) = server(state).await;
+    p.settings_config["base_url"] = json!(url);
+    db.save_provider(&AppType::Codex, &p).unwrap();
+    let service = ModelIntelligenceTestService::new(db);
+    let current = Arc::new(snapshot(&p).unwrap());
+    let mut batch = new_batch(&p.id, &current, chrono::Utc::now().timestamp_millis());
+    if interrupted {
+        batch.tasks[0].submission_started = true;
+    }
+    let batch = Arc::new(AsyncMutex::new(batch));
+    let api = ApiClient::production(&current.url).unwrap();
+    tokio::time::timeout(
+        Duration::from_secs(10),
+        service.run_batch(&api, current, batch.clone(), None),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+    server.abort();
+    let saved = batch.lock().await.clone();
+    (service, saved)
+}
+
+#[tokio::test]
+async fn every_model_tests_all_keys_concurrently_and_reports_them_separately() {
+    let state = FakeServer {
+        barrier: Some(Arc::new(tokio::sync::Barrier::new(2))),
+        ..Default::default()
+    };
+    let requests = state.requests.clone();
+    let (_, batch) = run_fixture(provider(&["m1", "m2"], true), state, false).await;
+    assert!(!batch.result.running);
+    assert_eq!(batch.result.models.len(), 4);
+    assert!(batch.result.models[0].success);
+    assert!(!batch.result.models[1].success);
+    assert!(batch.result.models[2].success);
+    assert!(!batch.result.models[3].success);
+    assert_eq!(batch.result.models[0].key_name.as_deref(), Some("github"));
+    assert_eq!(batch.result.models[1].key_name.as_deref(), Some("linuxdo"));
+    let requests = requests.lock().unwrap();
+    assert_eq!(requests.len(), 4);
+    assert!(requests[..2].iter().all(|(_, body)| body["model"] == "m1"));
+    assert!(requests[2..].iter().all(|(_, body)| body["model"] == "m2"));
+    let mut sessions = HashSet::new();
+    for (headers, body) in requests.iter() {
+        let session = headers["session_id"].to_str().unwrap();
+        assert!(sessions.insert(session.to_string()));
+        assert_eq!(body["prompt_cache_key"], session);
+        assert_eq!(body["stream"], true);
+        assert_eq!(body["store"], false);
+        assert!(body.get("api_key").is_none());
+        assert!(body.get("base_url").is_none());
+        assert!(body.get("benchmark").is_none());
+        assert!(body.get("expectedAnswer").is_none());
+    }
+}
+
+#[tokio::test]
+async fn interrupted_request_is_not_resent_and_unsent_keys_can_continue() {
+    let state = FakeServer::default();
+    let requests = state.requests.clone();
+    let (_, batch) = run_fixture(provider(&["m1"], true), state, true).await;
+    assert_eq!(requests.lock().unwrap().len(), 1);
+    assert_eq!(
+        requests.lock().unwrap()[0].0["authorization"],
+        "Bearer secret-secondary-candy"
+    );
+    assert_eq!(batch.result.models[0].status, "error");
+    assert!(batch.result.models[0]
+        .error
+        .as_ref()
+        .unwrap()
+        .contains("中断"));
+    assert!(!batch.result.running);
+}
+
+#[tokio::test]
+async fn upstream_failure_does_not_retry_or_hide_other_key_results() {
+    let state = FakeServer {
+        fail: true,
+        ..Default::default()
+    };
+    let requests = state.requests.clone();
+    let (_, batch) = run_fixture(provider(&["m1"], true), state, false).await;
+    assert_eq!(requests.lock().unwrap().len(), 2);
+    assert!(batch
+        .result
+        .models
+        .iter()
+        .all(|result| result.status == "error" && !result.success));
+}
+
+#[tokio::test]
+async fn configuration_change_stops_next_calls_and_hides_old_results() {
+    let db = Arc::new(Database::memory().unwrap());
+    let p = provider(&["m1", "m2"], false);
+    let state = FakeServer {
+        change_revision: Some((db, p.clone())),
+        ..Default::default()
+    };
+    let requests = state.requests.clone();
+    let (service, batch) = run_fixture(p, state, false).await;
+    assert_eq!(requests.lock().unwrap().len(), 1);
+    assert!(!batch.result.models[0].success);
+    assert!(service.get_results().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn interval_and_in_flight_guard_avoid_duplicate_batches() {
+    let p = provider(&["m1"], false);
+    let db = Arc::new(Database::memory().unwrap());
+    db.save_provider(&AppType::Codex, &p).unwrap();
+    let service = ModelIntelligenceTestService::new(db);
+    let current = snapshot(&p).unwrap();
+    let now = chrono::Utc::now().timestamp_millis();
+    let mut batch = new_batch(&p.id, &current, now);
+    batch.result.running = false;
+    service.save(&batch, None).await.unwrap();
+    assert!(!is_due(&batch, &current.config, now + 3_599_999));
+    assert!(is_due(&batch, &current.config, now + 3_600_000));
+    assert!(
+        !service
+            .start_test(p.id.clone(), None, true)
+            .await
+            .unwrap()
+            .running
+    );
+    batch.result.running = true;
+    service.save(&batch, None).await.unwrap();
+    service.running.lock().unwrap().insert(p.id.clone());
+    assert!(service.start_test(p.id, None, false).await.unwrap().running);
+    assert_eq!(service.running.lock().unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn legacy_remote_results_are_hidden_and_never_polled() {
+    let p = provider(&["m1"], false);
+    let db = Arc::new(Database::memory().unwrap());
+    db.save_provider(&AppType::Codex, &p).unwrap();
+    let service = ModelIntelligenceTestService::new(db);
+    let mut batch = serde_json::to_value(new_batch(&p.id, &snapshot(&p).unwrap(), 1)).unwrap();
+    batch["fingerprint"] = json!("old-manxue-fingerprint");
+    batch["tasks"] = json!([{"index":0,"idempotencyKey":"old-id","submissionStarted":true,"remoteTaskId":"old-remote-task","startedAt":1}]);
+    service
+        .db
+        .set_setting(&storage_key(&p.id), &batch.to_string())
+        .unwrap();
+    assert!(service.load(&p.id).unwrap().is_some());
+    assert!(service.get_results().unwrap().is_empty());
+}

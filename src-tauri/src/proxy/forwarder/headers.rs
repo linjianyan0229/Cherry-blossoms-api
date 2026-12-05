@@ -212,7 +212,7 @@ pub(super) fn should_force_identity_encoding(
     is_streaming_request(endpoint, body, headers)
 }
 
-pub(super) fn apply_local_proxy_header_overrides(
+pub(crate) fn apply_local_proxy_header_overrides(
     headers: &mut http::HeaderMap,
     overrides: Option<&LocalProxyRequestOverrides>,
     is_copilot: bool,
@@ -282,7 +282,7 @@ pub(super) fn apply_agy_row_headers(headers: &mut http::HeaderMap, row: Vec<(Str
     }
 }
 
-pub(super) fn is_protected_local_proxy_override_header(name: &http::HeaderName) -> bool {
+pub(crate) fn is_protected_local_proxy_override_header(name: &http::HeaderName) -> bool {
     matches!(
         name.as_str(),
         "host"

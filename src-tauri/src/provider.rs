@@ -582,7 +582,7 @@ fn default_model_intelligence_interval_hours() -> f64 {
     1.0
 }
 
-/// Opt-in candy benchmark performed by manxue.ai against a Codex Responses endpoint.
+/// Opt-in candy benchmark sent locally to the provider's Codex Responses endpoint.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelIntelligenceTest {

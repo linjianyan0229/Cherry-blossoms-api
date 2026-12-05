@@ -5,6 +5,24 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.57] - 2026-12-05
+
+### Changed / 改进
+
+- Run Codex candy tests locally against the provider's Responses endpoint with Codex App headers, configured Keys, custom headers and proxy settings, replacing the Manxue API integration.
+  糖果测试改为本机使用 Codex App 请求头直接调用供应商 Responses 接口，沿用 Key、自定义请求头与代理配置，不再使用满血 AI 接口。
+- Preserve model selection, concurrent tests for each enabled Key, separate Key-label results, manual checks and hourly scheduling. Local and LAN HTTP/HTTPS endpoints are supported.
+  保留多模型选择、多 Key 同时检测与按备注汇报、手动检测和默认每小时检测，并支持本机及局域网 HTTP/HTTPS 接口。
+
+### Fixed / 修复
+
+- Grade only the completed final answer locally; empty output, refusals, reasoning, errors and interrupted streams cannot pass from partial text. Do not include the expected answer in the test prompt.
+  本地仅依据完整最终答案判定，空输出、拒答、推理、错误和中断响应不会因局部文本误判通过，测试题中不包含标准答案。
+- Disable automatic retries and redirects, isolate test sessions, and avoid resending interrupted requests after a restart. Ignore equivalent or unrelated configuration edits when identifying a test batch.
+  禁止自动重试和重定向，隔离测试会话，重启后不重发已发送的中断请求；等价或无关的配置编辑不会触发新一轮测试。
+
+See the [v4.0.57 release notes](docs/release-notes/v4.0.57-zh.md).
+
 ## [4.0.56] - 2026-12-05
 
 ### Added / 新增

@@ -1,0 +1,27 @@
+{
+  "version": "4.0.57",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.57",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "糖果测试改为本机直连供应商，使用 Codex App 请求格式",
+      "zh-TW": "糖果測試改為本機直連供應商，使用 Codex App 請求格式",
+      "en": "Candy tests now call providers directly from your device using Codex App requests",
+      "ja": "キャンディテストを端末から Codex App 形式でプロバイダーへ直接送信"
+    },
+    {
+      "type": "improve",
+      "zh": "测试支持自定义请求头与代理，多 Key 结果继续分别显示",
+      "zh-TW": "測試支援自訂請求標頭與代理，多 Key 結果繼續分別顯示",
+      "en": "Tests support custom headers and proxies, with separate results for every enabled Key",
+      "ja": "カスタムヘッダーとプロキシに対応し、有効なキーごとの結果を表示"
+    },
+    {
+      "type": "fix",
+      "zh": "仅依据完整最终答案判定，避免断流误判与中断后重复请求",
+      "zh-TW": "僅依據完整最終答案判定，避免斷流誤判與中斷後重複請求",
+      "en": "Grade only complete final answers and avoid duplicate requests after interruptions",
+      "ja": "完全な最終回答のみを判定し、中断後の重複リクエストを防止"
+    }
+  ]
+}

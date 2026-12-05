@@ -65,7 +65,7 @@ const EFFORTS: ModelIntelligenceReasoningEffort[] = [
   "ultra",
 ];
 
-/** Opt-in is saved on the provider; editing never submits credentials to Manxue. */
+/** Opt-in is saved on the provider; tests connect from this device to the provider. */
 export function ModelIntelligenceTestField({
   config,
   onChange,
@@ -155,7 +155,7 @@ export function ModelIntelligenceTestField({
       <p className="text-xs text-muted-foreground">
         {t("modelIntelligence.shareNotice", {
           defaultValue:
-            "开启后会将供应商 API 地址和 Key 发送给满血AI，并产生模型用量。采用满血AI统一 Responses 测试格式，不应用本地代理请求头覆盖。多 Key 已开启时分别测试全部 Key。",
+            "开启后由本机按 Codex App 请求头与 Responses 格式直接请求供应商的 /responses 接口，沿用供应商的网络和请求头配置，并消耗上游额度。多 Key 已开启时分别测试全部 Key。",
         })}
       </p>
       {config.enabled && (
@@ -271,7 +271,7 @@ export function ModelIntelligenceTestField({
           <p className="text-xs text-muted-foreground">
             {t("modelIntelligence.standardQuestion", {
               defaultValue:
-                "使用满血AI标准糖果题，答案为 21。保存后开始定时测试，默认每 1 小时一次；结果按满血AI返回的通过状态显示。",
+                "糖果题答案为 21，由本机根据模型回答判断是否通过。保存后开始定时测试，默认每 1 小时一次，也可在供应商卡片手动测试。",
             })}
           </p>
         </div>

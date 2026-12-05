@@ -843,7 +843,7 @@ pub(super) fn replace_url_credential(url: &str, previous: &str, selected: &str) 
 /// Custom vendor auth headers may be configured through request overrides.
 /// Match a complete credential or a supported auth scheme so short keys cannot
 /// alter an unrelated tenant name or other business header.
-pub(super) fn replace_override_credentials(
+pub(crate) fn replace_override_credentials(
     headers: &mut http::HeaderMap,
     overrides: Option<&LocalProxyRequestOverrides>,
     previous: &str,

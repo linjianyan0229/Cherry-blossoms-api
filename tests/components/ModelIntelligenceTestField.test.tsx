@@ -164,7 +164,7 @@ describe("ModelIntelligenceTestField", () => {
     },
   );
 
-  it("shows the third-party credential disclosure before opt-in", () => {
+  it("explains direct provider requests and usage before opt-in", () => {
     render(
       <ModelIntelligenceTestField
         config={{ ...initial, enabled: false }}
@@ -173,7 +173,12 @@ describe("ModelIntelligenceTestField", () => {
         settingsConfig={settingsConfig}
       />,
     );
-    expect(screen.getByText(/发送给满血AI/)).toBeInTheDocument();
+    const notice = screen.getByText(/由本机/);
+    expect(notice).toHaveTextContent("Codex App 请求头与 Responses 格式");
+    expect(notice).toHaveTextContent("供应商的 /responses 接口");
+    expect(notice).toHaveTextContent("沿用供应商的网络和请求头配置");
+    expect(notice).toHaveTextContent("消耗上游额度");
+    expect(notice).toHaveTextContent("分别测试全部 Key");
     expect(
       screen.queryByRole("button", { name: "providerForm.fetchModels" }),
     ).not.toBeInTheDocument();

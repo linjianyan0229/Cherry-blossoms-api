@@ -36,6 +36,8 @@ export function useModelIntelligenceResults(
             isFullUrl: provider.meta?.isFullUrl,
             authBinding: provider.meta?.authBinding,
             providerType: provider.meta?.providerType,
+            customUserAgent: provider.meta?.customUserAgent,
+            requestOverrides: provider.meta?.localProxyRequestOverrides,
           }),
         ]),
       )
@@ -115,7 +117,7 @@ export function useModelIntelligenceResults(
       setCheckingIds((current) => new Set(current).add(identity));
       try {
         const result = await testProviderModelIntelligence(appId, providerId);
-        // The provider may have been edited during the remote test. Re-read the
+        // The provider may have been edited during the test request. Re-read the
         // backend's fingerprint-filtered results instead of restoring this reply.
         return result;
       } catch (error) {

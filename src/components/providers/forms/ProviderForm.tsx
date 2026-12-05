@@ -36,6 +36,7 @@ import {
 import type {
   ProviderCategory,
   ProviderMeta,
+  ModelIntelligenceTestConfig,
   ClaudeApiFormat,
   ClaudeStackModel,
   CodexApiFormat,
@@ -122,6 +123,11 @@ import JsonEditor from "@/components/JsonEditor";
 import { Label } from "@/components/ui/label";
 import { ProviderPresetSelector } from "./ProviderPresetSelector";
 import { BasicFormFields } from "./BasicFormFields";
+import {
+  ModelIntelligenceTestField,
+  validateModelIntelligenceTestConfig,
+} from "./ModelIntelligenceTestField";
+import type { FetchedModel } from "@/lib/api/model-fetch";
 import { ClaudeFormFields } from "./ClaudeFormFields";
 import {
   toClaudeReasoningEffortChoice,
@@ -542,6 +548,13 @@ function ProviderFormFull({
     );
     setPromptCacheRouting(initialData?.meta?.promptCacheRouting ?? "auto");
     setCustomUserAgent(initialData?.meta?.customUserAgent ?? "");
+    setModelIntelligenceTest(
+      initialData?.meta?.modelIntelligenceTest ?? {
+        enabled: false,
+        models: [],
+        intervalHours: 1,
+      },
+    );
     setBillingMultiplier(initialData?.meta?.billingMultiplier ?? "");
     setLocalProxyHeadersOverride(
       formatRequestOverrideObject(
@@ -806,6 +819,18 @@ function ProviderFormFull({
   const [customUserAgent, setCustomUserAgent] = useState<string>(
     () => initialData?.meta?.customUserAgent ?? "",
   );
+  const [modelIntelligenceTest, setModelIntelligenceTest] =
+    useState<ModelIntelligenceTestConfig>(
+      () =>
+        initialData?.meta?.modelIntelligenceTest ?? {
+          enabled: false,
+          models: [],
+          intervalHours: 1,
+        },
+    );
+  const [intelligenceFetchedModels, setIntelligenceFetchedModels] = useState<
+    FetchedModel[]
+  >([]);
   const sessionIdRotation = useSessionIdRotation(
     initialData?.meta?.sessionIdRotation,
     `${appId}:${providerId ?? "new"}`,
@@ -1235,6 +1260,14 @@ function ProviderFormFull({
     initialData?.meta?.authBinding?.source !== "managed_account" &&
     !usesGoogleOAuthKey &&
     (category !== "cloud_provider" || !!primaryApiKey);
+  const supportsModelIntelligenceTest = appId === "codex" && supportsApiKeyPool;
+  const intelligenceSettingsConfig = useMemo(() => {
+    try {
+      return { auth: JSON.parse(codexAuth || "{}"), config: codexConfig };
+    } catch {
+      return { config: codexConfig };
+    }
+  }, [codexAuth, codexConfig]);
 
   // Antigravity：表单现在的行（不含编辑器投影），用来重新投影底部的 config.json
   const agyDraftRow = useMemo(() => {
@@ -1577,6 +1610,13 @@ function ProviderFormFull({
     (appId === "claude" || appId === "codex") && category !== "official";
 
   const handleSubmit = async (values: ProviderFormData) => {
+    if (
+      supportsModelIntelligenceTest &&
+      !validateModelIntelligenceTestConfig(modelIntelligenceTest)
+    ) {
+      toast.error(t("modelIntelligence.invalidConfig"));
+      return;
+    }
     const poolError = supportsApiKeyPool && apiKeyPool.validate(primaryApiKey);
     if (poolError) {
       toast.error(
@@ -2434,6 +2474,11 @@ function ProviderFormFull({
       requestConcurrency: supportsSessionIdRotation
         ? requestConcurrency.config
         : initialData?.meta?.requestConcurrency,
+      modelIntelligenceTest: supportsModelIntelligenceTest
+        ? modelIntelligenceTest
+        : initialData?.meta?.modelIntelligenceTest
+          ? { ...initialData.meta.modelIntelligenceTest, enabled: false }
+          : undefined,
       apiKeyPool: supportsApiKeyPool
         ? apiKeyPool.config
         : apiKeyPool.config
@@ -3349,6 +3394,7 @@ function ProviderFormFull({
               onPromptCacheRoutingChange={setPromptCacheRouting}
               catalogModels={codexCatalogModels}
               onCatalogModelsChange={setCodexCatalogModels}
+              onFetchedModelsChange={setIntelligenceFetchedModels}
               autoReviewModel={codexAutoReviewModel}
               onAutoReviewModelChange={setCodexAutoReviewModel}
               speedTestEndpoints={speedTestEndpoints}
@@ -3402,6 +3448,27 @@ function ProviderFormFull({
             <RequestConcurrencyField
               id={`${appId}-request-concurrency`}
               {...requestConcurrency.fieldProps}
+            />
+          )}
+
+          {supportsModelIntelligenceTest && (
+            <ModelIntelligenceTestField
+              appId="codex"
+              config={modelIntelligenceTest}
+              onChange={setModelIntelligenceTest}
+              settingsConfig={intelligenceSettingsConfig}
+              meta={{
+                ...initialData?.meta,
+                apiKeyPool: apiKeyPool.config,
+                isFullUrl: localIsFullUrl,
+                apiFormat: localCodexApiFormat,
+                customUserAgent,
+                localProxyRequestOverrides: buildLocalProxyRequestOverrides(
+                  localProxyHeadersOverride,
+                  localProxyBodyOverride,
+                ).overrides,
+              }}
+              fetchedModels={intelligenceFetchedModels}
             />
           )}
 

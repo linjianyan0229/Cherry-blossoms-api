@@ -5891,5 +5891,28 @@
     "useAccount": "Bu hesabı kullan",
     "useAfterSave": "Use this provider’s default model after saving",
     "vision": "Görsel girdisi"
+  },
+  "modelIntelligence": {
+    "title": "Model zekâ testi",
+    "models": "Test modelleri",
+    "modelRequired": "Alınan model listesinden en az bir model seçin.",
+    "intervalHours": "Test aralığı (saat)",
+    "intervalInvalid": "0,1 ile 8760 arasında bir saat değeri girin.",
+    "reasoningEffort": "Test akıl yürütme düzeyi",
+    "shareNotice": "Etkinleştirme, sağlayıcının API adresini ve Key bilgisini Manxue AI’ye gönderir ve model kullanımını tüketir. Testler Manxue AI Responses biçimini kullanır; yerel proxy başlık geçersiz kılmaları uygulanmaz. Çoklu Key etkinse tüm Key’ler ayrı ayrı test edilir.",
+    "standardQuestion": "Standart Manxue AI şeker sorusu (21) kullanılır. Kaydettikten sonra varsayılan olarak saatte bir düzenli testler başlar. Sonuç, hizmetin geçme durumuna göre gösterilir.",
+    "invalidConfig": "1 ile 32 arasında model seçin ve geçerli bir test aralığı girin.",
+    "testing": "Test ediliyor",
+    "notTested": "Test bekliyor",
+    "disabled": "Devre dışı",
+    "testNow": "Şimdi test et",
+    "primaryKey": "Birincil Key",
+    "testedAt": "Test zamanı: {{time}}",
+    "answer": "Model yanıtı: {{answer}}",
+    "error": "Hata nedeni: {{error}}",
+    "success": "Başarılı, {{time}}ms",
+    "failure": "Başarısız, model {{model}}",
+    "testError": "Model zekâ testi başarısız: {{error}}",
+    "successWithoutDuration": "Başarılı"
   }
 }

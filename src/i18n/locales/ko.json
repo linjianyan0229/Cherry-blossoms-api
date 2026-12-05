@@ -5891,5 +5891,28 @@
     "useAccount": "이 계정 사용",
     "useAfterSave": "저장 후 이 공급자의 기본 모델 사용",
     "vision": "이미지 입력"
+  },
+  "modelIntelligence": {
+    "title": "모델 지능 테스트",
+    "models": "테스트 모델",
+    "modelRequired": "가져온 모델 목록에서 하나 이상 선택하세요.",
+    "intervalHours": "테스트 간격(시간)",
+    "intervalInvalid": "0.1부터 8760시간까지 입력하세요.",
+    "reasoningEffort": "테스트 추론 강도",
+    "shareNotice": "활성화하면 공급자의 API 주소와 Key가 Manxue AI로 전송되며 모델 사용량이 발생합니다. Manxue AI의 Responses 형식을 사용하고 로컬 프록시 헤더 재정의는 적용하지 않습니다. 다중 Key가 활성화되면 모든 Key를 개별 테스트합니다.",
+    "standardQuestion": "Manxue AI의 표준 사탕 문제(21)를 사용합니다. 저장 후 정기 테스트를 시작하며 기본 간격은 1시간입니다. 서비스의 통과 상태를 표시합니다.",
+    "invalidConfig": "모델 1~32개를 선택하고 유효한 테스트 간격을 입력하세요.",
+    "testing": "테스트 중",
+    "notTested": "테스트 대기",
+    "disabled": "비활성화",
+    "testNow": "지금 테스트",
+    "primaryKey": "기본 Key",
+    "testedAt": "테스트 시간: {{time}}",
+    "answer": "모델 답변: {{answer}}",
+    "error": "실패 원인: {{error}}",
+    "success": "성공, {{time}}ms",
+    "failure": "실패, 모델 {{model}}",
+    "testError": "모델 지능 테스트 실패: {{error}}",
+    "successWithoutDuration": "성공"
   }
 }

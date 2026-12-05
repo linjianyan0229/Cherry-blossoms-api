@@ -578,6 +578,69 @@ pub struct SessionIdRotation {
 
 pub const MAX_REQUEST_CONCURRENCY: u32 = 32;
 
+fn default_model_intelligence_interval_hours() -> f64 {
+    1.0
+}
+
+/// Opt-in candy benchmark performed by manxue.ai against a Codex Responses endpoint.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelIntelligenceTest {
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub models: Vec<String>,
+    #[serde(default = "default_model_intelligence_interval_hours")]
+    pub interval_hours: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning_effort: Option<String>,
+}
+
+impl Default for ModelIntelligenceTest {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            models: vec![],
+            interval_hours: 1.0,
+            reasoning_effort: None,
+        }
+    }
+}
+
+impl ModelIntelligenceTest {
+    pub(crate) fn validate(&self) -> Result<(), String> {
+        if !self.enabled {
+            return Ok(());
+        }
+        if !self.interval_hours.is_finite() || !(0.1..=8760.0).contains(&self.interval_hours) {
+            return Err("测试间隔须为 0.1 至 8760 小时".into());
+        }
+        if self.models.is_empty() || self.models.len() > 32 {
+            return Err("请选择 1 至 32 个测试模型".into());
+        }
+        let mut seen = std::collections::HashSet::new();
+        for model in &self.models {
+            if model.trim().is_empty()
+                || model != model.trim()
+                || model.len() > 256
+                || model.chars().any(char::is_control)
+                || !seen.insert(model)
+            {
+                return Err("测试模型名称须非空且不得重复".into());
+            }
+        }
+        if self.reasoning_effort.as_deref().is_some_and(|effort| {
+            !matches!(
+                effort,
+                "low" | "medium" | "high" | "xhigh" | "max" | "ultra"
+            )
+        }) {
+            return Err("不支持的测试推理程度".into());
+        }
+        Ok(())
+    }
+}
+
 fn default_request_concurrency_count() -> u32 {
     10
 }
@@ -910,6 +973,12 @@ pub struct ProviderMeta {
     /// Concurrent copies use one selected key and count each model dispatch.
     #[serde(rename = "requestConcurrency", skip_serializing_if = "Option::is_none")]
     pub request_concurrency: Option<RequestConcurrency>,
+    /// Model/key results are kept separately, never written into native Codex config.
+    #[serde(
+        rename = "modelIntelligenceTest",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub model_intelligence_test: Option<ModelIntelligenceTest>,
     /// 累加模式应用中，该 provider 是否已写入 live config。
     /// `None` 表示旧数据/未知状态，`Some(false)` 表示明确仅存在于数据库中。
     #[serde(rename = "liveConfigManaged", skip_serializing_if = "Option::is_none")]

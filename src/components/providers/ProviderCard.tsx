@@ -6,7 +6,7 @@ import type {
   DraggableAttributes,
   DraggableSyntheticListeners,
 } from "@dnd-kit/core";
-import type { Provider } from "@/types";
+import type { ModelIntelligenceTestResult, Provider } from "@/types";
 import type { AppId } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { ProviderIconBox } from "@/components/ProviderIconBox";
@@ -63,6 +63,7 @@ import {
   XaiAccountSubtitle,
 } from "./ProviderCardAccountLines";
 import { ProviderCardActions } from "./ProviderCardActions";
+import { ModelIntelligenceTestStatus } from "./ModelIntelligenceTestStatus";
 import {
   terminalAvailable,
   terminalIsIsolated,
@@ -94,6 +95,9 @@ interface ProviderCardProps {
   onTest?: (provider: Provider) => void;
   onOpenTerminal?: (provider: Provider) => void;
   isTesting?: boolean;
+  modelIntelligenceResult?: ModelIntelligenceTestResult;
+  isModelIntelligenceTesting?: boolean;
+  onModelIntelligenceTest?: (provider: Provider) => void;
   dragHandleProps?: DragHandleProps;
 }
 
@@ -224,6 +228,9 @@ export function ProviderCard({
   onTest,
   onOpenTerminal,
   isTesting,
+  modelIntelligenceResult,
+  isModelIntelligenceTesting,
+  onModelIntelligenceTest,
   dragHandleProps,
 }: ProviderCardProps) {
   const { t } = useTranslation();
@@ -624,6 +631,19 @@ export function ProviderCard({
             </div>
           ) : (
             oauthSubtitle
+          )}
+          {appId === "codex" && (
+            <ModelIntelligenceTestStatus
+              providerName={provider.name}
+              config={provider.meta?.modelIntelligenceTest}
+              result={modelIntelligenceResult}
+              isTesting={isModelIntelligenceTesting}
+              onTest={
+                onModelIntelligenceTest
+                  ? () => onModelIntelligenceTest(provider)
+                  : undefined
+              }
+            />
           )}
         </div>
 

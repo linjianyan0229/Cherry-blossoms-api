@@ -150,6 +150,7 @@ export function resolveCopilotReportedPromptLimit(
 }
 
 interface CodexFormFieldsProps {
+  onFetchedModelsChange?: (models: FetchedModel[]) => void;
   appId?: AppId;
   providerId?: string;
   isCopilotPreset?: boolean;
@@ -489,6 +490,7 @@ export function CodexFormFields({
   autoReviewModel = "",
   onAutoReviewModelChange,
   onCatalogModelsChange,
+  onFetchedModelsChange,
   speedTestEndpoints,
   customUserAgent,
   onCustomUserAgentChange,
@@ -504,6 +506,9 @@ export function CodexFormFields({
   const { t } = useTranslation();
 
   const [fetchedModels, setFetchedModels] = useState<FetchedModel[]>([]);
+  useEffect(() => {
+    onFetchedModelsChange?.(fetchedModels);
+  }, [fetchedModels, onFetchedModelsChange]);
   const [isFetchingModels, setIsFetchingModels] = useState(false);
   // 拉取请求序号：请求身份（Base URL / 完整地址开关 / API Key / 自定义 UA /
   // Header 覆盖）一变即自增，清空旧列表并作废在途响应——/models 结果可能按

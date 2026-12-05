@@ -9098,6 +9098,20 @@ impl ProviderService {
 
         // Validate and clean UsageScript configuration (common for all app types)
         if let Some(meta) = &provider.meta {
+            if let Some(test) = meta
+                .model_intelligence_test
+                .as_ref()
+                .filter(|test| test.enabled)
+            {
+                if *app_type != AppType::Codex {
+                    return Err(AppError::InvalidInput(
+                        "模型智商测试仅支持 Codex 供应商".into(),
+                    ));
+                }
+                test.validate().map_err(AppError::InvalidInput)?;
+                crate::services::model_intelligence_test::validate_provider(provider)
+                    .map_err(AppError::InvalidInput)?;
+            }
             if let Some(pool) = meta.api_key_pool.as_ref().filter(|pool| pool.enabled) {
                 let primary_auth = crate::proxy::providers::get_adapter(app_type)
                     .and_then(|adapter| adapter.extract_auth(provider))

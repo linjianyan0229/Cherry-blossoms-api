@@ -252,6 +252,8 @@ export interface ProviderMeta {
   requestConcurrency?: RequestConcurrency;
   // Local proxy only. The existing native API key remains the primary key.
   apiKeyPool?: ApiKeyPool;
+  // Opt-in Codex model tests run by the Manxue AI candy-test service.
+  modelIntelligenceTest?: ModelIntelligenceTestConfig;
   // Whether this provider is currently projected into an additive app's live config.
   liveConfigManaged?: boolean;
   // Source format is needed for package-less OpenCode built-in overrides.
@@ -274,6 +276,44 @@ export interface RequestConcurrency {
   enabled: boolean;
   // Concurrent copies of a model request; integer from 1 to 32.
   count: number;
+}
+
+export type ModelIntelligenceReasoningEffort =
+  | "low"
+  | "medium"
+  | "high"
+  | "xhigh"
+  | "max"
+  | "ultra";
+
+export interface ModelIntelligenceTestConfig {
+  enabled: boolean;
+  models: string[];
+  intervalHours: number;
+  reasoningEffort?: ModelIntelligenceReasoningEffort;
+}
+
+/** One enabled key and one model; never contains the API key value. */
+export interface ModelIntelligenceModelResult {
+  keyId: string;
+  keyName?: string;
+  model: string;
+  status: string;
+  success: boolean;
+  responseTimeMs?: number;
+  testedAt: number;
+  answer?: string;
+  error?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+}
+
+export interface ModelIntelligenceTestResult {
+  providerId: string;
+  appType: string;
+  testedAt: number;
+  models: ModelIntelligenceModelResult[];
+  running?: boolean;
 }
 
 export type ApiKeySchedulingStrategy = "session" | "roundRobin";

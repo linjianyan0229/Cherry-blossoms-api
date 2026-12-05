@@ -5,6 +5,14 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.55] - 2026-12-05
+
+### Added / 新增
+
+- Add opt-in Codex provider candy tests through Manxue AI, with fetched-model selection, hourly scheduling by default, and separate results for every enabled Key and model.
+  新增 Codex 供应商模型智商测试：接入满血AI糖果接口，从获取的模型列表中多选，默认每小时检测，并分别展示每个启用 Key 和模型的结果。
+- Support immediate tests and persisted task recovery without resubmitting known remote jobs; changed provider credentials or test settings invalidate earlier results.
+  支持立即测试与重启后续查远程任务，避免重复提交；修改供应商凭据或测试配置后，旧结果自动失效。
 ## [4.0.54] - 2026-12-04
 
 ### Fixed / 修复

@@ -5891,5 +5891,28 @@
     "useAccount": "このアカウントを使用",
     "useAfterSave": "Use this provider’s default model after saving",
     "vision": "画像入力"
+  },
+  "modelIntelligence": {
+    "title": "モデル知能テスト",
+    "models": "テスト対象モデル",
+    "modelRequired": "取得したモデル一覧から少なくとも1つ選択してください。",
+    "intervalHours": "テスト間隔（時間）",
+    "intervalInvalid": "0.1〜8760時間の範囲で入力してください。",
+    "reasoningEffort": "テスト推論強度",
+    "shareNotice": "有効にすると、プロバイダーのAPIアドレスとKeyを満血AIへ送信し、モデルの利用量が発生します。満血AIのResponses形式を使用し、ローカルプロキシのヘッダー上書きは適用しません。複数Keyが有効な場合、すべてのKeyを個別にテストします。",
+    "standardQuestion": "満血AIの標準キャンディー問題（21）を使用します。保存後に定期テストを開始し、既定では1時間ごとに実行します。サービスの合格状態を表示します。",
+    "invalidConfig": "1〜32個のモデルを選択し、有効なテスト間隔を入力してください。",
+    "testing": "テスト中",
+    "notTested": "未テスト",
+    "disabled": "無効",
+    "testNow": "今すぐテスト",
+    "primaryKey": "メインKey",
+    "testedAt": "テスト日時：{{time}}",
+    "answer": "モデルの回答：{{answer}}",
+    "error": "失敗理由：{{error}}",
+    "success": "成功、{{time}}ms",
+    "failure": "失敗、モデル {{model}}",
+    "testError": "モデル知能テストに失敗：{{error}}",
+    "successWithoutDuration": "成功"
   }
 }

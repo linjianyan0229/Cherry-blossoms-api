@@ -5891,5 +5891,28 @@
     "useAccount": "使用此账号",
     "useAfterSave": "保存后将此供应商的默认模型设为当前模型",
     "vision": "图片输入"
+  },
+  "modelIntelligence": {
+    "title": "模型智商测试",
+    "models": "测试模型",
+    "modelRequired": "请从获取的模型列表中选择至少一个测试模型。",
+    "intervalHours": "测试间隔（小时）",
+    "intervalInvalid": "请输入 0.1 至 8760 的小时数。",
+    "reasoningEffort": "测试推理强度",
+    "shareNotice": "开启后会将供应商 API 地址和 Key 发送给满血AI，并产生模型用量。采用满血AI统一 Responses 测试格式，不应用本地代理请求头覆盖。多 Key 已开启时分别测试全部 Key。",
+    "standardQuestion": "使用满血AI标准糖果题（21）。保存后开始定时测试，默认每 1 小时一次；结果按服务返回的通过状态显示。",
+    "invalidConfig": "请选择 1 至 32 个模型并输入有效的测试间隔。",
+    "testing": "测试中",
+    "notTested": "待测试",
+    "disabled": "未启用",
+    "testNow": "立即测试",
+    "primaryKey": "主 Key",
+    "testedAt": "测试时间：{{time}}",
+    "answer": "模型回答：{{answer}}",
+    "error": "失败原因：{{error}}",
+    "success": "成功，{{time}}ms",
+    "failure": "失败，{{model}}模型",
+    "testError": "模型智商测试失败：{{error}}",
+    "successWithoutDuration": "成功"
   }
 }

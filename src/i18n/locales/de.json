@@ -5891,5 +5891,28 @@
     "useAccount": "Dieses Konto verwenden",
     "useAfterSave": "Nach dem Speichern das Standardmodell dieses Anbieters verwenden",
     "vision": "Bildeingabe"
+  },
+  "modelIntelligence": {
+    "title": "Modell-Intelligenztest",
+    "models": "Testmodelle",
+    "modelRequired": "Wählen Sie mindestens ein Modell aus der abgerufenen Liste.",
+    "intervalHours": "Testintervall (Stunden)",
+    "intervalInvalid": "Geben Sie 0,1 bis 8760 Stunden ein.",
+    "reasoningEffort": "Denkaufwand für den Test",
+    "shareNotice": "Bei Aktivierung werden API-Adresse und Key des Anbieters an Manxue AI gesendet und Modellnutzung entsteht. Tests verwenden das Responses-Format von Manxue AI ohne lokale Proxy-Headerüberschreibungen. Bei aktivierten mehreren Keys wird jeder Key separat getestet.",
+    "standardQuestion": "Verwendet die Standard-Süßigkeitenfrage von Manxue AI (21). Nach dem Speichern starten regelmäßige Tests, standardmäßig stündlich. Das Ergebnis folgt dem Erfolgsstatus des Dienstes.",
+    "invalidConfig": "Wählen Sie 1 bis 32 Modelle und geben Sie ein gültiges Testintervall ein.",
+    "testing": "Test läuft",
+    "notTested": "Noch nicht getestet",
+    "disabled": "Deaktiviert",
+    "testNow": "Jetzt testen",
+    "primaryKey": "Haupt-Key",
+    "testedAt": "Getestet am: {{time}}",
+    "answer": "Modellantwort: {{answer}}",
+    "error": "Fehlergrund: {{error}}",
+    "success": "Erfolgreich, {{time}}ms",
+    "failure": "Fehlgeschlagen, Modell {{model}}",
+    "testError": "Modell-Intelligenztest fehlgeschlagen: {{error}}",
+    "successWithoutDuration": "Erfolgreich"
   }
 }

@@ -19,7 +19,11 @@ import { Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
-import type { OpenClawProviderConfig, Provider } from "@/types";
+import type {
+  ModelIntelligenceTestResult,
+  OpenClawProviderConfig,
+  Provider,
+} from "@/types";
 import { getOpencodeDeclaredModels } from "@/components/providers/forms/helpers/opencodeFormUtils";
 import type { AppId } from "@/lib/api";
 import { providersApi } from "@/lib/api/providers";
@@ -39,6 +43,7 @@ import {
 } from "@/hooks/useHermes";
 import { useZcodeLiveProviderIds } from "@/hooks/useZcode";
 import { useStreamCheck } from "@/hooks/useStreamCheck";
+import { useModelIntelligenceResults } from "@/hooks/useModelIntelligenceResults";
 import { ProviderCard } from "@/components/providers/ProviderCard";
 import { ProviderEmptyState } from "@/components/providers/ProviderEmptyState";
 import { UnreadableEntriesNotice } from "@/components/common/UnreadableEntriesNotice";
@@ -135,6 +140,7 @@ export function ProviderList({
 }: ProviderListProps) {
   const { t } = useTranslation();
   const { checkProvider, isChecking } = useStreamCheck(appId);
+  const modelIntelligence = useModelIntelligenceResults(appId, providers);
   const { sortedProviders, sensors, handleDragEnd } = useDragSort(
     providers,
     appId,
@@ -660,6 +666,11 @@ export function ProviderList({
       }
       onTest={handleTest}
       isTesting={isChecking(provider.id)}
+      modelIntelligenceResult={modelIntelligence.results[provider.id]}
+      isModelIntelligenceTesting={modelIntelligence.isChecking(provider.id)}
+      onModelIntelligenceTest={(item) => {
+        void modelIntelligence.checkProvider(item.id);
+      }}
     />
   );
 
@@ -812,6 +823,9 @@ export function ProviderList({
 }
 
 interface SortableProviderCardProps {
+  modelIntelligenceResult?: ModelIntelligenceTestResult;
+  isModelIntelligenceTesting?: boolean;
+  onModelIntelligenceTest?: (provider: Provider) => void;
   provider: Provider;
   appId: AppId;
   presentation: CardPresentation;

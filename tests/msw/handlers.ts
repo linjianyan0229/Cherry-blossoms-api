@@ -44,6 +44,9 @@ const withJson = async <T>(request: Request): Promise<T> => {
 const success = <T>(payload: T) => HttpResponse.json(payload as any);
 
 export const handlers = [
+  http.post(`${TAURI_ENDPOINT}/get_model_intelligence_results`, () =>
+    success({}),
+  ),
   http.post(`${TAURI_ENDPOINT}/get_upstream_request_logs`, () =>
     success({ revision: 0, capacity: 1000, logs: [] }),
   ),

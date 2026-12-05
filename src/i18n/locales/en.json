@@ -5891,5 +5891,28 @@
     "useAccount": "Use this account",
     "useAfterSave": "Use this provider’s default model after saving",
     "vision": "Image input"
+  },
+  "modelIntelligence": {
+    "title": "Model intelligence test",
+    "models": "Test models",
+    "modelRequired": "Choose at least one model from the fetched model list.",
+    "intervalHours": "Test interval (hours)",
+    "intervalInvalid": "Enter hours from 0.1 to 8760.",
+    "reasoningEffort": "Test reasoning effort",
+    "shareNotice": "Enabling this sends the provider API address and Key to Manxue AI and consumes model usage. Tests use Manxue AI’s Responses format and omit local proxy header overrides. When multiple Keys are enabled, all Keys are tested separately.",
+    "standardQuestion": "Uses the standard Manxue AI candy question (21). Scheduling begins after saving, every hour by default. Results follow the service’s pass status.",
+    "invalidConfig": "Choose 1 to 32 models and enter a valid test interval.",
+    "testing": "Testing",
+    "notTested": "Not tested",
+    "disabled": "Disabled",
+    "testNow": "Test now",
+    "primaryKey": "Primary Key",
+    "testedAt": "Tested at: {{time}}",
+    "answer": "Model answer: {{answer}}",
+    "error": "Failure reason: {{error}}",
+    "success": "Success, {{time}}ms",
+    "failure": "Failed, model {{model}}",
+    "testError": "Model intelligence test failed: {{error}}",
+    "successWithoutDuration": "Success"
   }
 }

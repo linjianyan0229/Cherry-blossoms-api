@@ -1,0 +1,20 @@
+{
+  "version": "4.0.55",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.55",
+  "items": [
+    {
+      "type": "new",
+      "zh": "Codex 供应商新增糖果测试，可多选模型并定时或手动检测",
+      "zh-TW": "Codex 供應商新增糖果測試，可多選模型並定時或手動檢測",
+      "en": "Codex providers can test multiple models with scheduled or manual candy benchmarks",
+      "ja": "Codex プロバイダーで複数モデルのキャンディ問題を定期・手動テスト"
+    },
+    {
+      "type": "new",
+      "zh": "多 Key 同时测试，按 Key 备注分别显示每个模型的结果",
+      "zh-TW": "多 Key 同時測試，按 Key 備註分別顯示每個模型的結果",
+      "en": "Tests all valid Keys concurrently and shows each model result with its Key label",
+      "ja": "複数キーを同時にテストし、キー名とモデル別に結果を表示"
+    }
+  ]
+}

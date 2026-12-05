@@ -1460,6 +1460,10 @@ pub fn run() {
                 crate::services::provider::codex_official_models::start_background_checks(
                     state.inner().clone(),
                 );
+                crate::services::model_intelligence_test::start_background_checks(
+                    state.inner().clone(),
+                    app_handle.clone(),
+                );
 
                 // Backup and log maintenance can hold the database lock for a
                 // long time. Keep disk work off both the UI and async workers.
@@ -1873,6 +1877,8 @@ pub fn run() {
             commands::fetch_exchange_rates,
             // Stream health check
             commands::stream_check_provider,
+            commands::get_model_intelligence_results,
+            commands::test_provider_model_intelligence,
             // Session manager
             commands::list_sessions,
             commands::sync_session_index,

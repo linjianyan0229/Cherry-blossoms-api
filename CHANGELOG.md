@@ -5,7 +5,7 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [4.0.55] - 2026-12-05
+## [4.0.56] - 2026-12-05
 
 ### Added / 新增
 
@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   新增 Codex 供应商模型智商测试：接入满血AI糖果接口，从获取的模型列表中多选，默认每小时检测，并分别展示每个启用 Key 和模型的结果。
 - Support immediate tests and persisted task recovery without resubmitting known remote jobs; changed provider credentials or test settings invalidate earlier results.
   支持立即测试与重启后续查远程任务，避免重复提交；修改供应商凭据或测试配置后，旧结果自动失效。
+### Fixed / 修复
+
+- Keep default-disabled candy tests out of previously unconfigured provider metadata, preserving existing Codex preset behavior while retaining saved test selections.
+  默认未启用糖果测试时保留原有 Codex 预设保存行为；已保存的测试配置与模型选择继续保留。
+
 ## [4.0.54] - 2026-12-04
 
 ### Fixed / 修复

@@ -2385,6 +2385,22 @@ function ProviderFormFull({
         ? normalizeClaudeStackModels(claudeStackRows)
         : undefined;
 
+    // Keep untouched providers' serialized metadata unchanged. A saved test
+    // configuration or a non-default draft survives being switched off.
+    const hasModelIntelligenceTestConfig =
+      initialData?.meta?.modelIntelligenceTest !== undefined ||
+      modelIntelligenceTest.enabled ||
+      modelIntelligenceTest.models.length > 0 ||
+      modelIntelligenceTest.intervalHours !== 1 ||
+      modelIntelligenceTest.reasoningEffort !== undefined;
+    const modelIntelligenceTestToSave = supportsModelIntelligenceTest
+      ? hasModelIntelligenceTestConfig
+        ? modelIntelligenceTest
+        : undefined
+      : initialData?.meta?.modelIntelligenceTest
+        ? { ...initialData.meta.modelIntelligenceTest, enabled: false }
+        : undefined;
+
     const nextMeta: ProviderMeta = {
       ...(baseMeta ?? {}),
       opencodeConfigFormat: isNativeOpencode ? "v2" : undefined,
@@ -2474,11 +2490,7 @@ function ProviderFormFull({
       requestConcurrency: supportsSessionIdRotation
         ? requestConcurrency.config
         : initialData?.meta?.requestConcurrency,
-      modelIntelligenceTest: supportsModelIntelligenceTest
-        ? modelIntelligenceTest
-        : initialData?.meta?.modelIntelligenceTest
-          ? { ...initialData.meta.modelIntelligenceTest, enabled: false }
-          : undefined,
+      modelIntelligenceTest: modelIntelligenceTestToSave,
       apiKeyPool: supportsApiKeyPool
         ? apiKeyPool.config
         : apiKeyPool.config

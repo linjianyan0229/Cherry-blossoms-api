@@ -1,0 +1,34 @@
+{
+  "version": "4.0.60",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.60",
+  "items": [
+    {
+      "type": "new",
+      "zh": "支持为每个供应商的指定模型设置独立定价，未设置的模型继续使用公共价格",
+      "zh-TW": "支援為每個供應商的指定模型設定獨立定價，未設定的模型繼續使用公共價格",
+      "en": "Set model prices per provider; models without overrides continue to use public prices",
+      "ja": "プロバイダーごとにモデルの個別料金を設定。未設定のモデルには共通料金を適用"
+    },
+    {
+      "type": "improve",
+      "zh": "models.dev 同步保留独立定价，支持随时恢复公共价格",
+      "zh-TW": "models.dev 同步保留獨立定價，支援隨時恢復公共價格",
+      "en": "models.dev sync preserves provider overrides, with an option to restore public prices",
+      "ja": "models.dev の同期でも個別料金を維持。いつでも共通料金に戻せます"
+    },
+    {
+      "type": "improve",
+      "zh": "整合上游更新，改进 Qoder、账号同步及应用兼容性",
+      "zh-TW": "整合上游更新，改善 Qoder、帳號同步及應用相容性",
+      "en": "Includes upstream improvements for Qoder, account sync and application compatibility",
+      "ja": "上流の更新を統合し、Qoder、アカウント同期、アプリの互換性を改善"
+    },
+    {
+      "type": "fix",
+      "zh": "修复多 Key 模型测试遇到中断记录时可能停住的问题",
+      "zh-TW": "修復多 Key 模型測試遇到中斷記錄時可能停止的問題",
+      "en": "Fix multi-key model tests stalling when a batch contains an interrupted request",
+      "ja": "中断リクエストを含む複数キーのモデルテストが停止する問題を修正"
+    }
+  ]
+}

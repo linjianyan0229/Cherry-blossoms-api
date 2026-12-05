@@ -98,6 +98,10 @@ fn startup_database_commands_yield_during_session_sync_contention() {
     let providers = query!(get_providers, "opencode".into());
     assert_eq!(providers[&provider.id].name, provider.name);
     assert_eq!(query!(get_current_provider, "claude".into()), provider.id);
+    // The previous query warmed the provider cache. Force a database read so
+    // this assertion tests lock contention rather than a valid immediate cache hit.
+    db.set_current_provider(&AppType::Claude, &provider.id)
+        .unwrap();
     let mode = query!(get_app_mode, "claude".into());
     assert_eq!(mode.mode, "direct");
     assert_eq!(mode.direct_provider_id, Some(provider.id));

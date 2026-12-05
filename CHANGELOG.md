@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Keep sibling model test tasks progressing while saving a completed result, preventing an interrupted multi-Key batch from deadlocking without resending interrupted requests.
   修复多 Key 模型测试中断后的并发等待问题，结果保存不再阻塞同批任务，且不会重复发送已中断请求。
+- Preserve upstream error codes and messages when a concurrent Codex Responses stream fails before producing output, instead of reporting only a generic local 422.
+  修复并发 Codex Responses 流在输出前失败时丢失上游错误信息的问题，保留原始错误代码和说明，便于定位原因。
 
 See the [v4.0.60 release notes](docs/release-notes/v4.0.60-zh.md).
 

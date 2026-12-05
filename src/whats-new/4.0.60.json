@@ -17,11 +17,11 @@
       "ja": "models.dev の同期でも個別料金を維持。いつでも共通料金に戻せます"
     },
     {
-      "type": "improve",
-      "zh": "整合上游更新，改进 Qoder、账号同步及应用兼容性",
-      "zh-TW": "整合上游更新，改善 Qoder、帳號同步及應用相容性",
-      "en": "Includes upstream improvements for Qoder, account sync and application compatibility",
-      "ja": "上流の更新を統合し、Qoder、アカウント同期、アプリの互換性を改善"
+      "type": "fix",
+      "zh": "诊断 Responses 流失败时保留上游错误代码和说明",
+      "zh-TW": "診斷 Responses 串流失敗時保留上游錯誤代碼與說明",
+      "en": "Preserve upstream error codes and messages in failed Responses streams",
+      "ja": "Responses ストリーム失敗時に上流のエラー情報を保持"
     },
     {
       "type": "fix",

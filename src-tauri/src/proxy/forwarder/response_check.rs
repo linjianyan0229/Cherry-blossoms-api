@@ -114,11 +114,8 @@ fn concurrent_stream_outcome(block: &str) -> Option<Result<(), ProxyError>> {
     if lifecycle_or_keepalive {
         return None;
     }
-    if matches!(event, "error" | "response.failed") {
-        return Some(Err(ProxyError::TransformError(format!(
-            "Concurrent upstream emitted {event} before output"
-        ))));
-    }
+    // Inspect nested Responses errors before returning a generic failure. This
+    // preserves their code/message and opaque-state compatibility handling.
     if let Some(outcome) = inspect_responses_start_event(block) {
         return Some(outcome);
     }

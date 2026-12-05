@@ -369,6 +369,44 @@ async fn concurrent_wire_errors_and_empty_streams_lose_without_losing_first_chun
 }
 
 #[tokio::test]
+async fn concurrent_wire_responses_failure_preserves_upstream_error_details() {
+    const FAILED: &str = "event: response.failed\ndata: {\"type\":\"response.failed\",\"response\":{\"status\":\"failed\",\"error\":{\"code\":\"server_error\",\"message\":\"provider queue timeout\"}}}\n\n";
+    for chunks in [
+        vec![FAILED],
+        vec![
+            "da",
+            "ta: {\"type\":\"response.failed\",\"response\":{\"error\":{\"code\":\"server_error\",\"message\":\"provider queue timeout\"}}}\n\n",
+        ],
+    ] {
+        let upstream = upstream(2, move |_| Reply::Sse(chunks.clone(), 0)).await;
+        let provider = provider(&upstream.url, 2);
+        let error = match dispatch(&provider, "/v1/messages", true, false).await {
+            Err(error) => error,
+            Ok(_) => panic!("a failed Responses event cannot win"),
+        };
+        assert!(matches!(
+            &error,
+            ProxyError::TransformError(message)
+                if message.contains("server_error") && message.contains("provider queue timeout")
+        ), "{error}");
+        assert_eq!(crate::proxy::error_mapper::map_proxy_error_to_status(&error), 422);
+        assert!(!super::super::api_key_pool::should_retry_on_next_key(&error));
+    }
+}
+
+#[tokio::test]
+async fn concurrent_wire_responses_failure_keeps_opaque_rejection_classification() {
+    const FAILED: &str = "event: response.failed\ndata: {\"type\":\"response.failed\",\"response\":{\"status\":\"failed\",\"error\":{\"code\":\"invalid_encrypted_content\",\"message\":\"bad encrypted content\"}}}\n\n";
+    let upstream = upstream(2, |_| Reply::Sse(vec![FAILED], 0)).await;
+    let provider = provider(&upstream.url, 2);
+    assert!(matches!(
+        dispatch(&provider, "/v1/messages", true, false).await,
+        Err(ProxyError::UpstreamError { status: 400, body: Some(body) })
+            if body.contains("invalid_encrypted_content") && body.contains("bad encrypted content")
+    ));
+}
+
+#[tokio::test]
 async fn concurrent_wire_untyped_html_and_fragmented_error_streams_cannot_win() {
     const WINNER: &str = "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"id\":\"valid-winner\"}}\n\n";
     for chunks in [

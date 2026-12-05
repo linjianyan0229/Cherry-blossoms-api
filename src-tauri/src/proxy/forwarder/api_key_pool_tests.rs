@@ -256,6 +256,73 @@ async fn api_key_pool_retries_a_limited_key_and_keeps_the_session_on_the_winner(
 }
 
 #[tokio::test]
+async fn api_key_pool_claude_tries_all_five_keys_once_per_client_request() {
+    for strategy in ["session", "roundRobin"] {
+        for replica_count in [1, 3] {
+            let upstream = upstream_with_status(|seen, _| {
+                if outbound_key(seen, "authorization") == "primary-key" {
+                    StatusCode::TOO_MANY_REQUESTS
+                } else {
+                    StatusCode::UNAUTHORIZED
+                }
+            })
+            .await;
+            let app = AppType::Claude;
+            let mut provider = provider(&upstream.url, &app, "anthropic", strategy);
+            let meta = provider.meta.as_mut().unwrap();
+            meta.api_key_pool = Some(
+                serde_json::from_value(json!({
+                    "enabled": true, "strategy": strategy,
+                    "keys": (2..=5).map(|index| json!({
+                        "id": format!("key-{index}"),
+                        "apiKey": format!("key-{index}"),
+                    })).collect::<Vec<_>>()
+                }))
+                .unwrap(),
+            );
+            meta.request_concurrency = Some(
+                serde_json::from_value(json!({
+                    "enabled": true, "count": replica_count
+                }))
+                .unwrap(),
+            );
+
+            // A client retry has a fresh attempted-key set. Even if every key
+            // is cooling down, each request must exhaust all five distinct keys.
+            for _ in 0..2 {
+                let result = dispatch(
+                    &app,
+                    &provider,
+                    Some("five-key-session"),
+                    http::Method::POST,
+                    "/v1/messages",
+                    body(&app, "hello"),
+                    false,
+                )
+                .await;
+                assert!(matches!(
+                    result,
+                    Err(ProxyError::UpstreamError { status: 401, .. })
+                ));
+            }
+
+            let requests = upstream.requests.lock().await;
+            let keys: Vec<_> = requests
+                .iter()
+                .map(|request| outbound_key(request, "authorization"))
+                .collect();
+            let expected: Vec<_> = ["primary-key", "key-2", "key-3", "key-4", "key-5"]
+                .into_iter()
+                .flat_map(|key| std::iter::repeat_n(key, replica_count))
+                .cycle()
+                .take(10 * replica_count)
+                .collect();
+            assert_eq!(keys, expected, "{strategy}, replicas={replica_count}");
+        }
+    }
+}
+
+#[tokio::test]
 async fn api_key_pool_auxiliary_401_does_not_rotate_and_keeps_the_model_binding() {
     let app = AppType::Codex;
     let upstream = upstream_with_status(|_, index| {

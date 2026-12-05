@@ -427,12 +427,21 @@ impl ModelIntelligenceTestService {
             };
             let mut jobs = FuturesUnordered::new();
             for index in indices {
-                jobs.push(self.run_task(api, &snapshot, batch.clone(), index, app));
+                let batch = batch.clone();
+                let snapshot = &snapshot;
+                jobs.push(async move {
+                    let (index, outcome) = self
+                        .run_task(api, snapshot, batch.clone(), index, app)
+                        .await;
+                    let mut batch = batch.lock().await;
+                    apply_outcome(&mut batch.result.models[index], outcome, &snapshot.secrets);
+                    self.save(&batch, app).await
+                });
             }
-            while let Some((index, outcome)) = jobs.next().await {
-                let mut batch = batch.lock().await;
-                apply_outcome(&mut batch.result.models[index], outcome, &snapshot.secrets);
-                self.save(&batch, app).await?;
+            // Keep polling sibling tasks while a result waits for the batch lock.
+            // A sibling may hold it across save().await and needs polling to release it.
+            while let Some(result) = jobs.next().await {
+                result?;
             }
         }
         let mut batch = batch.lock().await;

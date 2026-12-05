@@ -60,6 +60,34 @@ const tag = "v4.0.50";
 const tagSha = "a".repeat(40);
 const otherSha = "b".repeat(40);
 
+describe("source-only pushes", () => {
+  const packages = readWorkflow("build-packages.yml");
+  const contains = (value: string, search: string) =>
+    value.toLowerCase().includes(search.toLowerCase());
+
+  it.each([
+    ["fix: synchronize upstream", true],
+    ["chore: synchronize upstream [skip release]", false],
+    ["chore: synchronize upstream\n\n[SKIP RELEASE]", false],
+  ])("gates packaging and automatic release for %s", (message, expected) => {
+    const bindings = {
+      github: { event_name: "push", event: { head_commit: { message } } },
+      contains,
+    };
+    expect(condition(packages.jobs.packages.if!, bindings)).toBe(expected);
+    expect(condition(autoRelease.jobs.prepare.if!, bindings)).toBe(expected);
+  });
+
+  it("allows an explicitly requested manual release without a push payload", () => {
+    expect(
+      condition(autoRelease.jobs.prepare.if!, {
+        github: { event_name: "workflow_dispatch", event: {} },
+        contains,
+      }),
+    ).toBe(true);
+  });
+});
+
 interface Run {
   id: number;
   status: string;

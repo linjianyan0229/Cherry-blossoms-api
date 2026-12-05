@@ -29,6 +29,7 @@ import {
   type ModelsDevEntry,
 } from "@/lib/modelsDevPricing";
 import { isTextEditableTarget } from "@/utils/domUtils";
+import type { ProviderPricingScope } from "@/types/usage";
 
 // 全量约 5000 条：默认只展示最新发布的一批，搜索时才做全量匹配
 const DEFAULT_VISIBLE_ROWS = 50;
@@ -39,15 +40,17 @@ interface ModelsDevPickerDialogProps {
   onClose: () => void;
   /** 导入成功后调用（此时定价列表已刷新） */
   onImported: () => void;
+  providerScope?: ProviderPricingScope;
 }
 
 export function ModelsDevPickerDialog({
   open,
   onClose,
   onImported,
+  providerScope,
 }: ModelsDevPickerDialogProps) {
   const { t } = useTranslation();
-  const updatePricing = useUpdateModelPricing();
+  const updatePricing = useUpdateModelPricing(providerScope);
 
   const [search, setSearch] = useState("");
   const [providerFilter, setProviderFilter] = useState("all");
@@ -171,6 +174,13 @@ export function ModelsDevPickerDialog({
             {t("usage.modelsDevPickerTitle", "从 models.dev 导入定价")}
           </DialogTitle>
           <DialogDescription>
+            {providerScope && (
+              <span className="block">
+                {t("usage.pricing.providerEditing", {
+                  name: providerScope.providerName,
+                })}
+              </span>
+            )}
             {t(
               "usage.modelsDevPickerDesc",
               "选择要导入的模型（价格单位：USD / 百万 tokens），每次导入一个",

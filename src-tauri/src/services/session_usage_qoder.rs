@@ -15,7 +15,7 @@ use crate::{
             SessionSyncResult,
         },
         sql_helpers::{INPUT_TOKEN_SEMANTICS_FRESH, INPUT_TOKEN_SEMANTICS_TOTAL},
-        usage_stats::find_model_pricing,
+        usage_stats::find_provider_model_pricing,
     },
 };
 use rust_decimal::Decimal;
@@ -306,7 +306,13 @@ fn sync_file(
             }
         }
         let cost = if record.custom {
-            find_model_pricing(&tx, &record.model).map(|pricing| {
+            find_provider_model_pricing(
+                &tx,
+                AppType::Qoder.as_str(),
+                &record.provider,
+                &record.model,
+            )
+            .map(|pricing| {
                 CostCalculator::calculate_for_app(
                     AppType::Qoder.as_str(),
                     &record.usage,

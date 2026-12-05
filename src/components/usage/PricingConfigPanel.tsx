@@ -24,10 +24,15 @@ import {
 } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { AppGlyph, APP_DISPLAY_NAME } from "@/components/shell/AppGlyph";
-import { useModelPricing, useDeleteModelPricing } from "@/lib/query/usage";
+import {
+  useModelPricing,
+  useDeleteModelPricing,
+  useProviderModelPricing,
+} from "@/lib/query/usage";
 import { TablePagination, useClientPagination } from "./TablePagination";
 import { proxyApi } from "@/lib/api/proxy";
-import type { ModelPricing } from "@/types/usage";
+import type { ModelPricing, ProviderPricingScope } from "@/types/usage";
+import type { AppId } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { PricingEditModal } from "./PricingEditModal";
 import { ModelsDevAutoSyncPanel } from "./ModelsDevAutoSyncPanel";
@@ -349,8 +354,38 @@ function BillingDefaultsRow() {
 /** 定价子页签（v7 S6）：models.dev 同步、计费默认配置、模型定价表。 */
 export function PricingConfigPanel() {
   const { t } = useTranslation();
-  const { data: pricing, isLoading, error } = useModelPricing();
-  const deleteMutation = useDeleteModelPricing();
+  const publicPricing = useModelPricing();
+  const providerPricing = useProviderModelPricing();
+  const [providerScope, setProviderScope] = useState<ProviderPricingScope>();
+  const selectedProvider = providerPricing.data?.find(
+    (p) =>
+      p.appType === providerScope?.appType &&
+      p.providerId === providerScope?.providerId,
+  );
+  const unavailableProvider = !!providerScope && !selectedProvider;
+  const isLoading =
+    publicPricing.isLoading || (!!providerScope && providerPricing.isLoading);
+  const error =
+    publicPricing.error || (providerScope ? providerPricing.error : null);
+  const overrideIds = useMemo(
+    () =>
+      new Set(
+        selectedProvider?.models.map((model) => model.modelId.toLowerCase()),
+      ),
+    [selectedProvider],
+  );
+  const pricing = useMemo(() => {
+    const rows = new Map(
+      (publicPricing.data ?? []).map((model) => [
+        model.modelId.toLowerCase(),
+        model,
+      ]),
+    );
+    for (const model of selectedProvider?.models ?? [])
+      rows.set(model.modelId.toLowerCase(), model);
+    return Array.from(rows.values());
+  }, [publicPricing.data, selectedProvider]);
+  const deleteMutation = useDeleteModelPricing(providerScope);
   const [editingModel, setEditingModel] = useState<ModelPricing | null>(null);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ModelPricing | null>(null);
@@ -387,6 +422,77 @@ export function PricingConfigPanel() {
       <ModelsDevAutoSyncPanel />
       <BillingDefaultsRow />
 
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="shrink-0 text-caption text-fg-2">
+          {t("usage.pricing.scope")}
+        </span>
+        <Select
+          value={
+            providerScope
+              ? JSON.stringify([
+                  providerScope.appType,
+                  providerScope.providerId,
+                ])
+              : "public"
+          }
+          onValueChange={(value) => {
+            if (value === "public") {
+              setProviderScope(undefined);
+              setQuery("");
+              return;
+            }
+            const provider = providerPricing.data?.find(
+              (p) => JSON.stringify([p.appType, p.providerId]) === value,
+            );
+            if (!provider) return;
+            setProviderScope(provider);
+            setQuery("");
+          }}
+        >
+          <SelectTrigger
+            className="h-8 w-80 min-w-0"
+            aria-label={t("usage.pricing.scope")}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="public">
+              {t("usage.pricing.publicScope")}
+            </SelectItem>
+            {(providerPricing.data ?? []).map((provider) => (
+              <SelectItem
+                key={JSON.stringify([provider.appType, provider.providerId])}
+                value={JSON.stringify([provider.appType, provider.providerId])}
+              >
+                {APP_DISPLAY_NAME[provider.appType as AppId] ??
+                  provider.appType}{" "}
+                · {provider.providerName}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <HelpTip title={t("usage.pricing.scope")}>
+          {t(
+            providerScope
+              ? "usage.pricing.providerHint"
+              : "usage.pricing.publicHint",
+          )}
+        </HelpTip>
+      </div>
+      <p className="text-caption text-fg-3">
+        {t(
+          providerScope
+            ? "usage.pricing.providerHint"
+            : "usage.pricing.publicHint",
+        )}
+      </p>
+      {providerPricing.error && (
+        <Notice
+          tone="danger"
+          title={`${t("usage.pricing.providerLoadError")}: ${String(providerPricing.error)}`}
+        />
+      )}
+
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
         <div className="flex items-center gap-0.5">
           <h3 className="m-0 whitespace-nowrap text-strong font-semibold text-fg-1">
@@ -410,6 +516,7 @@ export function PricingConfigPanel() {
           containerClassName="w-56"
           className="h-7"
           onKeyDown={(event) => {
+            if (unavailableProvider || isLoading || error) return;
             if (event.key !== "Enter") return;
             // WebKit 输入法回车确认候选词时 isComposing 已是 false，只剩 keyCode 229 可辨认
             if (
@@ -430,6 +537,7 @@ export function PricingConfigPanel() {
           variant="neutral"
           size="compact"
           onClick={() => setPickerOpen(true)}
+          disabled={unavailableProvider || isLoading || !!error}
         >
           <Globe className="h-3.5 w-3.5" />
           {t("usage.importFromModelsDev")}
@@ -439,6 +547,7 @@ export function PricingConfigPanel() {
           variant="neutral"
           size="compact"
           onClick={() => handleAddNew()}
+          disabled={unavailableProvider || isLoading || !!error}
         >
           <Plus className="h-3.5 w-3.5" />
           {t("usage.addPricing")}
@@ -447,10 +556,10 @@ export function PricingConfigPanel() {
 
       {isLoading ? (
         <div className={usageTable.skeleton} />
-      ) : error ? (
+      ) : error || unavailableProvider ? (
         <Notice
           tone="danger"
-          title={`${t("usage.loadPricingError")}: ${String(error)}`}
+          title={`${t("usage.loadPricingError")}: ${error ? String(error) : t("usage.pricing.providerLoadError")}`}
         />
       ) : (
         <div className={usageTable.scroller}>
@@ -503,13 +612,25 @@ export function PricingConfigPanel() {
               ) : (
                 pagination.pageRows.map((model) => {
                   const name = model.displayName || model.modelId;
+                  const isOverride = overrideIds.has(
+                    model.modelId.toLowerCase(),
+                  );
                   return (
                     <tr
                       key={model.modelId}
                       className={cn(usageTable.row, "group hover:bg-subtle")}
                     >
                       <td className={usageTable.td}>
-                        <span className="flex max-w-[340px] items-baseline gap-2">
+                        <span className="flex max-w-[440px] items-baseline gap-2 whitespace-nowrap">
+                          {providerScope && (
+                            <span className="shrink-0 text-caption text-fg-3">
+                              {t(
+                                isOverride
+                                  ? "usage.pricing.customPrice"
+                                  : "usage.pricing.inheritedPrice",
+                              )}
+                            </span>
+                          )}
                           {model.displayName && (
                             <span className="truncate text-fg-1">
                               {model.displayName}
@@ -550,21 +671,33 @@ export function PricingConfigPanel() {
                             />
                           </Button>
                         </HoverTip>
-                        <HoverTip content={t("common.delete")}>
-                          <Button
-                            type="button"
-                            variant="quiet"
-                            size="icon-compact"
-                            aria-label={t("usage.pricing.deleteAria", { name })}
-                            className="hover:text-danger-text"
-                            onClick={() => setDeleteTarget(model)}
+                        {(!providerScope || isOverride) && (
+                          <HoverTip
+                            content={t(
+                              providerScope
+                                ? "usage.pricing.restorePublic"
+                                : "common.delete",
+                            )}
                           >
-                            <Trash2
-                              className="h-3.5 w-3.5"
-                              strokeWidth={1.75}
-                            />
-                          </Button>
-                        </HoverTip>
+                            <Button
+                              type="button"
+                              variant="quiet"
+                              size="icon-compact"
+                              aria-label={
+                                providerScope
+                                  ? `${t("usage.pricing.restorePublic")}: ${name}`
+                                  : t("usage.pricing.deleteAria", { name })
+                              }
+                              className="hover:text-danger-text"
+                              onClick={() => setDeleteTarget(model)}
+                            >
+                              <Trash2
+                                className="h-3.5 w-3.5"
+                                strokeWidth={1.75}
+                              />
+                            </Button>
+                          </HoverTip>
+                        )}
                       </td>
                     </tr>
                   );
@@ -585,6 +718,7 @@ export function PricingConfigPanel() {
 
       {editingModel && (
         <PricingEditModal
+          providerScope={providerScope}
           open={!!editingModel}
           model={editingModel}
           isNew={isAddingNew}
@@ -597,6 +731,7 @@ export function PricingConfigPanel() {
 
       {pickerOpen && (
         <ModelsDevPickerDialog
+          providerScope={providerScope}
           open={pickerOpen}
           onClose={() => setPickerOpen(false)}
           onImported={() => setPickerOpen(false)}
@@ -605,10 +740,20 @@ export function PricingConfigPanel() {
 
       <ConfirmDialog
         isOpen={!!deleteTarget}
-        title={t("usage.deleteConfirmTitle")}
-        message={t("usage.deleteConfirmDesc")}
+        title={t(
+          providerScope
+            ? "usage.pricing.restorePublic"
+            : "usage.deleteConfirmTitle",
+        )}
+        message={t(
+          providerScope
+            ? "usage.pricing.restoreDesc"
+            : "usage.deleteConfirmDesc",
+        )}
         confirmText={
-          deleteMutation.isPending ? t("common.deleting") : t("common.delete")
+          deleteMutation.isPending
+            ? t("common.deleting")
+            : t(providerScope ? "usage.pricing.restorePublic" : "common.delete")
         }
         variant="destructive"
         onConfirm={() => {

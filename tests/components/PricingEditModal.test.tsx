@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PricingEditModal } from "@/components/usage/PricingEditModal";
 import type { ModelPricing } from "@/types/usage";
@@ -18,12 +18,12 @@ vi.mock("sonner", () => ({
   },
 }));
 
-vi.mock("@/lib/query/usage", () => ({
-  useUpdateModelPricing: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
+const mutation = vi.hoisted(() => ({
+  mutateAsync: vi.fn().mockResolvedValue(undefined),
+  isPending: false,
 }));
+const pricingHook = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/query/usage", () => ({ useUpdateModelPricing: pricingHook }));
 
 vi.mock("@/components/common/FullScreenPanel", () => ({
   FullScreenPanel: ({
@@ -57,6 +57,34 @@ const PRICE_FIELDS = [
 ] as const;
 
 describe("PricingEditModal", () => {
+  beforeEach(() => {
+    pricingHook.mockReturnValue(mutation);
+    mutation.mutateAsync.mockClear();
+  });
+
+  it("preserves provider scope when saving an edited model", async () => {
+    const scope = {
+      appType: "claude",
+      providerId: "a",
+      providerName: "Store A",
+    };
+    render(
+      <PricingEditModal
+        open
+        model={model}
+        providerScope={scope}
+        onClose={() => {}}
+      />,
+    );
+    expect(pricingHook).toHaveBeenLastCalledWith(scope);
+    fireEvent.change(document.getElementById("inputCost")!, {
+      target: { value: "0" },
+    });
+    fireEvent.submit(document.getElementById("pricing-form")!);
+    expect(mutation.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ modelId: model.modelId, inputCost: "0" }),
+    );
+  });
   it("all price inputs have step=0.0001", () => {
     render(<PricingEditModal open model={model} onClose={() => {}} />);
 

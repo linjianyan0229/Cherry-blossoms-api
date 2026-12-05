@@ -17,7 +17,7 @@ use crate::services::{
         cost_columns, metadata_modified_nanos, update_sync_state_on_conn, SessionSyncResult,
     },
     sql_helpers::INPUT_TOKEN_SEMANTICS_FRESH,
-    usage_stats::find_model_pricing,
+    usage_stats::find_provider_model_pricing,
 };
 use rust_decimal::Decimal;
 use serde_json::Value;
@@ -246,7 +246,8 @@ fn sync_file(
         let amounts = cost_columns(
             "copilot",
             &record.usage,
-            find_model_pricing(&tx, &record.model).as_ref(),
+            find_provider_model_pricing(&tx, "copilot", &record.provider_id, &record.model)
+                .as_ref(),
             Decimal::ONE,
         );
         tx.execute(

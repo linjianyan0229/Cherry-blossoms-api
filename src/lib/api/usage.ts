@@ -8,6 +8,8 @@ import type {
   RequestLog,
   LogFilters,
   ModelPricing,
+  ProviderModelPricing,
+  ProviderPricingScope,
   ModelsDevSyncConfig,
   ModelsDevSyncState,
   PaginatedLogs,
@@ -169,6 +171,32 @@ export const usageApi = {
 
   getModelPricing: async (): Promise<ModelPricing[]> => {
     return invoke("get_model_pricing");
+  },
+
+  getProviderModelPricing: async (): Promise<ProviderModelPricing[]> => {
+    return invoke("get_provider_model_pricing");
+  },
+
+  updateProviderModelPricing: async (
+    scope: ProviderPricingScope,
+    entry: ModelPricing,
+  ): Promise<void> => {
+    return invoke("update_provider_model_pricing", {
+      appType: scope.appType,
+      providerId: scope.providerId,
+      entry,
+    });
+  },
+
+  deleteProviderModelPricing: async (
+    scope: ProviderPricingScope,
+    modelId: string,
+  ): Promise<void> => {
+    return invoke("delete_provider_model_pricing", {
+      appType: scope.appType,
+      providerId: scope.providerId,
+      modelId,
+    });
   },
 
   updateModelPricing: async (

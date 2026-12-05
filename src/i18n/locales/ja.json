@@ -3012,6 +3012,16 @@
       "configurePricing": "モデル料金を設定"
     },
     "pricing": {
+      "scope": "料金の適用範囲",
+      "publicScope": "共通料金（models.dev）",
+      "publicHint": "全プロバイダーで共有し、models.dev の同期で更新します。",
+      "providerHint": "専用料金を優先し、他のモデルは共通料金を使います。同期と専用料金は互いに上書きしません。プロバイダーを特定できるリクエストに適用され、計算済みの履歴は維持されます。料金倍率も適用されます。",
+      "providerEditing": "{{name}} の専用料金のみ編集します。共通料金や他のプロバイダーには影響しません。",
+      "customPrice": "専用",
+      "inheritedPrice": "共通",
+      "restorePublic": "共通料金に戻す",
+      "restoreDesc": "専用料金を削除しますか？今後の見積もりには共通料金を使用し、計算済みの履歴は維持されます。",
+      "providerLoadError": "プロバイダーを読み込めません。更新して再試行してください。",
       "modelsDevTitle": "models.dev 同期 · {{status}}",
       "modelsDevHelpTitle": "models.dev 同期の仕組み",
       "modelsDevHelp": "起動時に選択したモデルの最新価格を取得します（最大 6 時間ごと）。よく使うモデルを自動で含めることもできます。",

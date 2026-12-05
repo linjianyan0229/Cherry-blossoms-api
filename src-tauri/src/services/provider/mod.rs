@@ -8939,6 +8939,11 @@ impl ProviderService {
     }
 
     fn validate_provider_settings(app_type: &AppType, provider: &Provider) -> Result<(), AppError> {
+        if let Some(meta) = &provider.meta {
+            for entry in &meta.model_pricing {
+                crate::services::model_pricing::normalize_pricing(entry.clone())?;
+            }
+        }
         if let Some(raw) = provider
             .meta
             .as_ref()

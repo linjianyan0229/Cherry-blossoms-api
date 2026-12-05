@@ -25,7 +25,7 @@ use crate::services::session_usage::{
     SyncCursors,
 };
 use crate::services::sql_helpers::INPUT_TOKEN_SEMANTICS_FRESH;
-use crate::services::usage_stats::{find_model_pricing, proxy_request_id_exists};
+use crate::services::usage_stats::{find_provider_model_pricing, proxy_request_id_exists};
 use crate::zcode_config::get_zcode_usage_db_path;
 use rust_decimal::Decimal;
 use std::collections::{HashMap, HashSet};
@@ -479,17 +479,18 @@ fn insert_zcode_usage_on_conn(
         message_id: None,
     };
 
-    if !pricing_cache.contains_key(&model_id) {
-        pricing_cache.insert(model_id.clone(), find_model_pricing(conn, &model_id));
-    }
-    let pricing = pricing_cache.get(&model_id).and_then(|p| p.as_ref());
-    let [input_cost, output_cost, cache_read_cost, cache_creation_cost, total_cost] =
-        cost_columns("zcode", &usage, pricing, Decimal::ONE);
-
     let provider_id = row
         .provider_id
         .clone()
         .unwrap_or_else(|| "_zcode_session".to_string());
+    let pricing_key = serde_json::to_string(&(&provider_id, &model_id))
+        .map_err(|error| AppError::Config(error.to_string()))?;
+    let pricing = pricing_cache
+        .entry(pricing_key)
+        .or_insert_with(|| find_provider_model_pricing(conn, "zcode", &provider_id, &model_id))
+        .as_ref();
+    let [input_cost, output_cost, cache_read_cost, cache_creation_cost, total_cost] =
+        cost_columns("zcode", &usage, pricing, Decimal::ONE);
 
     let status_code = status_to_code(&row.status);
     let error_message = format_error_message(row);
@@ -568,6 +569,35 @@ mod tests {
             error_code: None,
             error_message: None,
         }
+    }
+
+    #[test]
+    fn provider_pricing_cache_isolated_within_session_import() -> Result<(), AppError> {
+        let db = Database::memory()?;
+        let conn = lock_conn!(db.conn);
+        for (id, cost) in [("a", "2"), ("b", "5")] {
+            let meta = serde_json::json!({"modelPricing": [{"modelId":"shared-model", "displayName":"Shared", "inputCostPerMillion":cost, "outputCostPerMillion":"0", "cacheReadCostPerMillion":"0", "cacheCreationCostPerMillion":"0"}]}).to_string();
+            conn.execute("INSERT INTO providers (id, app_type, name, settings_config, meta) VALUES (?1,'zcode',?1,'{}',?2)", rusqlite::params![id, meta])?;
+        }
+        let mut cache = HashMap::new();
+        for (id, expected) in [("a", "2"), ("b", "5")] {
+            let mut row = sample_row(id);
+            row.provider_id = Some(id.into());
+            row.model_id = Some("shared-model".into());
+            row.input_tokens = 1_000_000;
+            row.output_tokens = 0;
+            assert!(insert_zcode_usage_on_conn(&conn, &row, id, &mut cache)?);
+            let cost: String = conn.query_row(
+                "SELECT total_cost_usd FROM proxy_request_logs WHERE request_id=?1",
+                [id],
+                |r| r.get(0),
+            )?;
+            assert_eq!(
+                cost.parse::<Decimal>().unwrap(),
+                expected.parse::<Decimal>().unwrap()
+            );
+        }
+        Ok(())
     }
 
     #[test]

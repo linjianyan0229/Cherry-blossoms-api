@@ -10,6 +10,7 @@ import type {
   LogFilters,
   UsageRangeSelection,
   UsageScopeFilters,
+  ProviderPricingScope,
 } from "@/types/usage";
 
 const DEFAULT_REFETCH_INTERVAL_MS = 30000;
@@ -417,7 +418,14 @@ export function useModelPricing() {
   });
 }
 
-export function useUpdateModelPricing() {
+export function useProviderModelPricing() {
+  return useQuery({
+    queryKey: [...usageKeys.all, "provider-pricing"],
+    queryFn: usageApi.getProviderModelPricing,
+  });
+}
+
+export function useUpdateModelPricing(scope?: ProviderPricingScope) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -429,27 +437,41 @@ export function useUpdateModelPricing() {
       cacheReadCost: string;
       cacheCreationCost: string;
     }) =>
-      usageApi.updateModelPricing(
-        params.modelId,
-        params.displayName,
-        params.inputCost,
-        params.outputCost,
-        params.cacheReadCost,
-        params.cacheCreationCost,
-      ),
+      scope
+        ? usageApi.updateProviderModelPricing(scope, {
+            modelId: params.modelId,
+            displayName: params.displayName,
+            inputCostPerMillion: params.inputCost,
+            outputCostPerMillion: params.outputCost,
+            cacheReadCostPerMillion: params.cacheReadCost,
+            cacheCreationCostPerMillion: params.cacheCreationCost,
+          })
+        : usageApi.updateModelPricing(
+            params.modelId,
+            params.displayName,
+            params.inputCost,
+            params.outputCost,
+            params.cacheReadCost,
+            params.cacheCreationCost,
+          ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: usageKeys.all });
+      if (scope) queryClient.invalidateQueries({ queryKey: ["providers"] });
     },
   });
 }
 
-export function useDeleteModelPricing() {
+export function useDeleteModelPricing(scope?: ProviderPricingScope) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (modelId: string) => usageApi.deleteModelPricing(modelId),
+    mutationFn: (modelId: string) =>
+      scope
+        ? usageApi.deleteProviderModelPricing(scope, modelId)
+        : usageApi.deleteModelPricing(modelId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: usageKeys.all });
+      if (scope) queryClient.invalidateQueries({ queryKey: ["providers"] });
     },
   });
 }

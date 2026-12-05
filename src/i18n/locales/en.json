@@ -3012,6 +3012,16 @@
       "configurePricing": "Configure model pricing"
     },
     "pricing": {
+      "scope": "Pricing scope",
+      "publicScope": "Public pricing (models.dev)",
+      "publicHint": "Shared by all providers and updated by models.dev sync.",
+      "providerHint": "Provider prices take priority; other models use public prices. Sync and overrides never overwrite each other. Applies to attributed requests; existing billed costs are preserved. The provider multiplier still applies.",
+      "providerEditing": "Editing prices for {{name}} only. Public pricing and other providers are unaffected.",
+      "customPrice": "Custom",
+      "inheritedPrice": "Public",
+      "restorePublic": "Use public pricing",
+      "restoreDesc": "Remove this override? Future estimates will use public prices. Existing billed costs are preserved.",
+      "providerLoadError": "Could not load the provider. Refresh and try again.",
       "modelsDevTitle": "models.dev sync · {{status}}",
       "modelsDevHelpTitle": "How models.dev sync works",
       "modelsDevHelp": "Fetches the latest prices for the selected models at startup, at most every 6 hours; common models can be included automatically.",

@@ -8,7 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useUpdateModelPricing } from "@/lib/query/usage";
-import { isNonNegativeDecimalString, type ModelPricing } from "@/types/usage";
+import {
+  isNonNegativeDecimalString,
+  type ModelPricing,
+  type ProviderPricingScope,
+} from "@/types/usage";
 import { ModelsDevPickerDialog } from "./ModelsDevPickerDialog";
 
 interface PricingEditModalProps {
@@ -16,6 +20,7 @@ interface PricingEditModalProps {
   model: ModelPricing;
   isNew?: boolean;
   onClose: () => void;
+  providerScope?: ProviderPricingScope;
 }
 
 const PRICE_INPUT_STEP = "0.0001";
@@ -25,9 +30,10 @@ export function PricingEditModal({
   model,
   isNew = false,
   onClose,
+  providerScope,
 }: PricingEditModalProps) {
   const { t } = useTranslation();
-  const updatePricing = useUpdateModelPricing();
+  const updatePricing = useUpdateModelPricing(providerScope);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -113,6 +119,13 @@ export function PricingEditModal({
         </Button>
       }
     >
+      {providerScope && (
+        <p className="mb-4 text-caption text-fg-2">
+          {t("usage.pricing.providerEditing", {
+            name: providerScope.providerName,
+          })}
+        </p>
+      )}
       {isNew && (
         <div className="mb-6 flex items-center gap-2 rounded-panel border border-border bg-subtle px-3 py-2.5">
           <Button
@@ -248,6 +261,7 @@ export function PricingEditModal({
 
       {isNew && isPickerOpen && (
         <ModelsDevPickerDialog
+          providerScope={providerScope}
           open={isPickerOpen}
           onClose={() => setIsPickerOpen(false)}
           onImported={() => {

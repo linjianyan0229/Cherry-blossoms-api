@@ -2374,8 +2374,24 @@ impl Database {
         conn: &Connection,
         only_model_id: Option<&str>,
     ) -> Result<u64, AppError> {
+        Self::backfill_missing_usage_costs_scoped(conn, only_model_id, None)
+    }
+
+    pub(crate) fn backfill_missing_usage_costs_for_provider_on_conn(
+        conn: &Connection,
+        app_type: &str,
+        provider_id: &str,
+    ) -> Result<u64, AppError> {
+        Self::backfill_missing_usage_costs_scoped(conn, None, Some((app_type, provider_id)))
+    }
+
+    fn backfill_missing_usage_costs_scoped(
+        conn: &Connection,
+        only_model_id: Option<&str>,
+        provider: Option<(&str, &str)>,
+    ) -> Result<u64, AppError> {
         let fresh_input = fresh_input_sql("");
-        let base_sql = format!(
+        let mut base_sql = format!(
             "SELECT request_id, provider_id, NULL AS provider_name, app_type, model, request_model,
                         cost_multiplier,
                         input_tokens, output_tokens, cache_read_tokens, cache_creation_tokens,
@@ -2390,7 +2406,12 @@ impl Database {
                     OR cache_read_tokens > 0 OR cache_creation_tokens > 0)"
         );
 
-        let mut logs = {
+        let mut logs = if let Some((app_type, provider_id)) = provider {
+            base_sql.push_str(" AND app_type = ?1 AND provider_id = ?2");
+            let mut stmt = conn.prepare(&base_sql)?;
+            let rows = stmt.query_map(params![app_type, provider_id], row_to_request_log_detail)?;
+            rows.collect::<Result<Vec<_>, _>>()?
+        } else {
             let mut stmt = conn.prepare(&base_sql)?;
             let rows = stmt.query_map([], row_to_request_log_detail)?;
             rows.collect::<Result<Vec<_>, _>>()?
@@ -2546,12 +2567,16 @@ impl Database {
         conn: &Connection,
         cache: &mut HashMap<String, PricingInfo>,
         model: &str,
+        app_type: &str,
+        provider_id: &str,
     ) -> Result<Option<PricingInfo>, AppError> {
-        if let Some(info) = cache.get(model) {
+        let key = serde_json::to_string(&(app_type, provider_id, model))
+            .map_err(|e| AppError::Config(e.to_string()))?;
+        if let Some(info) = cache.get(&key) {
             return Ok(Some(info.clone()));
         }
 
-        let row = find_model_pricing_row(conn, model)?;
+        let row = find_provider_model_pricing_row(conn, app_type, provider_id, model)?;
         let Some((input, output, cache_read, cache_creation)) = row else {
             return Ok(None);
         };
@@ -2567,7 +2592,7 @@ impl Database {
                 .map_err(|e| AppError::Database(format!("解析缓存写入价格失败: {e}")))?,
         };
 
-        cache.insert(model.to_string(), pricing.clone());
+        cache.insert(key, pricing.clone());
         Ok(Some(pricing))
     }
 
@@ -2586,10 +2611,22 @@ impl Database {
             .as_deref()
             .filter(|pm| !is_placeholder_pricing_model(pm))
         {
-            return Self::get_model_pricing_cached(conn, cache, pricing_model);
+            return Self::get_model_pricing_cached(
+                conn,
+                cache,
+                pricing_model,
+                &log.app_type,
+                &log.provider_id,
+            );
         }
 
-        if let Some(pricing) = Self::get_model_pricing_cached(conn, cache, &log.model)? {
+        if let Some(pricing) = Self::get_model_pricing_cached(
+            conn,
+            cache,
+            &log.model,
+            &log.app_type,
+            &log.provider_id,
+        )? {
             return Ok(Some(pricing));
         }
 
@@ -2609,7 +2646,7 @@ impl Database {
             return Ok(None);
         }
 
-        Self::get_model_pricing_cached(conn, cache, request_model)
+        Self::get_model_pricing_cached(conn, cache, request_model, &log.app_type, &log.provider_id)
     }
 }
 
@@ -2680,6 +2717,81 @@ pub(crate) fn find_model_pricing_row(
     model: &str,
 ) -> Result<Option<PricingRow>, AppError> {
     lookup_model_pricing(conn, model)
+}
+
+/// Resolve provider overrides before the public catalog. Use the existing
+/// namespace/date/reasoning normalization, but never borrow an override from
+/// a neighboring model via the public catalog's fuzzy prefix fallback.
+pub(crate) fn find_provider_model_pricing_row(
+    conn: &Connection,
+    app_type: &str,
+    provider_id: &str,
+    model: &str,
+) -> Result<Option<PricingRow>, AppError> {
+    if let Some(row) = find_provider_model_override_row(conn, app_type, provider_id, model)? {
+        return Ok(Some(row));
+    }
+    find_model_pricing_row(conn, model)
+}
+
+fn find_provider_model_override_row(
+    conn: &Connection,
+    app_type: &str,
+    provider_id: &str,
+    model: &str,
+) -> Result<Option<PricingRow>, AppError> {
+    if is_placeholder_pricing_model(model) {
+        return Ok(None);
+    }
+    let overrides = super::provider_pricing::load_on_conn(conn, app_type, provider_id)?;
+    // Preserve explicit upstream IDs (including namespaces) before normalizing aliases.
+    let model_ids = std::iter::once(model.trim().to_string()).chain(
+        model_pricing_candidates(model)
+            .into_iter()
+            .map(|candidate| candidate.model_id),
+    );
+    for model_id in model_ids {
+        if let Some(entry) = overrides
+            .iter()
+            .find(|entry| entry.model_id.trim().eq_ignore_ascii_case(&model_id))
+        {
+            return Ok(Some((
+                entry.input_cost_per_million.clone(),
+                entry.output_cost_per_million.clone(),
+                entry.cache_read_cost_per_million.clone(),
+                entry.cache_creation_cost_per_million.clone(),
+            )));
+        }
+    }
+    Ok(None)
+}
+
+pub(crate) fn find_provider_model_pricing(
+    conn: &Connection,
+    app_type: &str,
+    provider_id: &str,
+    model: &str,
+) -> Option<ModelPricing> {
+    find_provider_model_pricing_row(conn, app_type, provider_id, model)
+        .ok()
+        .flatten()
+        .and_then(|(input, output, read, write)| {
+            ModelPricing::from_strings(&input, &output, &read, &write).ok()
+        })
+}
+
+pub(crate) fn find_provider_model_override(
+    conn: &Connection,
+    app_type: &str,
+    provider_id: &str,
+    model: &str,
+) -> Option<ModelPricing> {
+    find_provider_model_override_row(conn, app_type, provider_id, model)
+        .ok()
+        .flatten()
+        .and_then(|(input, output, read, write)| {
+            ModelPricing::from_strings(&input, &output, &read, &write).ok()
+        })
 }
 
 #[cfg(test)]

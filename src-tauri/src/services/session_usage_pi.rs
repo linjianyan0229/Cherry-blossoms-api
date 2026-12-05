@@ -14,7 +14,7 @@ use crate::services::session_usage::{
     estimated_latency_ms, metadata_modified_nanos, update_sync_state_on_conn, SessionSyncResult,
 };
 use crate::services::sql_helpers::INPUT_TOKEN_SEMANTICS_FRESH;
-use crate::services::usage_stats::find_model_pricing;
+use crate::services::usage_stats::{find_model_pricing, find_provider_model_override};
 use rust_decimal::Decimal;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -1261,18 +1261,31 @@ fn insert_pi_record(
         model: Some(record.model.clone()),
         message_id: None,
     };
-    let costs = record.costs.reported().or_else(|| {
-        find_model_pricing(conn, &record.model).map(|pricing| {
-            let calculated =
-                CostCalculator::calculate_for_app(flavor.app_type, &usage, &pricing, Decimal::ONE);
-            (
-                calculated.input_cost,
-                calculated.output_cost,
-                calculated.cache_read_cost,
-                calculated.cache_creation_cost,
-                calculated.total_cost,
-            )
-        })
+    let override_pricing =
+        find_provider_model_override(conn, flavor.app_type, &record.provider_id, &record.model);
+    let reported = if override_pricing.is_some() {
+        None
+    } else {
+        record.costs.reported()
+    };
+    let costs = reported.or_else(|| {
+        override_pricing
+            .or_else(|| find_model_pricing(conn, &record.model))
+            .map(|pricing| {
+                let calculated = CostCalculator::calculate_for_app(
+                    flavor.app_type,
+                    &usage,
+                    &pricing,
+                    Decimal::ONE,
+                );
+                (
+                    calculated.input_cost,
+                    calculated.output_cost,
+                    calculated.cache_read_cost,
+                    calculated.cache_creation_cost,
+                    calculated.total_cost,
+                )
+            })
     });
     let (input_cost, output_cost, cache_read_cost, cache_write_cost, total_cost) =
         costs.unwrap_or((
@@ -1345,6 +1358,44 @@ mod tests {
         for line in lines {
             writeln!(file, "{line}").expect("write session line");
         }
+    }
+
+    #[test]
+    fn provider_pricing_overrides_attributed_session_cost_only() -> Result<(), AppError> {
+        let dir = tempfile::tempdir().unwrap();
+        let path = session_path(dir.path(), "provider-pricing");
+        let header = session_header("provider-pricing", None);
+        let line = |id: &str| {
+            serde_json::json!({
+            "type":"message", "id": id, "timestamp":"2023-11-14T22:13:25Z",
+            "message": {"role":"assistant", "provider": id, "model":"shared-model", "stopReason":"stop",
+                "usage":{"input":1000000,"output":0,"cacheRead":0,"cacheWrite":0,
+                    "cost":{"input":99,"output":0,"cacheRead":0,"cacheWrite":0,"total":99}}}
+        }).to_string()
+        };
+        write_lines(&path, &[&header, &line("a"), &line("b")]);
+        let db = Database::memory()?;
+        {
+            let conn = lock_conn!(db.conn);
+            let meta = serde_json::json!({"modelPricing":[{"modelId":"shared-model", "displayName":"Shared", "inputCostPerMillion":"2", "outputCostPerMillion":"0", "cacheReadCostPerMillion":"0", "cacheCreationCostPerMillion":"0"}]}).to_string();
+            conn.execute("INSERT INTO providers (id, app_type, name, settings_config, meta) VALUES ('a','pi','A','{}',?1)", [meta])?;
+        }
+        let result = sync_pi_files(&db, &PI, &[path]);
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        assert_eq!(result.imported, 2);
+        let conn = lock_conn!(db.conn);
+        for (provider, expected) in [("a", "2"), ("b", "99")] {
+            let cost: String = conn.query_row(
+                "SELECT total_cost_usd FROM proxy_request_logs WHERE provider_id=?1",
+                [provider],
+                |r| r.get(0),
+            )?;
+            assert_eq!(
+                cost.parse::<Decimal>().unwrap(),
+                expected.parse::<Decimal>().unwrap()
+            );
+        }
+        Ok(())
     }
 
     fn write_nested_lines(path: &Path, lines: &[&str]) {

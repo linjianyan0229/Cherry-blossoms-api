@@ -1,3 +1,5 @@
+import type { ModelPricing } from "@/types/usage";
+
 export type ProviderCategory =
   | "official" // 官方
   | "cn_official" // 开源官方（原"国产官方"）
@@ -188,6 +190,8 @@ export interface LocalProxyRequestOverrides {
 export interface ProviderMeta {
   /** Explicit multiplier for future local-proxy reference costs; absent means 1. */
   billingMultiplier?: string;
+  /** Per-model prices owned by this provider, independent of the public catalog. */
+  modelPricing?: ModelPricing[];
   // 自定义端点：以 URL 为键，值为端点信息
   custom_endpoints?: Record<string, CustomEndpoint>;
   // 是否在切换/同步到 live 时应用通用配置片段

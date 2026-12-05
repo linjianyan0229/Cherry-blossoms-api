@@ -2941,6 +2941,16 @@
       "configurePricing": "Model fiyatlandırmasını yapılandırma"
     },
     "pricing": {
+      "scope": "Fiyat kapsamı",
+      "publicScope": "Ortak fiyatlar (models.dev)",
+      "publicHint": "Tüm sağlayıcılar tarafından paylaşılır ve models.dev ile güncellenir.",
+      "providerHint": "Sağlayıcı fiyatları önceliklidir; diğerleri ortak fiyatları kullanır. Eşitleme ve özel fiyatlar birbirini değiştirmez. Sağlayıcısı bilinen isteklere uygulanır; hesaplanmış geçmiş korunur. Maliyet çarpanı geçerlidir.",
+      "providerEditing": "Yalnızca {{name}} fiyatları düzenlenir. Ortak fiyatlar ve diğer sağlayıcılar etkilenmez.",
+      "customPrice": "Özel",
+      "inheritedPrice": "Ortak",
+      "restorePublic": "Ortak fiyatı kullan",
+      "restoreDesc": "Özel fiyat kaldırılsın mı? Sonraki tahminler ortak fiyatı kullanır. Hesaplanmış geçmiş korunur.",
+      "providerLoadError": "Sağlayıcı yüklenemedi. Yenileyip tekrar deneyin.",
       "modelsDevTitle": "modeller.dev eşitlemeu · {{status}}",
       "modelsDevHelpTitle": "models.dev eşitlemeu nasıl çalışır?",
       "modelsDevHelp": "Başlangıçta seçilen modellerin en son fiyatlarını en fazla 6 saatte bir getirir; ortak modeller otomatik olarak dahil edilebilir.",

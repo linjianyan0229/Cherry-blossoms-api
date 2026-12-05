@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, afterAll, describe, expect, it, vi } from "vitest";
 
 import {
   PricingConfigPanel,
@@ -42,8 +42,28 @@ const ROWS: ModelPricing[] = [
   pricing("gpt-5", "GPT-5"),
 ];
 
+const PROVIDERS = [
+  {
+    appType: "claude",
+    providerId: "shared-id",
+    providerName: "Store",
+    models: [{ ...pricing("gpt-5", "GPT-5"), inputCostPerMillion: "8" }],
+  },
+  {
+    appType: "codex",
+    providerId: "shared-id",
+    providerName: "Store",
+    models: [{ ...pricing("gpt-5", "GPT-5"), inputCostPerMillion: "9" }],
+  },
+];
+
 vi.mock("@/lib/query/usage", () => ({
   useModelPricing: () => ({ data: ROWS, isLoading: false, error: null }),
+  useProviderModelPricing: () => ({
+    data: PROVIDERS,
+    isLoading: false,
+    error: null,
+  }),
   useDeleteModelPricing: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
@@ -66,12 +86,16 @@ vi.mock("@/components/usage/PricingEditModal", () => ({
   PricingEditModal: ({
     model,
     isNew,
+    providerScope,
   }: {
     model: ModelPricing;
     isNew?: boolean;
+    providerScope?: { appType: string; providerId: string };
   }) => (
     <div data-testid="pricing-edit-modal">
       {isNew ? "new" : "edit"}:{model.modelId}
+      {providerScope &&
+        ":" + providerScope.appType + ":" + providerScope.providerId}
     </div>
   ),
 }));
@@ -81,6 +105,65 @@ const modelIdsInTable = () =>
     .getAllByRole("row")
     .slice(1)
     .map((row) => row.querySelector(".font-mono")?.textContent);
+
+describe("provider pricing scope", () => {
+  const originalScroll = HTMLElement.prototype.scrollIntoView;
+  beforeAll(() => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+  });
+  afterAll(() => {
+    HTMLElement.prototype.scrollIntoView = originalScroll;
+  });
+  it("keeps public prices unchanged and separates same-ID providers across apps", async () => {
+    const user = userEvent.setup();
+    render(<PricingConfigPanel />);
+    const modelRow = () =>
+      screen.getByText("gpt-5", { selector: ".font-mono" }).closest("tr")!;
+    expect(within(modelRow()).getByText("$1.00")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("combobox", { name: "usage.pricing.scope" }),
+    );
+    await user.click(
+      screen.getByRole("option", { name: "Claude Code · Store" }),
+    );
+    expect(within(modelRow()).getByText("$8.00")).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: /usage.pricing.restorePublic/ }),
+    ).toHaveLength(1);
+    expect(
+      screen.queryByRole("button", { name: /usage.pricing.deleteAria/ }),
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("combobox", { name: "usage.pricing.scope" }),
+    );
+    await user.click(screen.getByRole("option", { name: "Codex · Store" }));
+    expect(within(modelRow()).getByText("$9.00")).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("combobox", { name: "usage.pricing.scope" }),
+    );
+    await user.click(
+      screen.getByRole("option", { name: "usage.pricing.publicScope" }),
+    );
+    expect(within(modelRow()).getByText("$1.00")).toBeInTheDocument();
+  });
+
+  it("edits an inherited public price within the selected provider scope", async () => {
+    const user = userEvent.setup();
+    render(<PricingConfigPanel />);
+    await user.click(
+      screen.getByRole("combobox", { name: "usage.pricing.scope" }),
+    );
+    await user.click(
+      screen.getByRole("option", { name: "Claude Code · Store" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: "usage.pricing.editAria:GPT-5 mini" }),
+    );
+    expect(screen.getByTestId("pricing-edit-modal")).toHaveTextContent(
+      "edit:gpt-5-mini:claude:shared-id",
+    );
+  });
+});
 
 describe("filterPricingByPrefix", () => {
   it("returns every row for a blank query", () => {

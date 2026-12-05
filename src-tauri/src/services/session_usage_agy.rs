@@ -206,6 +206,7 @@ fn costs(
     conn: &rusqlite::Connection,
     pricing_cache: &mut HashMap<String, Option<ModelPricing>>,
     model: &str,
+    provider_id: &str,
     tokens: [i64; 4],
 ) -> [String; 5] {
     let [input, output, cache_read, cache_write] =
@@ -220,8 +221,15 @@ fn costs(
         message_id: None,
     };
     let pricing = pricing_cache
-        .entry(model.to_string())
-        .or_insert_with(|| crate::services::usage_stats::find_model_pricing(conn, model));
+        .entry(serde_json::to_string(&(provider_id, model)).expect("string tuple"))
+        .or_insert_with(|| {
+            crate::services::usage_stats::find_provider_model_pricing(
+                conn,
+                "agy",
+                provider_id,
+                model,
+            )
+        });
     let Some(pricing) = pricing.as_ref() else {
         return std::array::from_fn(|_| "0".to_string());
     };
@@ -469,6 +477,7 @@ fn import_records_with_cursor(
             &tx,
             &mut pricing_cache,
             &model,
+            &provider_id,
             [input, output, cache, write],
         );
         // 原生库记的是精确值；读不到时耗时记 0、首字记 NULL，和其它会话日志一样表示「没有计时」。

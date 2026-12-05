@@ -3012,6 +3012,16 @@
       "configurePricing": "Modellpreise konfigurieren"
     },
     "pricing": {
+      "scope": "Preisbereich",
+      "publicScope": "Gemeinsame Preise (models.dev)",
+      "publicHint": "Von allen Anbietern geteilt und mit models.dev aktualisiert.",
+      "providerHint": "Anbieterpreise haben Vorrang; sonst gelten gemeinsame Preise. Synchronisierung und Anbieterpreise überschreiben einander nicht. Gilt für zuordenbare Anfragen; berechnete Kosten bleiben erhalten. Der Kostenfaktor gilt weiterhin.",
+      "providerEditing": "Nur Preise für {{name}} bearbeiten. Gemeinsame Preise und andere Anbieter bleiben unberührt.",
+      "customPrice": "Individuell",
+      "inheritedPrice": "Gemeinsam",
+      "restorePublic": "Gemeinsamen Preis verwenden",
+      "restoreDesc": "Individuellen Preis entfernen? Künftige Schätzungen verwenden gemeinsame Preise. Berechnete Kosten bleiben erhalten.",
+      "providerLoadError": "Anbieter konnte nicht geladen werden. Aktualisieren und erneut versuchen.",
       "modelsDevTitle": "models.dev-Synchronisierung · {{status}}",
       "modelsDevHelpTitle": "So funktioniert die models.dev-Synchronisierung",
       "modelsDevHelp": "Ruft beim Start die aktuellen Preise der ausgewählten Modelle ab, höchstens alle 6 Stunden; gängige Modelle können automatisch einbezogen werden.",

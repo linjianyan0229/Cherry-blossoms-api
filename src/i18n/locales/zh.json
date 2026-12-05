@@ -3012,6 +3012,16 @@
       "configurePricing": "配置模型定价"
     },
     "pricing": {
+      "scope": "定价范围",
+      "publicScope": "公共定价（models.dev）",
+      "publicHint": "公共价格供所有供应商共享，由 models.dev 同步更新。",
+      "providerHint": "供应商独立定价优先，其他模型使用公共价格。同步与独立定价互不覆盖。适用于能确定供应商的请求，已计费历史保持不变，供应商费用倍率继续生效。",
+      "providerEditing": "仅修改 {{name}} 的独立定价，不影响公共价格和其他供应商。",
+      "customPrice": "独立定价",
+      "inheritedPrice": "公共定价",
+      "restorePublic": "恢复公共价格",
+      "restoreDesc": "移除该独立定价？后续费用估算将使用公共价格，已计费历史保持不变。",
+      "providerLoadError": "无法读取供应商，请刷新后重试。",
       "modelsDevTitle": "models.dev 同步 · {{status}}",
       "modelsDevHelpTitle": "models.dev 同步怎么工作",
       "modelsDevHelp": "启动时拉取所选模型的最新价格，最多每 6 小时一次；可以自动包含常用模型。",

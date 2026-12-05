@@ -189,6 +189,39 @@ pub async fn get_model_pricing(
     run_db_query(&state, get_model_pricing_blocking).await
 }
 
+#[tauri::command]
+pub async fn get_provider_model_pricing(
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::services::provider_pricing::ProviderPricing>, AppError> {
+    run_db_query(&state, crate::services::provider_pricing::list).await
+}
+
+#[tauri::command]
+pub async fn update_provider_model_pricing(
+    state: State<'_, AppState>,
+    app_type: String,
+    provider_id: String,
+    entry: ModelPricingInfo,
+) -> Result<(), AppError> {
+    run_db_query(&state, move |db| {
+        crate::services::provider_pricing::update(db, &app_type, &provider_id, entry)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn delete_provider_model_pricing(
+    state: State<'_, AppState>,
+    app_type: String,
+    provider_id: String,
+    model_id: String,
+) -> Result<(), AppError> {
+    run_db_query(&state, move |db| {
+        crate::services::provider_pricing::delete(db, &app_type, &provider_id, &model_id)
+    })
+    .await
+}
+
 fn get_model_pricing_blocking(
     db: &crate::database::Database,
 ) -> Result<Vec<ModelPricingInfo>, AppError> {

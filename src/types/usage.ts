@@ -98,6 +98,16 @@ export interface ModelPricing {
   cacheCreationCostPerMillion: string;
 }
 
+export interface ProviderPricingScope {
+  appType: string;
+  providerId: string;
+  providerName: string;
+}
+
+export interface ProviderModelPricing extends ProviderPricingScope {
+  models: ModelPricing[];
+}
+
 export interface ModelsDevSyncConfig {
   autoSyncEnabled: boolean;
   includeCommonModels: boolean;

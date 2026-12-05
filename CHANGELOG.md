@@ -7,14 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.59] - 2026-12-05
+
+### Added / 新增
+
+- Add provider-specific model prices with application/provider isolation, public-catalog fallback and restore-to-public controls. Editing or importing a provider price never changes the public catalog; models.dev synchronization never overwrites provider prices.
+  新增供应商独立模型定价，按应用与供应商隔离，支持公共价格回退和恢复。独立定价编辑与导入不影响公共价格，models.dev 同步不覆盖供应商价格。
+- Apply provider prices to proxy billing, missing-cost backfills and attributable session imports, retaining existing nonzero costs and provider multipliers.
+  代理计费、缺失费用回填和可识别供应商的会话导入统一优先使用独立价格，保留已有非零费用和供应商费用倍率。
+
+See the [v4.0.59 release notes](docs/release-notes/v4.0.59-zh.md).
+
 ### Upstream integration / 上游同步
 
 - Integrate 18 upstream commits from f5cf2112 through 14507cba, including upstream v4.0.48 and the subsequent custom application directory support.
   同步上游 v4.0.48 及其后续应用自定义目录支持，共 18 个提交。
 - Include Qoder additive provider cards and edition switching, Antigravity account synchronization, Codex Copilot reasoning and Gemini web-search compatibility, pricing data, onboarding and dependency fixes.
   纳入 Qoder 累加式供应商与版本切换、Antigravity 账号同步、Codex 推理及搜索兼容、价格数据、引导和依赖修复。
-- Preserve fork multi-Key scheduling, concurrent request copies, session rotation, request logs, local candy tests and compact model summaries. Keep version 4.0.58 and existing release metadata; this integration does not publish installation packages.
-  保留本项目多 Key 调度、并发副本、会话轮换、请求日志、本机糖果测试及单行摘要；版本仍为 4.0.58，本次只同步源码，不发布安装包。
+- Preserve fork multi-Key scheduling, concurrent request copies, session rotation, request logs, local candy tests and compact model summaries. This release packages the integration previously delivered as a source-only update on 4.0.58.
+  保留本项目多 Key 调度、并发副本、会话轮换、请求日志、本机糖果测试及单行摘要；本版将此前在 4.0.58 上仅同步的源码更新一并打包发布。
 
 See the archived [upstream v4.0.48 release notes](docs/release-notes/upstream/v4.0.48-zh.md). The fork's earlier v4.0.48 release notes remain unchanged.
 

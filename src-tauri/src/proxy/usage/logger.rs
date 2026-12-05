@@ -1,6 +1,6 @@
 //! Usage Logger - 记录 API 请求使用情况
 
-use super::calculator::{CostBreakdown, CostCalculator, ModelPricing};
+use super::calculator::{CostBreakdown, CostCalculator};
 use super::parser::TokenUsage;
 use crate::app_config::AppType;
 use crate::database::{Database, PRICING_SOURCE_REQUEST, PRICING_SOURCE_RESPONSE};
@@ -316,11 +316,6 @@ impl<'a> UsageLogger<'a> {
         self.log_request(&log)
     }
 
-    /// 获取模型定价
-    pub fn get_model_pricing(&self, model_id: &str) -> Result<Option<ModelPricing>, AppError> {
-        self.db.cached_model_pricing(model_id)
-    }
-
     /// 获取计费模式来源（按请求模型 / 按返回模型），只读应用级全局配置
     pub fn resolve_pricing_model_source(&self, app_type: &str) -> String {
         // Claude Desktop 网关没有独立的全局计费配置（proxy_config 的 CHECK 不含
@@ -366,7 +361,9 @@ impl<'a> UsageLogger<'a> {
         is_streaming: bool,
         api_key_name: Option<String>,
     ) -> Result<(), AppError> {
-        let pricing = self.get_model_pricing(&pricing_model)?;
+        let pricing =
+            self.db
+                .cached_provider_model_pricing(&app_type, &provider_id, &pricing_model)?;
 
         let has_usage = usage.input_tokens > 0
             || usage.output_tokens > 0

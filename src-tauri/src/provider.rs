@@ -874,6 +874,13 @@ pub struct ProviderMeta {
     /// Explicit opt-in multiplier for future proxy cost estimates. Legacy costMultiplier remains inert.
     #[serde(rename = "billingMultiplier", skip_serializing_if = "Option::is_none")]
     pub billing_multiplier: Option<String>,
+    /// Independent per-model prices; public models.dev synchronization never writes these.
+    #[serde(
+        default,
+        rename = "modelPricing",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub model_pricing: Vec<crate::services::model_pricing::ModelPricingInfo>,
     /// 已停用：供应商级成本倍率。新版不再读取，只为与旧版设备同步时原样往返保留
     #[serde(rename = "costMultiplier", skip_serializing_if = "Option::is_none")]
     pub cost_multiplier: Option<String>,

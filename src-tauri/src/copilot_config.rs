@@ -1952,7 +1952,9 @@ mod tests {
     }
 
     #[test]
+    #[serial]
     fn launch_clears_every_byok_variable_and_selects_the_card_model() {
+        let _home = crate::test_support::TestHome::new();
         let launch = prepare_launch("deepseek", &card()).unwrap();
         assert!(launch.byok);
         assert_eq!(launch.model.as_deref(), Some("deepseek/m1"));

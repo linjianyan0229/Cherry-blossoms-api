@@ -7,7 +7,7 @@ use direct::{Answer, ApiClient};
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use futures::{stream::FuturesUnordered, StreamExt};
@@ -240,6 +240,23 @@ pub struct ModelIntelligenceTestService {
     started: Arc<AtomicBool>,
 }
 
+#[derive(Clone)]
+pub(crate) struct WeakModelIntelligenceTestService {
+    db: Weak<Database>,
+    running: Weak<Mutex<HashSet<String>>>,
+    started: Weak<AtomicBool>,
+}
+
+impl WeakModelIntelligenceTestService {
+    pub(crate) fn upgrade(&self) -> Option<ModelIntelligenceTestService> {
+        Some(ModelIntelligenceTestService {
+            db: self.db.upgrade()?,
+            running: self.running.upgrade()?,
+            started: self.started.upgrade()?,
+        })
+    }
+}
+
 struct RunningGuard {
     running: Arc<Mutex<HashSet<String>>>,
     provider_id: String,
@@ -254,6 +271,14 @@ impl Drop for RunningGuard {
 }
 
 impl ModelIntelligenceTestService {
+    pub(crate) fn downgrade(&self) -> WeakModelIntelligenceTestService {
+        WeakModelIntelligenceTestService {
+            db: Arc::downgrade(&self.db),
+            running: Arc::downgrade(&self.running),
+            started: Arc::downgrade(&self.started),
+        }
+    }
+
     pub fn new(db: Arc<Database>) -> Self {
         Self {
             db,

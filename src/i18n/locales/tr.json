@@ -336,7 +336,7 @@
         "maxOutputTokens": "Azami çıktı",
         "limitsHelp": "agy yalnızca Gemini, GPT ve Claude modellerinin bağlam penceresini bilir. Diğer modeller (DeepSeek, Kimi veya Qwen gibi) bir bağlam penceresi ister, yoksa her agy turu hata verir; yalnızca bağlam penceresiyle 4096 çıktı token'ı alırlar. Çıktı sınırını bağlam penceresiyle birlikte, en az iki katı büyüklükte ayarlayın. Listeden model seçince değerler models.dev'den doldurulur.",
         "effortVariants": "Muhakeme Seviyeleri",
-        "effortVariantsHelp": "Seçtiğiniz seviyeler, agy'nin model menüsünde geçiş yapabileceğiniz muhakeme seçenekleri olur. Yalnızca Yönlendirme veya Birleştirme modunda etkilidir, doğrudan bağlantıda henüz etkili değildir. Listeden model seçince otomatik doldurulur.",
+        "effortVariantsHelp": "Seçtiğiniz seviyeler, agy'nin model menüsünde geçiş yapabileceğiniz muhakeme seçenekleri olur. Yönlendirme ve Birleştirme modlarında etkilidir. Doğrudan bağlantıda yalnızca Gemini 4 (Argon, Carbon, Hydrogen, Neon) için geçerlidir: xhigh yalnızca yerel Gemini protokolünde Hydrogen ve Neon için kullanılabilir, max kullanılamaz. Listeden model seçince otomatik doldurulur.",
         "imageInput": "Görüntü girişini destekler",
         "imageInputHelp": "agy yalnızca kimliğinde gemini, claude veya gpt geçen modellerin görüntü okumasına izin verir; diğer modeller \"not supported by the current model\" hatası verir. Üst akış modeli görüntü görebiliyorsa bunu açın. Listeden model seçtiğinizde models.dev'e göre otomatik açılır.",
         "imageInputGenaiOnly": "OpenAI uyumlu protokolde agy görüntüleri üst akışa göndermez; bu anahtar yalnızca Gemini yerel protokolünde çalışır.",
@@ -1120,7 +1120,12 @@
           "xfce4Terminal": "Xfce4 Terminali",
           "alacritty": "Alacritty",
           "kitty": "Kitty",
-          "ghostty": "Ghostty"
+          "ghostty": "Ghostty",
+          "ptyxis": "Ptyxis",
+          "gnomeConsole": "GNOME Console",
+          "terminator": "Terminator",
+          "wezterm": "WezTerm",
+          "foot": "foot"
         }
       }
     },
@@ -1291,7 +1296,11 @@
       "about": "Hakkında"
     },
     "appConfig": {
-      "configDir": "Yapılandırma dizini"
+      "configDir": "Yapılandırma dizini",
+      "quickJump": "Hızlı geçiş",
+      "unsavedChanges": "Kaydedilmemiş değişiklikler",
+      "scrollUp": "Uygulama listesini yukarı kaydır",
+      "scrollDown": "Uygulama listesini aşağı kaydır"
     },
     "routing": {
       "service": "Hizmet"
@@ -2353,6 +2362,9 @@
     "reasoningModeHint": "Yukarı akış Chat API düşünmeyi açıp kapatabildiğinde açın. Kimi, GLM ve Qwen genellikle bunu yapabilir.",
     "reasoningEffortToggle": "Muhakeme Çabasını Destekler",
     "reasoningEffortHint": "Yukarı akış, düşük/yüksek/maks. gibi düşünme derinliğini desteklediğinde açın. Ayrıca düşünme modunu açar ve Codex'nin muhakeme çabasını yukarı akış Sohbet parametresine eşler.",
+    "thinkingParamLabel": "Düşünme anahtarı alanı",
+    "thinkingParamHint": "Yukarı akışa düşünmeyi açıp kapatmasını bildiren istek alanı. Yukarı akış yalnızca reasoning_effort kabul edip thinking alanını reddediyorsa \"Gönderme\" seçeneğini seçin.",
+    "thinkingParamNone": "Gönderme",
     "reasoningGroupTitle": "Muhakeme Yeteneği",
     "keyFieldsHint": "Uç nokta, anahtar, model, akıl yürütme çabası, bağlam penceresi ve uyumluluk anahtarları sağlayıcıyı takip eder; geri kalan her şey, kaydedildikten sonra her sağlayıcı için geçerli olan genel bir Codex ayarıdır.",
     "inactiveFieldsHint": "Bu sağlayıcıya daha eski bir sürümle kaydedilmiş; geçiş artık bunları uygulamamaktadır. TOML'yi kopyalamak ve ihtiyacınız varsa yukarıya yapıştırmak için birine tıklayın.",
@@ -4579,6 +4591,7 @@
     "desktopConnected": "Bağlı",
     "desktopNotConnected": "Bağlı değil",
     "newVersion": "{{version}} mevcut",
+    "notDetected": "Algılanamadı",
     "notRunnable": "Çalıştırılamıyor",
     "updateNeedsNode": "{{version}} sürümü Node {{required}} gerektiriyor; bu kurulumda Node {{current}} çalışıyor. Önce Node'u yükseltin.",
     "otherInstalls": "{{count}} daha fazla yükleme",
@@ -4671,7 +4684,9 @@
       "officialLoginPaused": "Codex resmî girişi duraklatıldı",
       "officialLoginPausedBody": "Resmî modeller kullanılamaz ve Codex kenar çubuğundaki Projeler altında bulunan mevcut oturumlarınız şimdilik gizlenir. Resmî kota geri geldiğinde “Resmî girişi sürdür” düğmesine tıklayın, ardından Codex'ten tamamen çıkıp yeniden açın.",
       "resumeOfficialLogin": "Resmî girişi sürdür",
-      "attachFailed": "{{mode}} önceki başlangıçta yeniden bağlanamadığı için {{app}} doğrudan bağlantıya döndü."
+      "attachFailed": "{{mode}} önceki başlangıçta yeniden bağlanamadığı için {{app}} doğrudan bağlantıya döndü.",
+      "agyAdminGateway": "Sistem genelindeki bir Antigravity yapılandırması, CC Switch ayarlarını geçersiz kılıyor.",
+      "agyAdminGatewayBody": "{{path}} dosyasında bir ağ geçidi etkin. Antigravity öncelikle bu dosyadaki URL, anahtar, model ve diğer ayarları kullanır; bu nedenle burada sağlayıcı değiştirmek veya Google girişine dönmek etkili olmayabilir. CC Switch bu dosyayı değiştirmez. Dosyayı şirketiniz dağıttıysa yöneticinize başvurun. Kendiniz eklediyseniz dosyayı yeniden adlandırın veya silin (yönetici yetkisi gerekir), ardından Antigravity'yi yeniden başlatın."
     },
     "toast": {
       "enteredRoute": "{{app}} artık yönlendirme yapıyor → {{provider}}.",

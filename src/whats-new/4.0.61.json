@@ -1,0 +1,34 @@
+{
+  "version": "4.0.61",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.61",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "同步官方 4.0.50 及后续修复，保留多 Key、并发请求与独立定价",
+      "zh-TW": "同步官方 4.0.50 及後續修復，保留多 Key、並行請求與獨立定價",
+      "en": "Sync upstream 4.0.50 and later fixes, retaining multi-key, concurrency and provider prices",
+      "ja": "公式 4.0.50 以降を統合。複数キー・並行リクエスト・個別料金を維持"
+    },
+    {
+      "type": "new",
+      "zh": "Antigravity 支持 Gemini 4 思考档位与模型表导入",
+      "zh-TW": "Antigravity 支援 Gemini 4 思考檔位與模型表匯入",
+      "en": "Antigravity supports Gemini 4 thinking levels and model-table imports",
+      "ja": "Antigravity の Gemini 4 思考レベルとモデル表インポートに対応"
+    },
+    {
+      "type": "improve",
+      "zh": "用量统计支持表头排序，应用配置增加快速导航与统一排序",
+      "zh-TW": "用量統計支援表頭排序，應用設定增加快速導覽與統一排序",
+      "en": "Sort usage tables by column; navigate app settings with a consistent application order",
+      "ja": "使用量表の列ソート、設定のクイック移動、アプリ順序の統一に対応"
+    },
+    {
+      "type": "fix",
+      "zh": "修复历史用量、文本附件、模型列表及后台路由状态恢复兼容问题",
+      "zh-TW": "修復歷史用量、文字附件、模型清單及背景路由狀態還原相容問題",
+      "en": "Fix historical usage, text attachments, model lists and headless routing state restoration",
+      "ja": "過去の使用量、テキスト添付、モデル一覧、バックグラウンド状態復元を修正"
+    }
+  ]
+}

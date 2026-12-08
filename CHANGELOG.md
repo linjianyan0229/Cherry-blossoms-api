@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.61] - 2026-12-08
+
+### Upstream integration / 上游同步
+
+- Integrate 60 official commits after `14507cba` through `9e598900b54050701c60b485979c17e43e2a7c2f`, including upstream v4.0.49, v4.0.50 and subsequent main-branch fixes.
+  同步官方 v4.0.49、v4.0.50 及其后主分支修复，共 60 个提交。
+- Add Antigravity Gemini 4 thinking levels and model-table deep links, WorkBuddy presets, application ordering and settings navigation, sortable usage tables, tool-detection retries and terminal alias preservation.
+  纳入 Antigravity Gemini 4 思考档位与模型表深链接、WorkBuddy 预设、应用排序与配置导航、用量表排序、工具探测重试和终端别名保留。
+- Include Responses prompt-cache improvements, text-attachment conversion, system root certificates, Codex quota refresh, Antigravity historical usage recovery, DeepSeek compaction usage, OpenCode save rollback and WebDAV retry fixes.
+  纳入 Responses 提示缓存、文本附件转换、系统证书、Codex 配额刷新、Antigravity 历史用量恢复、DeepSeek 压缩用量、OpenCode 保存回滚和 WebDAV 重试修复。
+
+### Compatibility / 兼容适配
+
+- Preserve multi-key scheduling, concurrent replicas, session rotation, upstream request logs, local model tests, provider-specific prices and the fork's signed updater channel.
+  保留多 Key 调度、并发副本、会话轮换、上游请求日志、本地模型测试、供应商独立定价与本项目签名更新渠道。
+- Restore the existing model-test service through weak references when upstream's headless failover reconstructs application state; retain in-flight task guards and scheduler state without prolonging service lifetime.
+  适配上游无界面故障切换的状态恢复，通过弱引用共享已有模型测试服务，保留进行中的任务锁和调度状态，避免延长服务生命周期。
+- Keep this fork's v4.0.49/v4.0.50 release history and archive the corresponding official notes separately. Adopt upstream's sequential macOS library/integration tests while retaining this fork's runners and release workflow.
+  保留本项目 v4.0.49/v4.0.50 历史说明，官方同号说明单独归档；采用上游 macOS 单元与集成测试分段执行，保留本项目构建节点和发布流程。
+
+See the [v4.0.61 release notes](docs/release-notes/v4.0.61-zh.md) and archived [upstream v4.0.49/v4.0.50 changelog](docs/release-notes/upstream/CHANGELOG-v4.0.49-v4.0.50.md).
+
 ## [4.0.60] - 2026-12-05
 
 ### Added / 新增

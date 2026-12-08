@@ -2,6 +2,53 @@ use super::*;
 use axum::{extract::State, http::HeaderMap, routing::post, Json, Router};
 use serde_json::Value;
 
+#[test]
+#[serial_test::serial]
+fn headless_state_restores_the_same_test_service_without_retaining_it() {
+    let _home = crate::test_support::TestHome::new();
+    let state = AppState::new(Arc::new(Database::memory().unwrap()));
+    state
+        .model_intelligence_test
+        .running
+        .lock()
+        .unwrap()
+        .insert("in-flight-provider".into());
+    state
+        .model_intelligence_test
+        .started
+        .store(true, Ordering::SeqCst);
+    let weak = crate::store::WeakAppState::from_state(&state);
+    let restored = weak.upgrade(state.proxy_service.clone()).unwrap();
+    assert!(Arc::ptr_eq(
+        &state.model_intelligence_test.running,
+        &restored.model_intelligence_test.running
+    ));
+    assert!(restored
+        .model_intelligence_test
+        .running
+        .lock()
+        .unwrap()
+        .contains("in-flight-provider"));
+    assert!(restored
+        .model_intelligence_test
+        .started
+        .load(Ordering::SeqCst));
+    assert!(Arc::ptr_eq(
+        &state.model_intelligence_test.started,
+        &restored.model_intelligence_test.started
+    ));
+    assert!(Arc::ptr_eq(
+        &state.model_intelligence_test.db,
+        &restored.model_intelligence_test.db
+    ));
+    let proxy = state.proxy_service.clone();
+    let weak_test = state.model_intelligence_test.downgrade();
+    drop(restored);
+    drop(state);
+    assert!(weak_test.upgrade().is_none());
+    assert!(weak.upgrade(proxy).is_none());
+}
+
 fn provider(models: &[&str], multi_key: bool) -> Provider {
     let mut provider = Provider::with_id(
         "candy-provider".into(),

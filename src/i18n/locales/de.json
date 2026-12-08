@@ -336,7 +336,7 @@
         "maxOutputTokens": "Max. Ausgabe",
         "limitsHelp": "agy kennt das Kontextfenster nur bei Gemini-, GPT- und Claude-Modellen. Andere Modelle (etwa DeepSeek, Kimi oder Qwen) brauchen ein Kontextfenster, sonst schlägt jede agy-Runde fehl; mit nur einem Kontextfenster bekommen sie 4096 Ausgabe-Tokens. Gib das Kontextfenster zusammen mit dem Ausgabelimit an, mindestens doppelt so groß. Bei Auswahl aus der Liste werden die Werte aus models.dev ergänzt.",
         "effortVariants": "Reasoning-Stufen",
-        "effortVariantsHelp": "Die gewählten Stufen erscheinen im Modellmenü von agy als umschaltbare Denkstufen. Sie wirken nur im Modus Routing oder Aggregation, bei Direktverbindung vorerst nicht. Bei Auswahl eines Modells aus der Liste werden sie automatisch ausgefüllt.",
+        "effortVariantsHelp": "Die gewählten Stufen erscheinen im Modellmenü von agy als umschaltbare Denkstufen. Sie wirken in den Modi Routing und Aggregation. Bei Direktverbindung gelten sie nur für Gemini 4 (Argon, Carbon, Hydrogen, Neon): xhigh nur für Hydrogen und Neon mit dem nativen Gemini-Protokoll, max gar nicht. Bei Auswahl eines Modells aus der Liste werden sie automatisch ausgefüllt.",
         "imageInput": "Unterstützt Bildeingabe",
         "imageInputHelp": "agy lässt nur Modelle Bilder lesen, deren ID gemini, claude oder gpt enthält; bei anderen Modellen schlägt das mit „not supported by the current model“ fehl. Schalte es ein, wenn das Upstream-Modell Bilder sehen kann. Beim Auswählen eines Modells aus der Liste wird es anhand von models.dev eingeschaltet.",
         "imageInputGenaiOnly": "Mit dem OpenAI-kompatiblen Protokoll sendet agy keine Bilder an den Upstream; dieser Schalter wirkt nur mit dem nativen Gemini-Protokoll.",
@@ -1120,7 +1120,12 @@
           "xfce4Terminal": "Xfce4 Terminal",
           "alacritty": "Alacritty",
           "kitty": "Kitty",
-          "ghostty": "Ghostty"
+          "ghostty": "Ghostty",
+          "ptyxis": "Ptyxis",
+          "gnomeConsole": "GNOME Console",
+          "terminator": "Terminator",
+          "wezterm": "WezTerm",
+          "foot": "foot"
         }
       }
     },
@@ -1291,7 +1296,11 @@
       "about": "Über"
     },
     "appConfig": {
-      "configDir": "Konfigurationsverzeichnis"
+      "configDir": "Konfigurationsverzeichnis",
+      "quickJump": "Schnellzugriff",
+      "unsavedChanges": "Ungespeicherte Änderungen",
+      "scrollUp": "App-Liste nach oben scrollen",
+      "scrollDown": "App-Liste nach unten scrollen"
     },
     "routing": {
       "service": "Dienst"
@@ -2424,6 +2433,9 @@
     "reasoningModeHint": "Aktivieren, wenn die Upstream-Chat-API das Denken ein- und ausschalten kann. Kimi, GLM und Qwen können das in der Regel.",
     "reasoningEffortToggle": "Unterstützt Reasoning-Aufwand",
     "reasoningEffortHint": "Aktivieren, wenn der Upstream Denktiefe wie low/high/max unterstützt. Aktiviert auch den Denkmodus und ordnet das reasoning.effort von Codex dem Upstream-Chat-Parameter zu.",
+    "thinkingParamLabel": "Feld für den Denkschalter",
+    "thinkingParamHint": "Das Anfragefeld, mit dem dem Upstream mitgeteilt wird, ob das Denken ein- oder ausgeschaltet ist. Wählen Sie „Nicht senden“, wenn der Upstream nur reasoning_effort akzeptiert und ein thinking-Feld ablehnt.",
+    "thinkingParamNone": "Nicht senden",
     "reasoningGroupTitle": "Reasoning-Fähigkeit",
     "keyFieldsHint": "Endpunkt, Schlüssel, Modell, Reasoning-Aufwand, Kontextfenster und Kompatibilitätsschalter folgen dem Anbieter; alles andere ist eine globale Codex-Einstellung, die nach dem Speichern für jeden Anbieter gilt.",
     "inactiveFieldsHint": "Von einer älteren Version in diesem Anbieter gespeichert; beim Wechseln werden sie nicht mehr angewendet. Klicken Sie auf einen Eintrag, um sein TOML zu kopieren und oben einzufügen, falls Sie es brauchen.",
@@ -4653,6 +4665,7 @@
     "desktopConnected": "Verbunden",
     "desktopNotConnected": "Nicht verbunden",
     "newVersion": "{{version}} verfügbar",
+    "notDetected": "Nicht erkannt",
     "notRunnable": "Nicht ausführbar",
     "updateNeedsNode": "{{version}} erfordert Node {{required}}, diese Installation läuft aber mit Node {{current}}. Aktualisieren Sie zuerst Node.",
     "otherInstalls": "{{count}} weitere Installation(en)",
@@ -4742,7 +4755,9 @@
       "officialLoginPaused": "Offizielle Codex-Anmeldung pausiert",
       "officialLoginPausedBody": "Offizielle Modelle können nicht verwendet werden, und Ihre vorhandenen Threads unter „Projekte“ in der Codex-Seitenleiste sind vorerst ausgeblendet. Sobald das offizielle Kontingent wieder verfügbar ist, klicken Sie auf „Offizielle Anmeldung fortsetzen“ und beenden Sie Codex vollständig und öffnen es neu.",
       "resumeOfficialLogin": "Offizielle Anmeldung fortsetzen",
-      "attachFailed": "{{mode}} konnte sich beim letzten Mal nicht wieder verbinden, daher ist {{app}} auf Direkt zurückgegangen."
+      "attachFailed": "{{mode}} konnte sich beim letzten Mal nicht wieder verbinden, daher ist {{app}} auf Direkt zurückgegangen.",
+      "agyAdminGateway": "Eine systemweite Antigravity-Konfiguration überschreibt die Einstellungen von CC Switch.",
+      "agyAdminGatewayBody": "In {{path}} ist ein Gateway aktiviert. Antigravity verwendet vorrangig die URL, den API-Schlüssel, die Modelle und weitere Einstellungen aus dieser Datei. Ein Anbieterwechsel hier oder die Rückkehr zur Google-Anmeldung bleibt daher möglicherweise wirkungslos. CC Switch ändert die Datei nicht. Wurde sie von Ihrem Unternehmen bereitgestellt, wenden Sie sich an Ihren Administrator. Haben Sie sie selbst angelegt, benennen Sie sie um oder löschen Sie sie (Administratorrechte erforderlich) und starten Sie Antigravity neu."
     },
     "toast": {
       "enteredRoute": "{{app}} läuft jetzt über Routing → {{provider}}.",

@@ -336,7 +336,7 @@
         "maxOutputTokens": "Max output",
         "limitsHelp": "agy only knows the context window of Gemini, GPT and Claude models. Other models (such as DeepSeek, Kimi or Qwen) need a context window, or every agy turn fails; with a context window alone they get 4096 output tokens. Set the context window together with the output limit, at least twice as large. Picking a model from the list fills these from models.dev.",
         "effortVariants": "Reasoning Levels",
-        "effortVariantsHelp": "The levels you pick become thinking options you can switch between in agy's model menu. They only take effect in Routing or Aggregation mode, not yet when connecting directly. Picking a model from the list fills them in.",
+        "effortVariantsHelp": "The levels you pick become thinking options you can switch between in agy's model menu. They take effect in Routing and Aggregation mode. When connecting directly, only Gemini 4 (Argon, Carbon, Hydrogen, Neon) supports them: xhigh only for Hydrogen and Neon on the Gemini native protocol, and max not at all. Picking a model from the list fills them in.",
         "imageInput": "Supports image input",
         "imageInputHelp": "agy only lets models whose ID contains gemini, claude or gpt read images; other models fail with \"not supported by the current model\". Turn this on if the upstream model can see images. It is turned on from models.dev when you pick a model from the list.",
         "imageInputGenaiOnly": "With the OpenAI-compatible protocol agy does not send images upstream, so this switch only works with the Gemini native protocol.",
@@ -1120,7 +1120,12 @@
           "xfce4Terminal": "Xfce4 Terminal",
           "alacritty": "Alacritty",
           "kitty": "Kitty",
-          "ghostty": "Ghostty"
+          "ghostty": "Ghostty",
+          "ptyxis": "Ptyxis",
+          "gnomeConsole": "GNOME Console",
+          "terminator": "Terminator",
+          "wezterm": "WezTerm",
+          "foot": "foot"
         }
       }
     },
@@ -1291,7 +1296,11 @@
       "about": "About"
     },
     "appConfig": {
-      "configDir": "Config directory"
+      "configDir": "Config directory",
+      "quickJump": "Quick jump",
+      "unsavedChanges": "Unsaved changes",
+      "scrollUp": "Scroll apps up",
+      "scrollDown": "Scroll apps down"
     },
     "routing": {
       "service": "Service"
@@ -2424,6 +2433,9 @@
     "reasoningModeHint": "Turn on when the upstream Chat API can switch thinking on and off. Kimi, GLM and Qwen usually can.",
     "reasoningEffortToggle": "Supports Reasoning Effort",
     "reasoningEffortHint": "Turn on when the upstream supports thinking depth such as low/high/max. Also turns on thinking mode and maps Codex's reasoning.effort to the upstream Chat parameter.",
+    "thinkingParamLabel": "Thinking toggle field",
+    "thinkingParamHint": "The request field that tells the upstream to turn thinking on or off. Choose \"Don't send\" when the upstream only accepts reasoning_effort and rejects a thinking field.",
+    "thinkingParamNone": "Don't send",
     "reasoningGroupTitle": "Reasoning Capability",
     "keyFieldsHint": "The endpoint, key, model, reasoning effort, context window and compatibility switches follow the provider; everything else is a global Codex setting that applies to every provider once saved.",
     "inactiveFieldsHint": "Saved in this provider by an older version; switching no longer applies them. Click one to copy its TOML and paste it above if you need it.",
@@ -4653,6 +4665,7 @@
     "desktopConnected": "Connected",
     "desktopNotConnected": "Not connected",
     "newVersion": "{{version}} available",
+    "notDetected": "Not detected",
     "notRunnable": "Can't run",
     "updateNeedsNode": "{{version}} requires Node {{required}}, but this installation runs on Node {{current}}. Upgrade Node first.",
     "otherInstalls": "{{count}} more install(s)",
@@ -4742,7 +4755,9 @@
       "officialLoginPaused": "Codex official login is paused",
       "officialLoginPausedBody": "Official models can't be used, and your existing threads under Projects in the Codex sidebar are hidden for now. Once the official quota is back, click “Resume official login”, then fully quit and reopen Codex.",
       "resumeOfficialLogin": "Resume official login",
-      "attachFailed": "{{mode}} couldn't reconnect last time, so {{app}} went back to direct."
+      "attachFailed": "{{mode}} couldn't reconnect last time, so {{app}} went back to direct.",
+      "agyAdminGateway": "A system-wide Antigravity config overrides CC Switch's settings.",
+      "agyAdminGatewayBody": "{{path}} has a gateway turned on. Antigravity uses the URL, key, models and other settings in that file first, so switching providers here or going back to Google sign-in may have no effect. CC Switch won't change the file. If your company deployed it, contact your administrator. If you added it yourself, rename or delete it (requires administrator rights), then restart Antigravity."
     },
     "toast": {
       "enteredRoute": "{{app}} is now routing → {{provider}}.",

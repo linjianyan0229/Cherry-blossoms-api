@@ -7,7 +7,7 @@ const FIRST: &str = "event: message_start\ndata: {\"type\":\"message_start\",\"m
 const LAST: &str = "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n";
 const ERROR: &str = "event: error\ndata: {\"type\":\"error\",\"error\":{\"message\":\"private upstream response\"}}\n\n";
 
-fn logs_for(provider_id: &str) -> Vec<UpstreamRequestLog> {
+pub(super) fn logs_for(provider_id: &str) -> Vec<UpstreamRequestLog> {
     snapshot()
         .logs
         .into_iter()
@@ -40,6 +40,55 @@ fn terminal(row: &UpstreamRequestLog) -> bool {
             | UpstreamRequestStatus::Failed
             | UpstreamRequestStatus::Cancelled
     )
+}
+
+#[tokio::test]
+async fn upstream_logs_keep_original_session_across_turns_and_rotated_replicas() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let upstream = upstream(3, |_| Reply::Json(200, valid_body("ok"), 5)).await;
+    let mut provider = provider(&upstream.url, 3);
+    provider.meta.as_mut().unwrap().session_id_rotation = Some(SessionIdRotation {
+        enabled: true,
+        max_calls: NonZeroU32::new(1).unwrap(),
+    });
+    for _ in 0..2 {
+        let mut forwarder = test_forwarder(Duration::from_secs(5), Duration::from_secs(5));
+        forwarder.session_id = "original-session".into();
+        forwarder.session_client_provided = true;
+        let app = AppType::Claude;
+        let method = http::Method::POST;
+        let adapter = get_adapter(&app).unwrap();
+        let headers = HeaderMap::new();
+        let extensions = Extensions::new();
+        let attempt = Attempt {
+            app_type: &app,
+            method: &method,
+            provider: &provider,
+            endpoint: "/v1/messages",
+            headers: &headers,
+            extensions: &extensions,
+            adapter: adapter.as_ref(),
+        };
+        let mut steps = crate::proxy::forwarder::session_rotation::SessionRotationSteps::default();
+        let mut format = None;
+        let (response, _, _) = forwarder.forward(
+            &attempt,
+            json!({"model": "test-model", "max_tokens": 128, "messages": [{"role": "user", "content": "hello"}], "metadata": {"session_id": "original-session"}}),
+            None, &mut steps, &mut format,
+        ).await.unwrap();
+        assert!(body(response).await.contains("ok"));
+    }
+    let rows = wait_logs(&provider.id, 6, |rows| rows.iter().all(terminal)).await;
+    assert!(rows
+        .iter()
+        .all(|row| row.session_id.as_deref() == Some("original-session")));
+    let turns: std::collections::HashSet<_> =
+        rows.iter().map(|row| &row.request_group_id).collect();
+    assert_eq!(turns.len(), 2);
+    let wire = upstream.seen.lock().await;
+    assert!(wire
+        .iter()
+        .any(|request| request.body["metadata"]["session_id"] != "original-session"));
 }
 
 #[tokio::test]

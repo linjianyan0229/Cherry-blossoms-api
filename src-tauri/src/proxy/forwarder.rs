@@ -2993,6 +2993,10 @@ impl RequestForwarder {
         let unauthorized = std::sync::atomic::AtomicBool::new(false);
         let log_context = super::upstream_request_log::UpstreamRequestContext {
             request_group_id: self.upstream_request_group_id.clone(),
+            // Keep the client identity, before provider rotation or replica IDs.
+            session_id: self
+                .session_client_provided
+                .then(|| self.session_id.clone()),
             batch_id: uuid::Uuid::new_v4().to_string(),
             app_type: app_type.as_str().to_string(),
             provider_id: provider.id.clone(),

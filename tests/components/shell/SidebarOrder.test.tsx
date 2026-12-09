@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Sidebar } from "@/components/shell/Sidebar";
 import { DEFAULT_VISIBLE_APPS, orderAppIds } from "@/config/appConfig";
@@ -39,6 +39,7 @@ vi.mock("@/hooks/useSidebarStatus", () => ({
 const renderSidebar = (
   settings: Partial<Settings>,
   visibleApps: VisibleApps = DEFAULT_VISIBLE_APPS,
+  onSelectPage = vi.fn(),
 ) => {
   const client = createTestQueryClient();
   client.setQueryDefaults(["settings"], { staleTime: Infinity });
@@ -51,7 +52,7 @@ const renderSidebar = (
         visibleApps={visibleApps}
         settingsSection="general"
         onSelectApp={vi.fn()}
-        onSelectPage={vi.fn()}
+        onSelectPage={onSelectPage}
         onSelectSettingsSection={vi.fn()}
         onExitSettings={vi.fn()}
       />
@@ -66,6 +67,19 @@ describe("Sidebar app ordering", () => {
 
   afterEach(() => {
     localStorage.removeItem("cc-switch-sidebar-collapsed");
+  });
+
+  it("places community sites immediately above MCP and navigates to the page", () => {
+    const onSelectPage = vi.fn();
+    renderSidebar({}, DEFAULT_VISIBLE_APPS, onSelectPage);
+    const buttons = screen.getAllByRole("button");
+    const communitySites = screen.getByRole("button", {
+      name: "communitySites.title",
+    });
+    const mcp = screen.getByRole("button", { name: "MCP" });
+    expect(buttons.indexOf(communitySites) + 1).toBe(buttons.indexOf(mcp));
+    fireEvent.click(communitySites);
+    expect(onSelectPage).toHaveBeenCalledWith("communitySites");
   });
 
   it("matches AppsPage order: installed visible apps first in appOrder, then uninstalled visible apps", () => {

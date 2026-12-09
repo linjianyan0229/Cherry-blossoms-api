@@ -1,4 +1,44 @@
 {
+  "communitySites": {
+    "title": "公益サイト",
+    "description": "8 つの公益サイト · この端末のネットワークで確認",
+    "measurement": "アプリや環境変数のプロキシを使わず直接接続します。測定対象は Web ページの応答ヘッダーであり、モデル速度や帯域幅ではありません。接続できても登録や API の利用が可能とは限りません。",
+    "address": "URL",
+    "requirement": "利用条件",
+    "responseTime": "応答時間",
+    "checkAll": "すべて確認",
+    "checking": "確認中…",
+    "checkSite": "{{name}} を確認",
+    "recheck": "再確認",
+    "checkedAt": "最終確認 {{time}}",
+    "notChecked": "未確認",
+    "openFailed": "サイトを開けませんでした",
+    "states": {
+      "checking": "確認中…",
+      "checkFailed": "確認失敗",
+      "pending": "確認待ち",
+      "unreachable": "接続不可",
+      "available": "アクセス可能",
+      "restricted": "アクセス制限",
+      "serverError": "サーバーエラー",
+      "httpError": "HTTP エラー"
+    },
+    "requirements": {
+      "none": "なし",
+      "linuxdo2": "LINUX DO レベル 2",
+      "redemption": "LINUX DO で引き換えコードを購入。検索語：ChatflowsAI",
+      "githubOrLinuxdo": "作成から 1 年以上の GitHub アカウント、または LINUX DO レベル 1",
+      "githubLimited": "作成から 1 年以上の GitHub アカウント。登録受付は期間限定"
+    },
+    "errors": {
+      "blocked": "接続がブロックされました",
+      "refused": "接続が拒否されました",
+      "timeout": "タイムアウト",
+      "dns": "DNS 解決失敗",
+      "tls": "TLS 接続失敗",
+      "other": "ネットワークまたはリダイレクトエラー"
+    }
+  },
   "app": {
     "title": "CC Switch",
     "description": "Claude Code・Codex・Gemini CLI のためのオールインワンアシスタント"
@@ -3062,6 +3102,24 @@
       "title": "使用量の設定",
       "pricingSummary": "モデルごとに 100 万トークンあたりの料金を設定します。models.dev から同期することもできます",
       "managePricing": "料金を管理…"
+    },
+    "sessions": {
+      "title": "セッション統計",
+      "help": "ローカルルーティング経由で送信中または受信中のリクエストがあるセッションをリアルタイムで表示します。期間指定は適用されません。詳細には保持中の最近のリクエストを表示します。",
+      "empty": "進行中のセッションはありません",
+      "unidentified": "未識別のセッション",
+      "requestCount": "{{count}} 件のリクエスト",
+      "modelCount": "{{count}} 個のモデル",
+      "activeRequests": "{{count}} 件が進行中",
+      "openFolder": "ファイルマネージャーで表示",
+      "locating": "セッションのフォルダーを検索中…",
+      "noPath": "ローカルフォルダーが見つかりません",
+      "openFailed": "セッションのフォルダーを開けません。パスが存在するか確認してください。",
+      "sessionId": "セッション ID",
+      "directory": "セッションのフォルダー",
+      "requests": "セッションのリクエスト",
+      "refresh": "セッションを更新",
+      "metadataFailed": "セッションのフォルダー情報を読み込めません。更新して再試行してください。"
     }
   },
   "usageScript": {

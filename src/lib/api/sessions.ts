@@ -42,6 +42,10 @@ export const sessionsApi = {
     return await invoke("list_sessions");
   },
 
+  async revealPath(path: string): Promise<boolean> {
+    return await invoke("reveal_session_path", { path });
+  },
+
   /** 后台同步正文索引；立即返回当前进度，之后的进度走 session-index-status 事件 */
   async syncContentIndex(): Promise<SessionIndexStatus> {
     return await invoke("sync_session_index");

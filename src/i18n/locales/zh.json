@@ -1,4 +1,44 @@
 {
+  "communitySites": {
+    "title": "公益站",
+    "description": "8 个公益站 · 使用本机网络检测",
+    "measurement": "本机直连，不使用应用或环境代理。耗时为网页响应头返回时间，不代表模型速度或下载带宽；网页可达不代表当前可注册或 API 可用。",
+    "address": "地址",
+    "requirement": "限制条件",
+    "responseTime": "响应耗时",
+    "checkAll": "全部测速",
+    "checking": "检测中…",
+    "checkSite": "检测 {{name}}",
+    "recheck": "重新检测",
+    "checkedAt": "最近检测 {{time}}",
+    "notChecked": "尚未检测",
+    "openFailed": "无法打开站点",
+    "states": {
+      "checking": "检测中…",
+      "checkFailed": "检测失败",
+      "pending": "等待检测",
+      "unreachable": "无法连接",
+      "available": "可访问",
+      "restricted": "访问受限",
+      "serverError": "服务异常",
+      "httpError": "HTTP 异常"
+    },
+    "requirements": {
+      "none": "无",
+      "linuxdo2": "LINUX DO 2 级",
+      "redemption": "LINUX DO 购买兑换码，搜索：ChatflowsAI",
+      "githubOrLinuxdo": "GitHub 账号注册满 1 年或 LINUX DO 1 级",
+      "githubLimited": "GitHub 账号注册满 1 年，限时开放注册"
+    },
+    "errors": {
+      "blocked": "连接被阻止",
+      "refused": "连接被拒绝",
+      "timeout": "请求超时",
+      "dns": "域名解析失败",
+      "tls": "TLS 连接失败",
+      "other": "网络或重定向异常"
+    }
+  },
   "app": {
     "title": "CC Switch",
     "description": "Claude Code / Codex / Gemini CLI 全方位辅助工具"
@@ -3062,6 +3102,24 @@
       "title": "用量设置",
       "pricingSummary": "按模型设置每百万 Tokens 的价格，可从 models.dev 同步",
       "managePricing": "管理定价…"
+    },
+    "sessions": {
+      "title": "会话统计",
+      "help": "实时展示经本地路由、仍有请求正在发送或接收的会话，不受时间范围限制；详情保留最近的请求记录。",
+      "empty": "暂无正在进行的会话",
+      "unidentified": "未识别的会话",
+      "requestCount": "{{count}} 个请求",
+      "modelCount": "{{count}} 个模型",
+      "activeRequests": "{{count}} 个进行中",
+      "openFolder": "在文件管理器中显示",
+      "locating": "正在查找会话目录…",
+      "noPath": "暂无可用的本地目录",
+      "openFailed": "无法打开会话目录，请确认路径仍然存在",
+      "sessionId": "会话 ID",
+      "directory": "会话目录",
+      "requests": "会话请求",
+      "refresh": "刷新会话",
+      "metadataFailed": "无法读取会话目录信息，请刷新重试"
     }
   },
   "usageScript": {

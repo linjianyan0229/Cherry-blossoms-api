@@ -1,4 +1,44 @@
 {
+  "communitySites": {
+    "title": "Topluluk siteleri",
+    "description": "8 topluluk sitesi · Bu bilgisayardan kontrol edilir",
+    "measurement": "Uygulama veya ortam proxy’si olmadan doğrudan yerel bağlantı. Model hızı veya bant genişliği değil, web sayfasının yanıt başlığı süresi ölçülür. Erişilebilirlik, kayıt veya API kullanılabilirliğini garanti etmez.",
+    "address": "Adres",
+    "requirement": "Koşullar",
+    "responseTime": "Yanıt süresi",
+    "checkAll": "Tümünü kontrol et",
+    "checking": "Kontrol ediliyor…",
+    "checkSite": "{{name}} sitesini kontrol et",
+    "recheck": "Yeniden kontrol et",
+    "checkedAt": "Son kontrol: {{time}}",
+    "notChecked": "Henüz kontrol edilmedi",
+    "openFailed": "Site açılamadı",
+    "states": {
+      "checking": "Kontrol ediliyor…",
+      "checkFailed": "Kontrol başarısız",
+      "pending": "Bekliyor",
+      "unreachable": "Ulaşılamıyor",
+      "available": "Erişilebilir",
+      "restricted": "Erişim kısıtlı",
+      "serverError": "Sunucu hatası",
+      "httpError": "HTTP hatası"
+    },
+    "requirements": {
+      "none": "Yok",
+      "linuxdo2": "LINUX DO seviye 2",
+      "redemption": "LINUX DO üzerinden kullanım kodu satın alın; ChatflowsAI arayın",
+      "githubOrLinuxdo": "1 yıldan eski GitHub hesabı veya LINUX DO seviye 1",
+      "githubLimited": "1 yıldan eski GitHub hesabı; kayıtlar sınırlı süreyle açılır"
+    },
+    "errors": {
+      "blocked": "Bağlantı engellendi",
+      "refused": "Bağlantı reddedildi",
+      "timeout": "İstek zaman aşımına uğradı",
+      "dns": "DNS çözümlemesi başarısız",
+      "tls": "TLS bağlantısı başarısız",
+      "other": "Ağ veya yönlendirme hatası"
+    }
+  },
   "app": {
     "title": "CC Switch",
     "description": "Claude Code, Codex ve Gemini CLI için Hepsi Bir Arada Asistan"
@@ -2991,6 +3031,24 @@
       "title": "Kullanım ayarları",
       "pricingSummary": "Milyon token başına model fiyatlarını belirleyin veya models.dev üzerinden eşitleyin.",
       "managePricing": "Fiyatlandırmayı yönet…"
+    },
+    "sessions": {
+      "title": "Oturum istatistikleri",
+      "help": "Yerel yönlendirme üzerinden istek gönderen veya yanıt alan canlı oturumlar, tarih aralığından bağımsız gösterilir. Ayrıntılar son saklanan istekleri içerir.",
+      "empty": "Şu anda devam eden oturum yok",
+      "unidentified": "Tanımlanamayan oturum",
+      "requestCount": "{{count}} istek",
+      "modelCount": "{{count}} model",
+      "activeRequests": "{{count}} devam ediyor",
+      "openFolder": "Dosya yöneticisinde göster",
+      "locating": "Oturum klasörü bulunuyor…",
+      "noPath": "Yerel klasör bulunamadı",
+      "openFailed": "Oturum klasörü açılamadı. Yolun hâlâ mevcut olduğunu kontrol edin.",
+      "sessionId": "Oturum kimliği",
+      "directory": "Oturum klasörü",
+      "requests": "Oturum istekleri",
+      "refresh": "Oturumları yenile",
+      "metadataFailed": "Oturum klasörü bilgileri yüklenemedi. Yeniden denemek için yenileyin."
     }
   },
   "usageScript": {

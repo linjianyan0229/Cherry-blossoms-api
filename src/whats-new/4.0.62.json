@@ -1,0 +1,34 @@
+{
+  "version": "4.0.62",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.62",
+  "items": [
+    {
+      "type": "new",
+      "zh": "新增公益站页面，展示八个站点并通过本机网络测速测活",
+      "zh-TW": "新增公益站頁面，顯示八個站點並透過本機網路測速測活",
+      "en": "Browse eight community sites and check reachability and response times from your computer",
+      "ja": "公益サイト 8 件の情報と、端末からの接続確認・応答時間測定を追加"
+    },
+    {
+      "type": "new",
+      "zh": "请求日志旁展示实时会话，可展开请求详情并打开本地目录",
+      "zh-TW": "請求日誌旁顯示即時會話，可展開請求詳情並開啟本機目錄",
+      "en": "View live sessions beside request logs, expand request details and open local directories",
+      "ja": "ログ横に実行中セッションを表示。詳細の展開とローカルフォルダー表示に対応"
+    },
+    {
+      "type": "improve",
+      "zh": "会话统计保留轮换前的会话标识，折叠时不渲染详情表格",
+      "zh-TW": "會話統計保留輪換前的會話識別碼，收合時不渲染詳情表格",
+      "en": "Keep original session identities across rotation and skip rendering collapsed request details",
+      "ja": "ID ローテーション前の会話識別を維持し、折りたたんだ詳細の描画を省略"
+    },
+    {
+      "type": "fix",
+      "zh": "修复 Codex 并发空响应抢先、上游错误分类与副本成功状态",
+      "zh-TW": "修復 Codex 並行空回應搶先、上游錯誤分類與副本成功狀態",
+      "en": "Fix Codex concurrent response selection, upstream error classification and replica success logs",
+      "ja": "Codex の並行応答選択、上流エラー分類とリクエスト成功状態を修正"
+    }
+  ]
+}

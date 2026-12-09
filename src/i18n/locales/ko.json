@@ -1,4 +1,44 @@
 {
+  "communitySites": {
+    "title": "공익 사이트",
+    "description": "공익 사이트 8개 · 이 컴퓨터의 네트워크로 확인",
+    "measurement": "앱 또는 환경 프록시 없이 직접 연결합니다. 웹 페이지의 응답 헤더 시간을 측정하며 모델 속도나 대역폭이 아닙니다. 접속 가능 여부는 가입 또는 API 이용 가능 여부를 보장하지 않습니다.",
+    "address": "주소",
+    "requirement": "이용 조건",
+    "responseTime": "응답 시간",
+    "checkAll": "모두 확인",
+    "checking": "확인 중…",
+    "checkSite": "{{name}} 확인",
+    "recheck": "다시 확인",
+    "checkedAt": "최근 확인 {{time}}",
+    "notChecked": "아직 확인하지 않음",
+    "openFailed": "사이트를 열 수 없습니다",
+    "states": {
+      "checking": "확인 중…",
+      "checkFailed": "확인 실패",
+      "pending": "확인 대기",
+      "unreachable": "연결 불가",
+      "available": "접속 가능",
+      "restricted": "접근 제한",
+      "serverError": "서버 오류",
+      "httpError": "HTTP 오류"
+    },
+    "requirements": {
+      "none": "없음",
+      "linuxdo2": "LINUX DO 레벨 2",
+      "redemption": "LINUX DO에서 교환 코드 구매. 검색어: ChatflowsAI",
+      "githubOrLinuxdo": "생성 후 1년 이상 지난 GitHub 계정 또는 LINUX DO 레벨 1",
+      "githubLimited": "생성 후 1년 이상 지난 GitHub 계정. 가입은 한시적으로 가능"
+    },
+    "errors": {
+      "blocked": "연결 차단됨",
+      "refused": "연결 거부됨",
+      "timeout": "요청 시간 초과",
+      "dns": "DNS 조회 실패",
+      "tls": "TLS 연결 실패",
+      "other": "네트워크 또는 리디렉션 오류"
+    }
+  },
   "app": {
     "title": "CC Switch",
     "description": "Claude Code / Codex / Gemini CLI용 종합 지원 도구"
@@ -3062,6 +3102,24 @@
       "short": "DeepSeek 계정",
       "label": "{{app}} · DeepSeek 계정(OAuth)",
       "hint": "DeepSeek 계정으로 로그인하여 보낸 요청의 사용량을 세션 로그에서 읽습니다. Web과 Desktop이 로그인 정보를 공유하므로 사용량을 합산합니다"
+    },
+    "sessions": {
+      "title": "세션 통계",
+      "help": "로컬 라우팅을 통해 요청을 보내거나 응답을 받는 세션을 실시간으로 표시합니다. 날짜 범위는 적용되지 않으며 세부 정보에는 최근 보관된 요청이 표시됩니다.",
+      "empty": "진행 중인 세션이 없습니다",
+      "unidentified": "식별되지 않은 세션",
+      "requestCount": "요청 {{count}}개",
+      "modelCount": "모델 {{count}}개",
+      "activeRequests": "{{count}}개 진행 중",
+      "openFolder": "파일 관리자에서 표시",
+      "locating": "세션 폴더를 찾는 중…",
+      "noPath": "사용 가능한 로컬 폴더가 없습니다",
+      "openFailed": "세션 폴더를 열 수 없습니다. 경로가 존재하는지 확인하세요.",
+      "sessionId": "세션 ID",
+      "directory": "세션 폴더",
+      "requests": "세션 요청",
+      "refresh": "세션 새로 고침",
+      "metadataFailed": "세션 폴더 정보를 불러올 수 없습니다. 새로 고침 후 다시 시도하세요."
     }
   },
   "usageScript": {

@@ -45,6 +45,47 @@ pub(super) fn responses_error_envelope_message(body: &[u8]) -> Option<String> {
     Some(format!("{error_type}: {message}"))
 }
 
+/// A semantic upstream rejection is an upstream failure, not a local format
+/// conversion error (422). Keep the original error for diagnostics and retries.
+fn concurrent_upstream_error(value: &Value) -> ProxyError {
+    let response = value.get("response").unwrap_or(value);
+    let error = response
+        .get("error")
+        .filter(|error| !error.is_null())
+        .unwrap_or(response);
+    if let Some(rejection) = opaque_rejection_before_output(error) {
+        return rejection;
+    }
+    let explicit_status = ["status_code", "status", "http_status", "code"]
+        .into_iter()
+        .find_map(|field| {
+            let status = error.get(field)?;
+            let status = status.as_u64().or_else(|| status.as_str()?.parse().ok())?;
+            (400..=599).contains(&status).then_some(status as u16)
+        });
+    let status = explicit_status.unwrap_or_else(|| {
+        let kinds = [error.get("code"), error.get("type")];
+        for kind in kinds.into_iter().flatten().filter_map(Value::as_str) {
+            match kind {
+                "gateway_concurrency_limit"
+                | "rate_limit_exceeded"
+                | "rate_limit_error"
+                | "too_many_requests" => return 429,
+                "overloaded_error" | "service_unavailable" => return 503,
+                "authentication_error" | "invalid_api_key" => return 401,
+                "permission_error" | "permission_denied" => return 403,
+                "invalid_request_error" => return 400,
+                _ => {}
+            }
+        }
+        502
+    });
+    ProxyError::UpstreamError {
+        status,
+        body: Some(serde_json::json!({"error": error}).to_string()),
+    }
+}
+
 fn concurrent_json_outcome(body: &[u8]) -> Option<Result<(), ProxyError>> {
     let value: Value = serde_json::from_slice(body).ok()?;
     if value.as_object().is_none_or(serde_json::Map::is_empty) {
@@ -52,27 +93,80 @@ fn concurrent_json_outcome(body: &[u8]) -> Option<Result<(), ProxyError>> {
             "Concurrent upstream returned no model response object".into(),
         )));
     }
-    let failure = responses_error_envelope_message(body).or_else(|| {
-        (value.get("type").and_then(Value::as_str) == Some("error"))
-            .then(|| codex_anthropic_error_envelope_message(body))
-            .flatten()
-    });
-    Some(match failure {
-        Some(message) => Err(
-            responses_envelope_opaque_rejection(body).unwrap_or_else(|| {
-                ProxyError::TransformError(format!(
-                    "Concurrent upstream returned a 2xx failure: {message}"
-                ))
-            }),
-        ),
-        None => Ok(()),
+    let response = value.get("response").unwrap_or(&value);
+    let failed = matches!(
+        response.get("status").and_then(Value::as_str),
+        Some("failed" | "cancelled")
+    ) || value.get("type").and_then(Value::as_str) == Some("error")
+        || response.get("error").is_some_and(|error| !error.is_null());
+    Some(if failed {
+        Err(concurrent_upstream_error(&value))
+    } else {
+        Ok(())
     })
 }
 
-fn concurrent_stream_outcome(block: &str) -> Option<Result<(), ProxyError>> {
+fn nonempty_string(value: Option<&Value>) -> bool {
+    value
+        .and_then(Value::as_str)
+        .is_some_and(|text| !text.is_empty())
+}
+
+/// Lifecycle records and empty content shells do not prove a replica generated
+/// output. Recognize actual text, reasoning, tools, or a valid terminal instead.
+fn concurrent_output(value: &Value) -> bool {
+    if [
+        "text",
+        "thinking",
+        "refusal",
+        "partial_json",
+        "encrypted_content",
+        "arguments",
+        "audio",
+    ]
+    .into_iter()
+    .any(|key| nonempty_string(value.get(key)))
+    {
+        return true;
+    }
+    if super::super::providers::codex_chat_common::extract_reasoning_field_text(value).is_some() {
+        return true;
+    }
+    if matches!(
+        value.get("type").and_then(Value::as_str),
+        Some("tool_use" | "function_call" | "custom_tool_call")
+    ) && nonempty_string(value.get("name"))
+    {
+        return true;
+    }
+    if value.get("function").is_some_and(|function| {
+        nonempty_string(function.get("name")) || nonempty_string(function.get("arguments"))
+    }) {
+        return true;
+    }
+    if ["functionCall", "function_call"].into_iter().any(|key| {
+        value
+            .get(key)
+            .is_some_and(|call| nonempty_string(call.get("name")))
+    }) {
+        return true;
+    }
+    ["content", "parts", "tool_calls", "summary"]
+        .into_iter()
+        .any(|key| {
+            value.get(key).is_some_and(|value| {
+                nonempty_string(Some(value))
+                    || value
+                        .as_array()
+                        .is_some_and(|parts| parts.iter().any(concurrent_output))
+            })
+        })
+}
+
+fn concurrent_stream_outcome(block: &str, has_response: bool) -> Option<Result<(), ProxyError>> {
     let mut named_event = None;
     let mut data_lines = Vec::new();
-    for line in block.lines() {
+    for line in crate::proxy::sse::split_sse_lines(block) {
         if let Some(event) = crate::proxy::sse::strip_sse_field(line, "event") {
             named_event = Some(event.trim());
         } else if let Some(data) = crate::proxy::sse::strip_sse_field(line, "data") {
@@ -84,6 +178,9 @@ fn concurrent_stream_outcome(block: &str) -> Option<Result<(), ProxyError>> {
     }
     let data = data_lines.join("\n");
     if data.trim() == "[DONE]" {
+        if has_response {
+            return Some(Ok(()));
+        }
         return Some(Err(ProxyError::ForwardFailed(
             "Concurrent stream ended before producing a response".into(),
         )));
@@ -114,14 +211,56 @@ fn concurrent_stream_outcome(block: &str) -> Option<Result<(), ProxyError>> {
     if lifecycle_or_keepalive {
         return None;
     }
-    // Inspect nested Responses errors before returning a generic failure. This
-    // preserves their code/message and opaque-state compatibility handling.
-    if let Some(outcome) = inspect_responses_start_event(block) {
-        return Some(outcome);
+    if matches!(event, "error" | "response.failed" | "response.cancelled") {
+        return Some(Err(concurrent_upstream_error(&value)));
     }
-    // Chat Completions does not name SSE events. A nonempty JSON response is
-    // sufficient to commit; comments, keepalives, and empty documents are not.
-    (!value.as_object().is_some_and(serde_json::Map::is_empty)).then_some(Ok(()))
+    let productive = match event {
+        // Anthropic's message_start is a valid stream commitment even though
+        // its initial message envelope normally contains only id/model/role.
+        // Codex Responses output_item.added is deliberately stricter below:
+        // an empty message shell must not win before actual output.
+        "message_start" => value.get("message").is_some_and(|message| {
+            nonempty_string(message.get("id")) || concurrent_output(message)
+        }),
+        "content_block_start" => value.get("content_block").is_some_and(concurrent_output),
+        "content_block_delta" => value.get("delta").is_some_and(concurrent_output),
+        "response.output_item.added" | "response.output_item.done" => {
+            value.get("item").is_some_and(concurrent_output)
+        }
+        "response.content_part.added" | "response.content_part.done" => {
+            value.get("part").is_some_and(concurrent_output)
+        }
+        "message_stop" | "response.completed" | "response.incomplete" | "response.compaction" => {
+            true
+        }
+        event if event.starts_with("response.") => nonempty_string(value.get("delta")),
+        _ => concurrent_output(&value),
+    };
+    // Chat/Gemini prefix frames can carry metadata, role, and empty choices.
+    let choices_output = value
+        .get("choices")
+        .and_then(Value::as_array)
+        .is_some_and(|choices| {
+            choices.iter().any(|choice| {
+                choice
+                    .get("finish_reason")
+                    .is_some_and(|reason| !reason.is_null())
+                    || choice.get("delta").is_some_and(concurrent_output)
+                    || choice.get("message").is_some_and(concurrent_output)
+            })
+        });
+    let candidates_output = value
+        .get("candidates")
+        .and_then(Value::as_array)
+        .is_some_and(|candidates| {
+            candidates.iter().any(|candidate| {
+                candidate
+                    .get("finishReason")
+                    .is_some_and(|reason| !reason.is_null())
+                    || candidate.get("content").is_some_and(concurrent_output)
+            })
+        });
+    (productive || choices_output || candidates_output).then_some(Ok(()))
 }
 
 /// [`Forwarder::hold_opaque_state_stream`] 看到一个完整 SSE 块之后怎么做。
@@ -359,13 +498,20 @@ impl RequestForwarder {
                     return Ok(ProxyResponse::streamed(status, headers, replay));
                 }
             } else {
+                let mut productive = false;
                 while let Some(block) = sse.next_block() {
-                    if let Some(outcome) = concurrent_stream_outcome(block) {
+                    if let Some(outcome) = concurrent_stream_outcome(block, productive) {
                         outcome?;
-                        let replay =
-                            futures::stream::iter(replay_chunks.into_iter().map(Ok)).chain(stream);
-                        return Ok(ProxyResponse::streamed(status, headers, replay));
+                        productive = true;
                     }
+                }
+                // Inspect every complete event already buffered before committing.
+                // A failure in the same transport chunk must invalidate output
+                // earlier in that chunk rather than escape after HTTP 200.
+                if productive {
+                    let replay =
+                        futures::stream::iter(replay_chunks.into_iter().map(Ok)).chain(stream);
+                    return Ok(ProxyResponse::streamed(status, headers, replay));
                 }
             }
             if held_bytes >= MAX_PRIME_BYTES {
@@ -374,7 +520,7 @@ impl RequestForwarder {
                 ));
             }
         }
-        if let Some(outcome) = concurrent_stream_outcome(sse.pending().trim()) {
+        if let Some(outcome) = concurrent_stream_outcome(sse.pending().trim(), false) {
             outcome?;
             return Ok(ProxyResponse::streamed(
                 status,

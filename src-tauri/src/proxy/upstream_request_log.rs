@@ -43,6 +43,7 @@ impl UpstreamRequestStatus {
 pub struct UpstreamRequestLog {
     pub id: String,
     pub request_group_id: String,
+    pub session_id: Option<String>,
     pub batch_id: String,
     pub app_type: String,
     pub provider_id: String,
@@ -75,6 +76,7 @@ pub struct UpstreamRequestSnapshot {
 
 pub struct UpstreamRequestContext {
     pub request_group_id: String,
+    pub session_id: Option<String>,
     pub batch_id: String,
     pub app_type: String,
     pub provider_id: String,
@@ -191,6 +193,12 @@ fn start_in(
     let row = UpstreamRequestLog {
         id: id.clone(),
         request_group_id: bounded(&context.request_group_id, 128),
+        session_id: context
+            .session_id
+            .as_deref()
+            .map(str::trim)
+            .filter(|id| !id.is_empty())
+            .map(|id| bounded(id, 512)),
         batch_id: bounded(&context.batch_id, 128),
         app_type: bounded(&context.app_type, 40),
         provider_id: bounded(&context.provider_id, 128),
@@ -228,7 +236,7 @@ fn start_in(
         state: Arc::new(AttemptState {
             store,
             id,
-            accepted: AtomicBool::new(false),
+            selected: AtomicBool::new(false),
             body_completed: AtomicBool::new(false),
         }),
     }
@@ -237,7 +245,7 @@ fn start_in(
 struct AttemptState {
     store: Arc<Mutex<LogStore>>,
     id: String,
-    accepted: AtomicBool,
+    selected: AtomicBool,
     body_completed: AtomicBool,
 }
 
@@ -261,7 +269,7 @@ impl AttemptState {
 
     fn complete(&self) {
         self.body_completed.store(true, Ordering::Release);
-        if self.accepted.load(Ordering::Acquire) {
+        if self.selected.load(Ordering::Acquire) {
             self.update(|row| {
                 if !row.status.terminal() {
                     row.status = UpstreamRequestStatus::Success;
@@ -336,8 +344,12 @@ impl AttemptGuard {
     pub fn fail(&self, error: &ProxyError) {
         let message = match error {
             ProxyError::UpstreamError { status, .. } => {
-                self.state.update(|row| row.status_code = Some(*status));
-                "Upstream returned an HTTP error"
+                // Semantic failures can arrive inside HTTP 200. Keep the actual
+                // wire status even when the retry loop classifies them as 5xx/429.
+                self.state.update(|row| {
+                    row.status_code.get_or_insert(*status);
+                });
+                "Upstream returned an error response"
             }
             ProxyError::Timeout(_) => "Upstream request timed out",
             ProxyError::ResponseBodyTooLarge(_) => "Upstream response exceeded the size limit",
@@ -349,10 +361,8 @@ impl AttemptGuard {
     }
 
     pub fn accept(self, response: ProxyResponse) -> ProxyResponse {
-        self.state.accepted.store(true, Ordering::Release);
-        if self.state.body_completed.load(Ordering::Acquire) {
-            self.state.complete();
-        }
+        // Validation only makes a candidate eligible. Several replicas can be
+        // ready in one poll, but only the selected one may finish as success.
         ProxyResponse::WithUpstreamRequestLog {
             response: Box::new(response),
             guard: self,
@@ -361,6 +371,10 @@ impl AttemptGuard {
 
     pub(crate) fn mark_selected(&self) {
         self.state.update(|row| row.selected = true);
+        self.state.selected.store(true, Ordering::Release);
+        if self.state.body_completed.load(Ordering::Acquire) {
+            self.state.complete();
+        }
     }
 
     pub(crate) fn response_consumed(&self) {
@@ -642,6 +656,7 @@ mod tests {
     fn context() -> UpstreamRequestContext {
         UpstreamRequestContext {
             request_group_id: "group".into(),
+            session_id: Some("codex_session-123".into()),
             batch_id: "batch".into(),
             app_type: "codex".into(),
             provider_id: "provider".into(),
@@ -718,6 +733,7 @@ mod tests {
             let compressed = gzip(wire.as_bytes());
             let observed = guard.observe_response(encoded_sse(&compressed, "gzip"));
             let accepted = guard.accept(observed);
+            accepted.mark_upstream_selected();
             assert_eq!(accepted.headers()["content-encoding"], "gzip");
             let returned = accepted.bytes_with_limit(4096).await.unwrap();
             assert_eq!(returned.as_ref(), compressed);
@@ -743,6 +759,7 @@ mod tests {
             let (store, guard) = local_start();
             let observed = guard.observe_response(encoded_sse(body, encoding));
             let accepted = guard.accept(observed);
+            accepted.mark_upstream_selected();
             let returned = accepted
                 .bytes_with_limit(MAX_INSPECTION_BYTES + 1)
                 .await
@@ -757,6 +774,7 @@ mod tests {
     fn upstream_request_start_visible_bounded_metadata_and_cancelled_guard() {
         let (store, guard) = local_start();
         let first = row(&store);
+        assert_eq!(first.session_id.as_deref(), Some("codex_session-123"));
         assert_eq!(first.status, UpstreamRequestStatus::Sending);
         assert_eq!(first.api_key_name.as_deref(), Some("Primary remark"));
         assert_eq!(
@@ -865,6 +883,7 @@ mod tests {
             let (store, guard) = local_start();
             let observed = guard.observe_response(response(wire, true));
             let accepted = guard.accept(observed);
+            accepted.mark_upstream_selected();
             accepted.bytes_with_limit(1024).await.unwrap();
             assert_eq!(row(&store).status, expected);
         }
@@ -923,6 +942,7 @@ mod tests {
         );
         let observed = guard.observe_response(response(wire, true));
         let accepted = guard.accept(observed);
+        accepted.mark_upstream_selected();
         let result = accepted.bytes_with_limit(4096).await.unwrap();
         assert_eq!(row(&store).status, UpstreamRequestStatus::Success);
         assert_eq!(row(&store).response_bytes, result.len() as u64);

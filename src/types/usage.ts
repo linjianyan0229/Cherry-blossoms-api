@@ -11,6 +11,8 @@ export type UpstreamRequestStatus =
 export interface UpstreamRequestLog {
   id: string;
   requestGroupId: string;
+  /** Original client session identity, before upstream rotation. */
+  sessionId?: string | null;
   batchId: string;
   appType: string;
   providerId: string;

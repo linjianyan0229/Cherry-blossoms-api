@@ -7,6 +7,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 #[path = "upstream_log_tests.rs"]
 mod upstream_logs;
 
+#[path = "concurrency_regression_tests.rs"]
+mod regressions;
+
 struct Seen {
     headers: HeaderMap,
     body: Value,
@@ -386,10 +389,10 @@ async fn concurrent_wire_responses_failure_preserves_upstream_error_details() {
         };
         assert!(matches!(
             &error,
-            ProxyError::TransformError(message)
-                if message.contains("server_error") && message.contains("provider queue timeout")
+            ProxyError::UpstreamError { status: 502, body: Some(body) }
+                if body.contains("server_error") && body.contains("provider queue timeout")
         ), "{error}");
-        assert_eq!(crate::proxy::error_mapper::map_proxy_error_to_status(&error), 422);
+        assert_eq!(crate::proxy::error_mapper::map_proxy_error_to_status(&error), 502);
         assert!(!super::super::api_key_pool::should_retry_on_next_key(&error));
     }
 }

@@ -13,6 +13,17 @@ const core = vi.hoisted(() => {
   return { invoke: vi.fn(), Channel };
 });
 
+describe("sessionsApi file manager", () => {
+  it.each(["C:\\Users\\test\\My Project", "/Users/test/My Project"])(
+    "passes %s to the native reveal command",
+    async (path) => {
+      core.invoke.mockResolvedValueOnce(true);
+      await expect(sessionsApi.revealPath(path)).resolves.toBe(true);
+      expect(core.invoke).toHaveBeenCalledWith("reveal_session_path", { path });
+    },
+  );
+});
+
 describe("sessionsApi content search cancellation", () => {
   const emptyResult: SessionContentSearchResult = {
     hits: [],

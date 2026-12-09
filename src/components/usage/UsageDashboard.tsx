@@ -60,6 +60,8 @@ import { cn } from "@/lib/utils";
 import { UsageHero } from "./UsageHero";
 import { UsageTrendChart } from "./UsageTrendChart";
 import { RequestLogTable } from "./RequestLogTable";
+import { SessionStatsTable } from "./SessionStatsTable";
+import { buildActiveUsageSessions } from "./sessionStats";
 import {
   filterUpstreamRequestLogs,
   UpstreamRequestLogTable,
@@ -374,6 +376,15 @@ export function UsageDashboard({
   // 后端写入新日志时 emit `usage-log-recorded`，立刻 invalidate 所有 usage 查询
   useUsageEventBridge();
   const upstreamLogs = useUpstreamRequestLogs();
+  const activeSessions = useMemo(
+    () =>
+      buildActiveUsageSessions(upstreamLogs.snapshot.logs, {
+        appType,
+        providerName,
+        model,
+      }),
+    [upstreamLogs.snapshot.logs, appType, providerName, model],
+  );
 
   const changeRefreshInterval = async (next: number) => {
     const normalized = normalizeRefreshInterval(next);
@@ -889,21 +900,47 @@ export function UsageDashboard({
           />
         )}
         {tab === "logs" && (
-          <RequestLogTable
-            range={range}
-            appType={appType}
-            providerName={providerName}
-            model={model}
-            statusCode={statusCode}
-            refreshIntervalMs={0}
-            onOpenDetail={setDetailRequestId}
-            columns={logColumns}
-            pageSize={logPageSize}
-            pageSizeOptions={LOG_PAGE_SIZE_OPTIONS}
-            onPageSizeChange={(size) =>
-              setLogPageSizeChoice(String(size) as LogPageSize)
-            }
-          />
+          <div
+            className={cn(
+              "grid min-w-0",
+              compact
+                ? "grid-cols-1"
+                : "grid-cols-[minmax(0,1fr)_minmax(320px,0.4fr)]",
+            )}
+          >
+            <div className="min-w-0 overflow-hidden">
+              <RequestLogTable
+                range={range}
+                appType={appType}
+                providerName={providerName}
+                model={model}
+                statusCode={statusCode}
+                refreshIntervalMs={0}
+                onOpenDetail={setDetailRequestId}
+                columns={logColumns}
+                pageSize={logPageSize}
+                pageSizeOptions={LOG_PAGE_SIZE_OPTIONS}
+                onPageSizeChange={(size) =>
+                  setLogPageSizeChoice(String(size) as LogPageSize)
+                }
+              />
+            </div>
+            <aside
+              aria-label={t("usage.sessions.title")}
+              className={cn(
+                "min-w-0 border-border",
+                compact ? "border-t" : "border-s",
+              )}
+            >
+              <SessionStatsTable
+                sessions={activeSessions}
+                isLoading={upstreamLogs.isLoading}
+                error={upstreamLogs.error}
+                onReload={upstreamLogs.reload}
+                filterKey={JSON.stringify([appType, providerName, model])}
+              />
+            </aside>
+          </div>
         )}
         {tab === "providers" && (
           <ProviderStatsTable

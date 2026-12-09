@@ -18,6 +18,9 @@ mod api_key_pool;
 #[path = "concurrency_tests.rs"]
 mod concurrency;
 
+#[path = "concurrent_response_tests.rs"]
+mod concurrent_response;
+
 #[test]
 fn opencode_upstream_host_matching() {
     // With or without a port, and subdomains, count as OpenCode; other

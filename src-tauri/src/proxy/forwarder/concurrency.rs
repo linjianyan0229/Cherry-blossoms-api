@@ -235,3 +235,79 @@ impl RequestForwarder {
         Ok(response)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::proxy::upstream_request_log::{self, UpstreamRequestContext, UpstreamRequestStatus};
+
+    #[tokio::test]
+    async fn concurrent_regression_simultaneously_ready_replicas_only_complete_selected_winner() {
+        let group = uuid::Uuid::new_v4().to_string();
+        let context = UpstreamRequestContext {
+            request_group_id: group.clone(),
+            session_id: None,
+            batch_id: group.clone(),
+            app_type: "codex".into(),
+            provider_id: group.clone(),
+            provider_name: "test".into(),
+            api_key_name: None,
+            model: "test".into(),
+            method: "POST".into(),
+            endpoint: "/responses".into(),
+            target: "http://localhost".into(),
+            replica_count: 3,
+        };
+        let candidates = (1..=3)
+            .map(|index| {
+                let context = &context;
+                async move {
+                    let guard = upstream_request_log::start(context, index, 0);
+                    let response = guard.observe_response(ProxyResponse::buffered(
+                        http::StatusCode::OK,
+                        http::HeaderMap::new(),
+                        Bytes::from_static(br#"{"status":"completed","output":[]}"#),
+                    ));
+                    let bytes = response.bytes_with_limit(1024).await?;
+                    Ok(guard.accept(ProxyResponse::buffered(
+                        http::StatusCode::OK,
+                        http::HeaderMap::new(),
+                        bytes,
+                    )))
+                }
+                .boxed()
+            })
+            .collect();
+        let response = first_valid_response(candidates, false).await.unwrap();
+        let rows = || {
+            upstream_request_log::snapshot()
+                .logs
+                .into_iter()
+                .filter(|row| row.request_group_id == group)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            rows()
+                .iter()
+                .filter(|row| row.status == UpstreamRequestStatus::Success)
+                .count(),
+            0
+        );
+        response.mark_upstream_selected();
+        response.bytes_with_limit(1024).await.unwrap();
+        let rows = rows();
+        assert_eq!(rows.len(), 3);
+        assert_eq!(
+            rows.iter()
+                .filter(|row| row.selected && row.status == UpstreamRequestStatus::Success)
+                .count(),
+            1
+        );
+        assert_eq!(
+            rows.iter()
+                .filter(|row| !row.selected && row.status == UpstreamRequestStatus::Cancelled)
+                .count(),
+            2
+        );
+    }
+}

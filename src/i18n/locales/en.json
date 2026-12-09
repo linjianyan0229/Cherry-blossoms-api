@@ -1,4 +1,44 @@
 {
+  "communitySites": {
+    "title": "Community sites",
+    "description": "8 community sites · checks run from your computer",
+    "measurement": "Direct local connection (no app or environment proxy). Measures webpage response headers, not model speed or bandwidth. HTTP responses do not guarantee registration or API availability.",
+    "address": "Address",
+    "requirement": "Requirements",
+    "responseTime": "Response time",
+    "checkAll": "Check all",
+    "checking": "Checking…",
+    "checkSite": "Check {{name}}",
+    "recheck": "Recheck",
+    "checkedAt": "Last checked {{time}}",
+    "notChecked": "Not checked yet",
+    "openFailed": "Could not open this website",
+    "states": {
+      "checking": "Checking…",
+      "checkFailed": "Check failed",
+      "pending": "Pending",
+      "unreachable": "Unreachable",
+      "available": "Accessible",
+      "restricted": "Access restricted",
+      "serverError": "Server error",
+      "httpError": "HTTP error"
+    },
+    "requirements": {
+      "none": "None",
+      "linuxdo2": "LINUX DO level 2",
+      "redemption": "Purchase a redemption code on LINUX DO; search for ChatflowsAI",
+      "githubOrLinuxdo": "GitHub account over 1 year old or LINUX DO level 1",
+      "githubLimited": "GitHub account over 1 year old; registration opens for limited periods"
+    },
+    "errors": {
+      "blocked": "Connection blocked",
+      "refused": "Connection refused",
+      "timeout": "Request timed out",
+      "dns": "DNS lookup failed",
+      "tls": "TLS connection failed",
+      "other": "Network or redirect error"
+    }
+  },
   "app": {
     "title": "CC Switch",
     "description": "All-in-One Assistant for Claude Code, Codex & Gemini CLI"
@@ -3062,6 +3102,24 @@
       "title": "Usage settings",
       "pricingSummary": "Set per-model prices per million tokens, or sync them from models.dev",
       "managePricing": "Manage pricing…"
+    },
+    "sessions": {
+      "title": "Session statistics",
+      "help": "Live sessions with requests sending or receiving through local routing, independent of the date range. Details include recent retained requests.",
+      "empty": "No sessions are currently in progress",
+      "unidentified": "Unidentified session",
+      "requestCount": "{{count}} requests",
+      "modelCount": "{{count}} models",
+      "activeRequests": "{{count}} in progress",
+      "openFolder": "Show in file manager",
+      "locating": "Locating session directory…",
+      "noPath": "No local directory available",
+      "openFailed": "Could not open the session directory. Check that the path still exists.",
+      "sessionId": "Session ID",
+      "directory": "Session directory",
+      "requests": "Session requests",
+      "refresh": "Refresh sessions",
+      "metadataFailed": "Could not load session directory information. Refresh to retry."
     }
   },
   "usageScript": {

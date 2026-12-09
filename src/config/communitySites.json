@@ -1,0 +1,50 @@
+[
+  {
+    "id": "anyrouter",
+    "name": "anyrouter",
+    "url": "https://anyrouter.top/sign-up?aff=nhkq",
+    "requirement": "linuxdo2"
+  },
+  {
+    "id": "xingchi",
+    "name": "星驰",
+    "url": "https://xingchiapi.com/register?aff=HGY9RQM8VPWJ",
+    "requirement": "none"
+  },
+  {
+    "id": "tokenfuture",
+    "name": "tokenfuture",
+    "url": "https://tokenfuture.si/register?aff=DQ9B4W6DAFP8",
+    "requirement": "none"
+  },
+  {
+    "id": "qiandao",
+    "name": "千刀",
+    "url": "https://api666.zzzcoding.org",
+    "requirement": "linuxdo2"
+  },
+  {
+    "id": "cfai",
+    "name": "cfAI",
+    "url": "https://ai.chatflowsai.com/register?aff=3D2J8UXHPUT8",
+    "requirement": "redemption"
+  },
+  {
+    "id": "openminds",
+    "name": "openminds",
+    "url": "https://openminds.one/register?aff=SK8ZSMEYSMWD",
+    "requirement": "none"
+  },
+  {
+    "id": "agentrouter",
+    "name": "agentrouter",
+    "url": "https://agentrouter.org/register?aff=fsLU",
+    "requirement": "githubOrLinuxdo"
+  },
+  {
+    "id": "freegg",
+    "name": "freeGG",
+    "url": "https://freegg.app/sign-up?aff=cqr7",
+    "requirement": "githubLimited"
+  }
+]

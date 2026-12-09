@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.62] - 2026-12-09
+
+### Added / 新增
+
+- Add eight community sites above MCP, with fixed registration links and requirements, automatic local reachability checks, response times, HTTP status and manual rechecks. Limit checks to three concurrent requests with a ten-second timeout.
+  MCP 上方新增八个公益站及固定注册链接、限制条件，支持本机自动测速测活、HTTP 状态与手动重测；最多三路并发，单次超时十秒。
+- Show live sessions beside usage request logs, with expandable request details and local directory access. Preserve original client session identity across turns, provider changes and upstream rotation.
+  用量请求日志旁展示实时会话，可展开请求详情并打开本地目录，跨多轮请求、供应商切换和上游轮换保留原始会话标识。
+
+### Improved / 改进
+
+- Render session request details only while expanded, reducing work during live log updates.
+  会话请求详情仅在展开时渲染，减少实时日志更新开销。
+- Include the Chinese-first README, eight-language interface translations and Git exclusions for local snapshots.
+  包含中文优先 README、八语言页面文案与本地快照目录忽略规则。
+
+### Fixed / 修复
+
+- Reject empty Codex Responses output items and buffered failures before selecting a concurrent response. Preserve upstream service and rate-limit errors, and mark only the selected replica as successful.
+  Codex 并发选择响应前排除空输出记录与已缓冲的失败事件，保留上游服务错误和限流分类，仅将最终选中的副本记为成功。
+
+See the [v4.0.62 release notes](docs/release-notes/v4.0.62-zh.md).
+
 ## [4.0.61] - 2026-12-08
 
 ### Upstream integration / 上游同步

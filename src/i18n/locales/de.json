@@ -1,4 +1,44 @@
 {
+  "communitySites": {
+    "title": "Gemeinnützige Dienste",
+    "description": "8 Dienste · Prüfung über diesen Computer",
+    "measurement": "Direkte lokale Verbindung ohne App- oder Umgebungsproxy. Gemessen wird die Antwortzeit der HTTP-Header, nicht Modellgeschwindigkeit oder Bandbreite. Erreichbarkeit garantiert weder Registrierung noch API-Verfügbarkeit.",
+    "address": "Adresse",
+    "requirement": "Voraussetzungen",
+    "responseTime": "Antwortzeit",
+    "checkAll": "Alle prüfen",
+    "checking": "Prüfung läuft…",
+    "checkSite": "{{name}} prüfen",
+    "recheck": "Erneut prüfen",
+    "checkedAt": "Zuletzt geprüft: {{time}}",
+    "notChecked": "Noch nicht geprüft",
+    "openFailed": "Website konnte nicht geöffnet werden",
+    "states": {
+      "checking": "Prüfung läuft…",
+      "checkFailed": "Prüfung fehlgeschlagen",
+      "pending": "Ausstehend",
+      "unreachable": "Nicht erreichbar",
+      "available": "Erreichbar",
+      "restricted": "Zugriff eingeschränkt",
+      "serverError": "Serverfehler",
+      "httpError": "HTTP-Fehler"
+    },
+    "requirements": {
+      "none": "Keine",
+      "linuxdo2": "LINUX DO Stufe 2",
+      "redemption": "Einlösecode auf LINUX DO kaufen; nach ChatflowsAI suchen",
+      "githubOrLinuxdo": "GitHub-Konto älter als 1 Jahr oder LINUX DO Stufe 1",
+      "githubLimited": "GitHub-Konto älter als 1 Jahr; Registrierung nur zeitweise geöffnet"
+    },
+    "errors": {
+      "blocked": "Verbindung blockiert",
+      "refused": "Verbindung abgelehnt",
+      "timeout": "Zeitüberschreitung",
+      "dns": "DNS-Auflösung fehlgeschlagen",
+      "tls": "TLS-Verbindung fehlgeschlagen",
+      "other": "Netzwerk- oder Weiterleitungsfehler"
+    }
+  },
   "app": {
     "title": "CC Switch",
     "description": "Der All-in-One-Assistent für Claude Code, Codex & Gemini CLI"
@@ -3062,6 +3102,24 @@
       "title": "Nutzungseinstellungen",
       "pricingSummary": "Preise pro Million Token je Modell festlegen oder von models.dev synchronisieren",
       "managePricing": "Preise verwalten …"
+    },
+    "sessions": {
+      "title": "Sitzungsstatistik",
+      "help": "Live-Sitzungen mit laufenden Anfragen über das lokale Routing, unabhängig vom Zeitraum. Details enthalten die zuletzt gespeicherten Anfragen.",
+      "empty": "Keine laufenden Sitzungen",
+      "unidentified": "Nicht identifizierte Sitzung",
+      "requestCount": "{{count}} Anfragen",
+      "modelCount": "{{count}} Modelle",
+      "activeRequests": "{{count}} aktiv",
+      "openFolder": "Im Dateimanager anzeigen",
+      "locating": "Sitzungsordner wird gesucht…",
+      "noPath": "Kein lokaler Ordner verfügbar",
+      "openFailed": "Der Sitzungsordner konnte nicht geöffnet werden. Prüfen Sie, ob der Pfad noch existiert.",
+      "sessionId": "Sitzungs-ID",
+      "directory": "Sitzungsordner",
+      "requests": "Sitzungsanfragen",
+      "refresh": "Sitzungen aktualisieren",
+      "metadataFailed": "Die Ordnerinformationen konnten nicht geladen werden. Bitte aktualisieren."
     }
   },
   "usageScript": {

@@ -5630,6 +5630,7 @@ mod copilot_native_responses_tests {
                 let guard = upstream_request_log::start(
                     &UpstreamRequestContext {
                         request_group_id: group.clone(),
+                        session_id: None,
                         batch_id: uuid::Uuid::new_v4().to_string(),
                         app_type: app_type.into(),
                         provider_id: ctx.provider.id.clone(),
@@ -5723,6 +5724,7 @@ mod copilot_native_responses_tests {
             let guard = upstream_request_log::start(
                 &UpstreamRequestContext {
                     request_group_id: group.clone(),
+                    session_id: None,
                     batch_id: uuid::Uuid::new_v4().to_string(),
                     app_type: "claude".into(),
                     provider_id: ctx.provider.id.clone(),

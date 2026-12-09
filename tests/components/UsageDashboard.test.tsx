@@ -11,8 +11,13 @@ import {
 import { APP_IDS } from "@/config/appSpecs";
 import type { AppId } from "@/lib/api/types";
 import type { VisibleApps } from "@/types";
-import { KNOWN_APP_TYPES, type UsageRangeSelection } from "@/types/usage";
+import {
+  KNOWN_APP_TYPES,
+  type UpstreamRequestLog,
+  type UsageRangeSelection,
+} from "@/types/usage";
 import { setSettings } from "../msw/state";
+import { emitTauriEvent } from "../msw/tauriMocks";
 import { createTestQueryClient } from "../utils/testQueryClient";
 
 const useProviderStatsMock = vi.hoisted(() => vi.fn());
@@ -825,6 +830,78 @@ describe("UsageDashboard", () => {
     expect(await screen.findByTestId("request-detail")).toHaveTextContent(
       "req-1",
     );
+  });
+
+  it("shows live sessions beside request logs and removes settled sessions on transport events", async () => {
+    const user = userEvent.setup();
+    const log: UpstreamRequestLog = {
+      id: "attempt-1",
+      requestGroupId: "request-1",
+      sessionId: "codex_session-1",
+      batchId: "batch-1",
+      appType: "codex",
+      providerId: "provider-1",
+      providerName: "DeepSeek",
+      model: "test-model",
+      method: "POST",
+      endpoint: "/responses",
+      target: "https://upstream.example",
+      replicaIndex: 1,
+      replicaCount: 1,
+      startedAt: Date.now(),
+      updatedAt: Date.now(),
+      finishedAt: null,
+      status: "receiving",
+      statusCode: 200,
+      requestBytes: 100,
+      responseBytes: 10,
+      selected: true,
+      error: null,
+    };
+    usageApiMock.getUpstreamRequestLogs.mockResolvedValue({
+      revision: 1,
+      capacity: 1000,
+      logs: [log],
+    });
+    const { queryClient } = renderDashboard();
+    queryClient.setQueryData(
+      ["sessions"],
+      [
+        {
+          providerId: "codex",
+          sessionId: "session-1",
+          title: "Live project",
+          projectDir: "C:\\Users\\test\\Project",
+        },
+      ],
+    );
+    const panel = screen.getByRole("complementary", {
+      name: "usage.sessions.title",
+    });
+    expect(
+      screen.getByRole("button", { name: "open-row" }),
+    ).toBeInTheDocument();
+    await user.click(
+      await within(panel).findByRole("button", { name: /Live project/ }),
+    );
+    expect(
+      within(panel).getByRole("table", { name: "usage.sessions.requests" }),
+    ).toHaveTextContent("test-model");
+    expect(
+      within(panel).getByRole("button", { name: "usage.sessions.openFolder" }),
+    ).toBeEnabled();
+    usageApiMock.getUpstreamRequestLogs.mockResolvedValue({
+      revision: 2,
+      capacity: 1000,
+      logs: [{ ...log, status: "success", finishedAt: Date.now() }],
+    });
+    await act(async () => emitTauriEvent("upstream-request-log-updated", null));
+    expect(
+      await within(panel).findByText("usage.sessions.empty"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "open-row" }),
+    ).toBeInTheDocument();
   });
 
   it("switches tabs and filters logs by status code", async () => {

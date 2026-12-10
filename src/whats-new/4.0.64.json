@@ -1,0 +1,20 @@
+{
+  "version": "4.0.64",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.64",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "修复 Agy 多 Key 轮换、模型冷却与会话隔离",
+      "zh-TW": "修復 Agy 多 Key 輪換、模型冷卻與工作階段隔離",
+      "en": "Fix Agy key rotation, model cooldowns and session isolation",
+      "ja": "Agy のキー切り替え、モデル別クールダウン、セッション分離を修正"
+    },
+    {
+      "type": "improve",
+      "zh": "同步官方上游 57 项更新并保留本项目功能",
+      "zh-TW": "同步官方上游 57 項更新並保留本專案功能",
+      "en": "Integrate 57 upstream updates while retaining fork features",
+      "ja": "公式上流の57件の更新を統合し、本フォークの機能を維持"
+    }
+  ]
+}

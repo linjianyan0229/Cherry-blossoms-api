@@ -114,7 +114,11 @@ impl AuthStrategy {
     pub fn is_static_api_key(self) -> bool {
         matches!(
             self,
-            Self::Anthropic | Self::ClaudeAuth | Self::Bearer | Self::Google
+            Self::Anthropic
+                | Self::ClaudeAuth
+                | Self::Bearer
+                | Self::Google
+                | Self::GoogleWithBearer
         )
     }
 }
@@ -129,6 +133,9 @@ mod tests {
             assert!(!AuthInfo::new(key.into(), AuthStrategy::Google).is_static_api_key());
         }
         assert!(AuthInfo::new("AIza-test-key".into(), AuthStrategy::Google).is_static_api_key());
+        assert!(
+            AuthInfo::new("relay-key".into(), AuthStrategy::GoogleWithBearer).is_static_api_key()
+        );
         for strategy in [
             AuthStrategy::GoogleOAuth,
             AuthStrategy::GitHubCopilot,

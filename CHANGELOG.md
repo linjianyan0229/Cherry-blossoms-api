@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.64] - 2026-12-10
+
+### Fixed / 修复
+
+- Treat Agy's static Google-with-Bearer credentials as API keys so key-pool rotation, model cooldowns and per-key session rotation work after upstream integration.
+  将 Agy 的静态 Google-with-Bearer 凭据识别为 API Key，恢复上游同步后的密钥池轮换、模型冷却和按 Key 会话轮换。
+
 ## [4.0.63] - 2026-12-10
 
 ### Upstream integration / 上游同步

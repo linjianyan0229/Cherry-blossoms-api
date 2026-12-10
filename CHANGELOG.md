@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.63] - 2026-12-10
+
+### Upstream integration / 上游同步
+
+- Integrate 57 official commits after 9e598900 through 32607bfb, including upstream v4.0.51, v4.0.52 and subsequent main-branch fixes.
+  从 9e598900 同步至 32607bfb，纳入官方 v4.0.51、v4.0.52 及其后的主线修复，共 57 个提交。
+- Add WorkBuddy AI edition selection, quota pace indicators, official Codex sub-agent models and Fable deep-link support, with upstream fixes for WorkBuddy 5.13, Windows Antigravity skills, usage pricing and proxy compatibility.
+  纳入 WorkBuddy AI 版本选择、额度使用进度、Codex 官方子 agent 模型和 Fable 深链接，以及 WorkBuddy 5.13、Windows Antigravity 技能、用量定价和代理兼容修复。
+
+### Compatibility / 兼容适配
+
+- Preserve this fork's community sites, live sessions, provider-specific pricing, multi-key scheduling, concurrent requests, session rotation and upstream request logs.
+  保留本项目公益站、实时会话、供应商独立定价、多 Key 调度、并发请求、会话轮换和上游请求日志。
+- Carry model-specific Codex quota observations through concurrent sends, and retain provider/key context while falling back between Antigravity model-list endpoints.
+  并发转发时继续记录 Codex 模型级额度；Antigravity 模型列表切换备用端点时保留供应商及 Key 日志上下文。
+
+See the [v4.0.63 release notes](docs/release-notes/v4.0.63-zh.md).
+
 ## [4.0.62] - 2026-12-09
 
 ### Added / 新增

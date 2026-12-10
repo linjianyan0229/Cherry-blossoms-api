@@ -1795,7 +1795,7 @@ impl RequestForwarder {
         let codex_official_auth_passthrough = matches!(app_type, AppType::Codex)
             && super::providers::is_codex_official_provider(provider);
         let codex_stack_request = self.stack_request && matches!(app_type, AppType::Codex);
-        let mut quota_token = None;
+        let mut quota_request = None;
 
         if codex_official_auth_passthrough {
             // 暂停使用官方登录时 Codex 带的是占位 Key，没有官方凭据可透传：本地拒绝并说明
@@ -1850,7 +1850,7 @@ impl RequestForwarder {
                 })?;
                 let request_model = body.get("model").and_then(|value| value.as_str());
                 super::codex_quota_protection::admit(token, headers, request_model).await?;
-                quota_token = Some(token);
+                quota_request = Some((token, request_model.map(str::to_owned)));
             }
         }
 
@@ -3023,7 +3023,10 @@ impl RequestForwarder {
                 codex_responses_to_anthropic,
                 resolved_claude_api_format.as_deref(),
                 auto_deadline,
-                quota_token,
+                quota_request.as_ref().map(|(token, _)| *token),
+                quota_request
+                    .as_ref()
+                    .and_then(|(_, model)| model.as_deref()),
                 headers,
                 &unauthorized,
                 &log_context,
@@ -3111,7 +3114,10 @@ impl RequestForwarder {
                         codex_responses_to_anthropic,
                         resolved_claude_api_format.as_deref(),
                         auto_deadline,
-                        quota_token,
+                        quota_request.as_ref().map(|(token, _)| *token),
+                        quota_request
+                            .as_ref()
+                            .and_then(|(_, model)| model.as_deref()),
                         headers,
                         &unauthorized,
                         &retry_log_context,

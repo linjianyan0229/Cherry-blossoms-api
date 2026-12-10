@@ -1,0 +1,34 @@
+{
+  "version": "4.0.63",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.63",
+  "items": [
+    {
+      "type": "new",
+      "zh": "新增 WorkBuddy AI 版本切换与额度使用进度提示",
+      "zh-TW": "新增 WorkBuddy AI 版本切換與額度使用進度提示",
+      "en": "Add WorkBuddy AI edition switching and quota-pace indicators",
+      "ja": "WorkBuddy AI の版切り替えとクォータ消費ペース表示を追加"
+    },
+    {
+      "type": "new",
+      "zh": "Codex 聚合可用官方模型执行子任务，深链接支持 Fable 模型",
+      "zh-TW": "Codex 聚合可用官方模型執行子任務，深連結支援 Fable 模型",
+      "en": "Use official models for Codex sub-agents and set Claude Fable models in deep links",
+      "ja": "Codex のサブエージェントで公式モデルを使用し、Fable をリンクで指定可能に"
+    },
+    {
+      "type": "improve",
+      "zh": "同步官方 v4.0.51、v4.0.52 及后续更新，保留本项目定制功能",
+      "zh-TW": "同步官方 v4.0.51、v4.0.52 及後續更新，保留本專案自訂功能",
+      "en": "Integrate official v4.0.51, v4.0.52 and later fixes while retaining fork features",
+      "ja": "公式 v4.0.51、v4.0.52 と後続修正を統合し、本フォークの機能を維持"
+    },
+    {
+      "type": "fix",
+      "zh": "修复 WorkBuddy 5.13、Windows 技能同步及多项供应商兼容问题",
+      "zh-TW": "修復 WorkBuddy 5.13、Windows 技能同步及多項供應商相容問題",
+      "en": "Fix WorkBuddy 5.13, Windows skill sync and provider compatibility issues",
+      "ja": "WorkBuddy 5.13、Windows の Skills 同期と各プロバイダーの互換性を修正"
+    }
+  ]
+}

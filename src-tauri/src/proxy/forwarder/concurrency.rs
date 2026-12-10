@@ -87,6 +87,7 @@ impl RequestForwarder {
         resolved_claude_api_format: Option<&str>,
         deadline: Option<tokio::time::Instant>,
         quota_token: Option<&str>,
+        quota_request_model: Option<&str>,
         client_headers: &http::HeaderMap,
         unauthorized: &AtomicBool,
         log_context: &super::super::upstream_request_log::UpstreamRequestContext,
@@ -144,6 +145,7 @@ impl RequestForwarder {
                             super::super::codex_quota_protection::observe_response(
                                 token,
                                 client_headers,
+                                quota_request_model,
                                 response.headers(),
                             );
                         }

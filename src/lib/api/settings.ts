@@ -8,6 +8,7 @@ import type {
 import type { AppId } from "./types";
 import type { AutoUpdateStatus, ReadyUpdate } from "@/lib/updater";
 import type { QoderEdition } from "@/config/qoder";
+import type { WorkBuddyEdition } from "@/config/workbuddy";
 
 export interface ConfigTransferResult {
   success: boolean;
@@ -112,10 +113,12 @@ export const settingsApi = {
   async getConfigDir(
     appId: AppId,
     qoderEdition?: QoderEdition,
+    workbuddyEdition?: WorkBuddyEdition,
   ): Promise<string> {
     return await invoke("get_config_dir", {
       app: appId,
       ...(qoderEdition === undefined ? {} : { qoderEdition }),
+      ...(workbuddyEdition === undefined ? {} : { workbuddyEdition }),
     });
   },
 
@@ -137,10 +140,6 @@ export const settingsApi = {
   /** 开着网关、会压过 CC Switch 设置的 Antigravity 系统级配置的路径；没有则为 null */
   async getAgyAdminGatewayPath(): Promise<string | null> {
     return await invoke("get_agy_admin_gateway_path");
-  },
-
-  async openConfigFolder(appId: AppId): Promise<void> {
-    await invoke("open_config_folder", { app: appId });
   },
 
   async pickDirectory(defaultPath?: string): Promise<string | null> {

@@ -484,6 +484,7 @@ describe("CodebuddyProviderForm", () => {
       await waitFor(() =>
         expect(alice).toHaveAttribute("aria-checked", "true"),
       );
+      // 名字框（ImeSafeInput）在 effect 里同步外部值，比选中状态晚一次渲染
       await waitFor(() =>
         expect(screen.getByLabelText("provider.name")).toHaveValue("alice"),
       );
@@ -491,7 +492,9 @@ describe("CodebuddyProviderForm", () => {
 
       // 换成 bob，名字跟着换
       fireEvent.click(screen.getByRole("radio", { name: /bob/ }));
-      expect(screen.getByLabelText("provider.name")).toHaveValue("bob");
+      await waitFor(() =>
+        expect(screen.getByLabelText("provider.name")).toHaveValue("bob"),
+      );
       const save = screen.getByRole("button", { name: "Add" });
       await waitFor(() => expect(save).toBeEnabled());
       fireEvent.click(save);

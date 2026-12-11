@@ -91,6 +91,7 @@ struct RotationStore {
 
 impl RotationStore {
     /// Count one model step at dispatch, including failures and cancellations.
+    #[cfg(test)]
     fn reserve(&mut self, key: SessionKey, initial_id: &str, limit: Option<u32>) -> Option<String> {
         self.reserve_with_forced_rotation(key, initial_id, limit, false)
     }

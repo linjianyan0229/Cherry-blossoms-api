@@ -143,12 +143,17 @@ function SessionRow({
               </div>
             )}
           </dl>
-          <div className={usageTable.scroller}>
+          <div
+            role="region"
+            aria-label={t("usage.sessions.requests")}
+            tabIndex={0}
+            className="h-[240px] w-full overflow-auto overscroll-contain focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+          >
             <table
               className={cn(usageTable.table, "min-w-[680px]")}
               aria-label={t("usage.sessions.requests")}
             >
-              <thead>
+              <thead className="sticky top-0 z-[1]">
                 <tr className={usageTable.headRow}>
                   {[
                     "model",
@@ -227,8 +232,8 @@ export function SessionStatsTable({
     if (sessions.length) void metadata.refetch();
   };
   return (
-    <div>
-      <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+      <div className="flex shrink-0 items-center gap-3 border-b border-border px-4 py-3">
         <div className="min-w-0 flex-1">
           <h2 className="m-0 text-body font-medium text-fg-1">
             {t("usage.sessions.title")} ({sessions.length})
@@ -250,7 +255,7 @@ export function SessionStatsTable({
       {(error || metadata.isError) && (
         <p
           role="alert"
-          className="m-0 border-b border-border px-4 py-2 text-caption text-danger-text"
+          className="m-0 shrink-0 border-b border-border px-4 py-2 text-caption text-danger-text"
         >
           {t(
             error
@@ -273,7 +278,7 @@ export function SessionStatsTable({
         </p>
       ) : (
         <ul
-          className="m-0 list-none p-0"
+          className="m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-0"
           aria-label={t("usage.sessions.title")}
         >
           {pagination.pageRows.map((session) => (
@@ -286,12 +291,14 @@ export function SessionStatsTable({
           ))}
         </ul>
       )}
-      <TablePagination
-        page={pagination.page}
-        totalPages={pagination.totalPages}
-        total={pagination.total}
-        onPageChange={pagination.setPage}
-      />
+      <div className="shrink-0">
+        <TablePagination
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          total={pagination.total}
+          onPageChange={pagination.setPage}
+        />
+      </div>
     </div>
   );
 }

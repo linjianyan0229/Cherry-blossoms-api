@@ -237,6 +237,9 @@ describe("SessionStatsTable", () => {
     expect(
       within(details).getByText("usage.upstream.status.receiving"),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "usage.sessions.requests" }),
+    ).toHaveClass("h-[240px]", "overflow-auto", "overscroll-contain");
     await user.keyboard("{Enter}");
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     expect(

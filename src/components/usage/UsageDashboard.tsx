@@ -902,13 +902,13 @@ export function UsageDashboard({
         {tab === "logs" && (
           <div
             className={cn(
-              "grid min-w-0",
+              "grid min-h-0 min-w-0 items-stretch",
               compact
                 ? "grid-cols-1"
                 : "grid-cols-[minmax(0,1fr)_minmax(320px,0.4fr)]",
             )}
           >
-            <div className="min-w-0 overflow-hidden">
+            <div className="min-h-0 min-w-0 overflow-hidden">
               <RequestLogTable
                 range={range}
                 appType={appType}
@@ -928,8 +928,9 @@ export function UsageDashboard({
             <aside
               aria-label={t("usage.sessions.title")}
               className={cn(
-                "min-w-0 border-border",
-                compact ? "border-t" : "border-s",
+                "min-h-0 min-w-0 border-border",
+                // 宽布局由左侧日志决定行高，右栏内容只在内部滚动。
+                compact ? "h-[480px] border-t" : "border-s [contain:size]",
               )}
             >
               <SessionStatsTable

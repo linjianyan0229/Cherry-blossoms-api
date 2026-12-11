@@ -1,0 +1,13 @@
+{
+  "version": "4.0.66",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.66",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "展开的请求记录固定高度并独立滚动，会话列表滚动互不影响",
+      "zh-TW": "展開的請求記錄固定高度並獨立捲動，工作階段列表互不影響",
+      "en": "Expanded request records scroll in a fixed-height panel, independently of the session list",
+      "ja": "展開したリクエスト記録を固定高さの領域内でスクロールし、セッション一覧と分離"
+    }
+  ]
+}

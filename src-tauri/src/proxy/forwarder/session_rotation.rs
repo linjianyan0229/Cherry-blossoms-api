@@ -34,6 +34,7 @@ struct Segment {
 #[derive(Default)]
 pub(super) struct SessionRotationSteps {
     ids: HashMap<(SessionKey, usize), String>,
+    force_new_segment: bool,
     pub(super) api_keys: super::api_key_pool::ApiKeyPoolSteps,
 }
 
@@ -43,6 +44,13 @@ impl SessionRotationSteps {
     /// the outbound identity when that credential reaches its configured limit.
     pub(super) fn begin_retry_batch(&mut self) {
         self.ids.clear();
+    }
+
+    /// An upstream turn-limit response proves that its session counter has
+    /// advanced beyond our local estimate. Retry once with a fresh identity.
+    pub(super) fn begin_session_limit_retry(&mut self) {
+        self.ids.clear();
+        self.force_new_segment = true;
     }
 
     #[cfg(test)]
@@ -66,10 +74,11 @@ impl SessionRotationSteps {
         if let Some(id) = self.ids.get(&request_key) {
             return Some(id.clone());
         }
+        let force_new_segment = std::mem::take(&mut self.force_new_segment);
         let id = store()
             .lock()
             .unwrap_or_else(|error| error.into_inner())
-            .reserve(key.clone(), initial_id, limit)?;
+            .reserve_with_forced_rotation(key.clone(), initial_id, limit, force_new_segment)?;
         self.ids.insert(request_key, id.clone());
         Some(id)
     }
@@ -83,6 +92,16 @@ struct RotationStore {
 impl RotationStore {
     /// Count one model step at dispatch, including failures and cancellations.
     fn reserve(&mut self, key: SessionKey, initial_id: &str, limit: Option<u32>) -> Option<String> {
+        self.reserve_with_forced_rotation(key, initial_id, limit, false)
+    }
+
+    fn reserve_with_forced_rotation(
+        &mut self,
+        key: SessionKey,
+        initial_id: &str,
+        limit: Option<u32>,
+        force_new_segment: bool,
+    ) -> Option<String> {
         let Some(limit) = limit.filter(|limit| *limit > 0) else {
             self.sessions.remove(&key);
             return None;
@@ -100,6 +119,11 @@ impl RotationStore {
                 {
                     self.sessions.remove(&oldest);
                 }
+            }
+        }
+        if force_new_segment {
+            if let Some(segment) = self.sessions.get_mut(&key) {
+                segment.steps = limit;
             }
         }
         // Different credentials must not initially share one wire identity:
@@ -131,6 +155,28 @@ impl RotationStore {
         segment.touched = now;
         Some(segment.id.clone())
     }
+}
+
+pub(super) fn is_enabled(provider: &Provider) -> bool {
+    provider
+        .meta
+        .as_ref()
+        .and_then(|meta| meta.session_id_rotation.as_ref())
+        .is_some_and(|config| config.enabled)
+}
+
+pub(super) fn is_session_turn_limit_error(error: &ProxyError) -> bool {
+    let ProxyError::UpstreamError { status: 400, body } = error else {
+        return false;
+    };
+    body.as_deref()
+        .and_then(|body| serde_json::from_str::<Value>(body).ok())
+        .and_then(|body| {
+            body.pointer("/error/code")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
+        .is_some_and(|code| code == "session_turn_limit_exceeded")
 }
 
 fn store() -> &'static Mutex<RotationStore> {

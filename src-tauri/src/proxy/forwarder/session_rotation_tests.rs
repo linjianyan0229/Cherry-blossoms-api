@@ -1,7 +1,10 @@
 //! Exercise the real forwarder against a local upstream, inspecting wire headers and bodies.
 
 use super::*;
-use crate::provider::{ClaudeDesktopModelRoute, ProviderMeta, SessionIdRotation};
+use crate::provider::{
+    ClaudeDesktopModelRoute, ProviderMeta, RequestConcurrency, SessionIdRotation,
+};
+use std::collections::HashMap;
 use std::num::NonZeroU32;
 
 struct Seen {
@@ -263,6 +266,91 @@ async fn session_rotation_agy_key_pool_binds_cascades_and_rotates_each_key_indep
             requests[index + 4].headers["session_id"]
         );
     }
+}
+
+#[tokio::test]
+async fn session_turn_limit_retries_once_with_a_fresh_id_under_concurrency() {
+    use axum::response::IntoResponse;
+
+    let requests = Arc::new(tokio::sync::Mutex::new(Vec::new()));
+    let captured = requests.clone();
+    let session = uuid::Uuid::new_v4().to_string();
+    let limited_session = session.clone();
+    let app = axum::Router::new().fallback(move |headers: HeaderMap, bytes: Bytes| {
+        let captured = captured.clone();
+        let limited_session = limited_session.clone();
+        async move {
+            let body: Value = serde_json::from_slice(&bytes).unwrap();
+            let session_id = headers
+                .get("session_id")
+                .or_else(|| headers.get("session-id"))
+                .and_then(|value| value.to_str().ok())
+                .unwrap_or_default()
+                .to_owned();
+            captured.lock().await.push(Seen { headers, body });
+
+            if session_id == limited_session {
+                (
+                    http::StatusCode::BAD_REQUEST,
+                    axum::Json(json!({"error": {
+                        "code": "session_turn_limit_exceeded",
+                        "message": "Current session has reached its 100-turn limit"
+                    }})),
+                )
+                    .into_response()
+            } else {
+                axum::Json(json!({
+                    "id": "resp_fresh_session",
+                    "object": "response",
+                    "status": "completed",
+                    "output": []
+                }))
+                .into_response()
+            }
+        }
+    });
+    let upstream = Upstream {
+        url: serve_upstream(app).await,
+        requests,
+    };
+    let app = AppType::Codex;
+    let mut provider = provider(&upstream, &app, "openai_responses", Some(10));
+    provider.meta.as_mut().unwrap().request_concurrency = Some(RequestConcurrency {
+        enabled: true,
+        count: 10,
+    });
+
+    dispatch(
+        &app,
+        &provider,
+        headers(&app, &session),
+        json!({"model": "test-model", "input": [{"role": "user", "content": "hello"}]}),
+        "/v1/responses",
+    )
+    .await;
+
+    let requests = upstream.requests.lock().await;
+    assert_eq!(
+        requests.len(),
+        20,
+        "one rejected fanout and one retry fanout"
+    );
+    let mut counts = HashMap::new();
+    for request in requests.iter() {
+        let session_id = request
+            .headers
+            .get("session_id")
+            .or_else(|| request.headers.get("session-id"))
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .to_owned();
+        *counts.entry(session_id).or_insert(0usize) += 1;
+    }
+    assert_eq!(counts.len(), 2);
+    assert_eq!(counts.get(&session), Some(&10));
+    let fresh_id = counts.keys().find(|id| **id != session).unwrap();
+    assert_eq!(counts.get(fresh_id), Some(&10));
 }
 
 #[tokio::test]

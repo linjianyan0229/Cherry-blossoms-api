@@ -273,7 +273,7 @@ export function SessionStatsTable({
         </p>
       ) : (
         <ul
-          className="m-0 max-h-[480px] list-none overflow-y-auto p-0"
+          className="m-0 list-none p-0"
           aria-label={t("usage.sessions.title")}
         >
           {pagination.pageRows.map((session) => (

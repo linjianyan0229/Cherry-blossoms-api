@@ -1077,6 +1077,56 @@ impl RequestForwarder {
                         api_key_name: self.last_sent_api_key_name(&provider.id),
                     };
 
+                    if session_rotation::is_enabled(provider)
+                        && session_rotation::is_session_turn_limit_error(&e)
+                        && session_rotation::client_identity(
+                            &self.session_id,
+                            self.session_client_provided,
+                            &headers,
+                            provider_body.get().map_err(replay_error)?,
+                        )
+                        .is_some()
+                    {
+                        rotation_steps.begin_session_limit_retry();
+                        log::warn!(
+                            "[{app_type_str}] Provider {} reported a session turn limit; retrying once with a fresh upstream session ID",
+                            provider.name
+                        );
+                        let mut retry_codex_upstream_format = None;
+                        match self
+                            .forward(
+                                &attempt,
+                                provider_body.get().map_err(replay_error)?.clone(),
+                                None,
+                                rotation_steps,
+                                &mut retry_codex_upstream_format,
+                            )
+                            .await
+                        {
+                            Ok(forwarded) => {
+                                log::info!(
+                                    "[{app_type_str}] Provider {} recovered after rotating the upstream session ID",
+                                    provider.name
+                                );
+                                return Ok(self
+                                    .finish_success(
+                                        provider,
+                                        app_type,
+                                        used_half_open_permit,
+                                        forwarded,
+                                        retry_codex_upstream_format,
+                                    )
+                                    .await);
+                            }
+                            Err(retry_err) => {
+                                log::warn!(
+                                    "[{app_type_str}] Fresh-session retry still failed: {retry_err}"
+                                );
+                                e = retry_err;
+                            }
+                        }
+                    }
+
                     // 检测是否需要触发整流器（上游为 Anthropic Messages 的供应商）
                     let is_anthropic_provider = uses_anthropic_rectifiers(
                         matches!(app_type, AppType::Claude | AppType::ClaudeDesktop)

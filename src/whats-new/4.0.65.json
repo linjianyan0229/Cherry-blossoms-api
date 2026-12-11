@@ -1,0 +1,20 @@
+{
+  "version": "4.0.65",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.65",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "修复上游会话达到轮数上限后仍重复报 400",
+      "zh-TW": "修復上游工作階段達到輪數上限後仍重複報 400",
+      "en": "Fix repeated 400 errors after an upstream session reaches its turn limit",
+      "ja": "上流セッションのターン上限後に400が繰り返される問題を修正"
+    },
+    {
+      "type": "improve",
+      "zh": "会话详情随列表滚动，长日志浏览更流畅",
+      "zh-TW": "工作階段詳情隨列表捲動，長日誌瀏覽更流暢",
+      "en": "Scroll expanded session details with the list for smoother long-log browsing",
+      "ja": "展開したセッション詳細を一覧とスクロールし長いログを見やすく"
+    }
+  ]
+}

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.65] - 2026-12-11
+
+### Fixed / 修复
+
+- Retry once with a fresh upstream session ID when StarChi or another compatible upstream reports session_turn_limit_exceeded, while keeping the selected API key.
+  修复星驰等兼容上游返回 session_turn_limit_exceeded 后继续沿用已满会话的问题：保留当前 Key，强制更换上游会话 ID，并仅重试一次。
+
+### Improved / 改进
+
+- Let expanded session details flow with the outer session list instead of creating a second scroll container.
+  修复会话统计列表展开后的独立滚动，展开内容现在随外层会话列表滚动。
+
 ## [4.0.64] - 2026-12-10
 
 ### Fixed / 修复

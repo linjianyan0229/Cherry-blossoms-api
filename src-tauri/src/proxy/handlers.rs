@@ -430,6 +430,7 @@ async fn handle_messages_for_app(
     let connection_guard = result.connection_guard.take();
     ctx.api_key_name = result.api_key_name.take();
     ctx.outbound_model = result.outbound_model.take();
+    ctx.usage_replica_count = result.usage_replica_count;
     ctx.provider = result.provider;
     let resolved_api_format = result.claude_api_format.is_some();
     let api_format = result
@@ -599,7 +600,7 @@ fn prepare_claude_usage_log(
         app_type: ctx.app_type_str,
         provider_id: ctx.provider.id.clone(),
         api_key_name: ctx.api_key_name.clone(),
-        multiplier: crate::provider::billing_multiplier(&ctx.provider),
+        multiplier: ctx.usage_billing_multiplier(),
         session_id: ctx.session_id.clone(),
         usage,
         latency_ms: ctx.latency_ms(),
@@ -754,7 +755,7 @@ async fn handle_claude_transform(
             let state = state.clone();
             let provider_id = ctx.provider.id.clone();
             let api_key_name = ctx.api_key_name.clone();
-            let multiplier = crate::provider::billing_multiplier(&ctx.provider);
+            let multiplier = ctx.usage_billing_multiplier();
             let request_model = ctx.request_model.clone();
             // 上游/转换层未回显模型时，优先用映射后的出站模型兜底（路由接管真值），
             // 其次才是客户端请求别名。空字符串视为缺失（转换器对无回显上游会合成 ""）。
@@ -1203,6 +1204,7 @@ pub async fn handle_chat_completions(
     let connection_guard = result.connection_guard.take();
     ctx.api_key_name = result.api_key_name.take();
     ctx.outbound_model = result.outbound_model.take();
+    ctx.usage_replica_count = result.usage_replica_count;
     ctx.provider = result.provider;
     let response = result.response;
 
@@ -1356,6 +1358,7 @@ async fn handle_responses_for_app(
     let codex_upstream_format = result.codex_upstream_format;
     ctx.api_key_name = result.api_key_name.take();
     ctx.outbound_model = result.outbound_model.take();
+    ctx.usage_replica_count = result.usage_replica_count;
     ctx.provider = result.provider;
     let response = result.response;
 
@@ -1637,6 +1640,7 @@ async fn handle_codex_standalone_passthrough(
     let connection_guard = result.connection_guard.take();
     ctx.api_key_name = result.api_key_name.take();
     ctx.outbound_model = result.outbound_model.take();
+    ctx.usage_replica_count = result.usage_replica_count;
     ctx.provider = result.provider;
 
     process_response(
@@ -1865,7 +1869,7 @@ async fn handle_codex_xai_native_responses_rewrite(
                     let state = state.clone();
                     let provider_id = ctx.provider.id.clone();
                     let api_key_name = ctx.api_key_name.clone();
-                    let multiplier = crate::provider::billing_multiplier(&ctx.provider);
+                    let multiplier = ctx.usage_billing_multiplier();
                     let session_id = ctx.session_id.clone();
                     let latency_ms = ctx.latency_ms();
                     async move {
@@ -1960,7 +1964,7 @@ async fn handle_codex_chat_to_responses_transform(
             let state = state.clone();
             let provider_id = ctx.provider.id.clone();
             let api_key_name = ctx.api_key_name.clone();
-            let multiplier = crate::provider::billing_multiplier(&ctx.provider);
+            let multiplier = ctx.usage_billing_multiplier();
             let request_model = ctx.request_model.clone();
             // 接管/模型覆写场景的归因兜底：出站真值优先于客户端请求别名
             let fallback_model = ctx
@@ -2120,7 +2124,7 @@ async fn handle_codex_chat_to_responses_transform(
             let state = state.clone();
             let provider_id = ctx.provider.id.clone();
             let api_key_name = ctx.api_key_name.clone();
-            let multiplier = crate::provider::billing_multiplier(&ctx.provider);
+            let multiplier = ctx.usage_billing_multiplier();
             let session_id = ctx.session_id.clone();
             let latency_ms = ctx.latency_ms();
             async move {
@@ -2321,7 +2325,7 @@ async fn handle_codex_anthropic_to_responses_transform(
             let state = state.clone();
             let provider_id = ctx.provider.id.clone();
             let api_key_name = ctx.api_key_name.clone();
-            let multiplier = crate::provider::billing_multiplier(&ctx.provider);
+            let multiplier = ctx.usage_billing_multiplier();
             let session_id = ctx.session_id.clone();
             let latency_ms = ctx.latency_ms();
             async move {
@@ -2384,7 +2388,7 @@ fn build_codex_anthropic_sse_response(
         let state = state.clone();
         let provider_id = ctx.provider.id.clone();
         let api_key_name = ctx.api_key_name.clone();
-        let multiplier = crate::provider::billing_multiplier(&ctx.provider);
+        let multiplier = ctx.usage_billing_multiplier();
         let request_model = ctx.request_model.clone();
         let fallback_model = ctx
             .outbound_model
@@ -2863,6 +2867,7 @@ pub async fn handle_gemini(
     let connection_guard = result.connection_guard.take();
     ctx.api_key_name = result.api_key_name.take();
     ctx.outbound_model = result.outbound_model.take();
+    ctx.usage_replica_count = result.usage_replica_count;
     ctx.provider = result.provider;
     let response = result.response;
 
@@ -3032,6 +3037,7 @@ pub async fn handle_agy(
         .outbound_model
         .take()
         .or_else(|| genai_upstream_model.flatten());
+    ctx.usage_replica_count = result.usage_replica_count;
     ctx.provider = result.provider;
     let response = result.response;
 

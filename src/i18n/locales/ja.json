@@ -1,7 +1,7 @@
 {
   "communitySites": {
     "title": "公益サイト",
-    "description": "8 つの公益サイト · この端末のネットワークで確認",
+    "description": "9 つの公益サイト · この端末のネットワークで確認",
     "measurement": "アプリや環境変数のプロキシを使わず直接接続します。測定対象は Web ページの応答ヘッダーであり、モデル速度や帯域幅ではありません。接続できても登録や API の利用が可能とは限りません。",
     "address": "URL",
     "requirement": "利用条件",
@@ -28,7 +28,8 @@
       "linuxdo2": "LINUX DO レベル 2",
       "redemption": "LINUX DO で引き換えコードを購入。検索語：ChatflowsAI",
       "githubOrLinuxdo": "作成から 1 年以上の GitHub アカウント、または LINUX DO レベル 1",
-      "githubLimited": "作成から 1 年以上の GitHub アカウント。登録受付は期間限定"
+      "githubLimited": "作成から 1 年以上の GitHub アカウント。登録受付は期間限定",
+      "telegramRedemption": "Telegram で管理者に連絡し、登録用の交換コードを申請"
     },
     "errors": {
       "blocked": "接続がブロックされました",

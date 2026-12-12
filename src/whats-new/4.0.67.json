@@ -1,0 +1,20 @@
+{
+  "version": "4.0.67",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.67",
+  "items": [
+    {
+      "type": "new",
+      "zh": "公益站新增大肥鱼站点及注册要求",
+      "zh-TW": "公益站新增大肥魚站點及註冊條件",
+      "en": "Added the Dafeiyu community site and its registration requirement",
+      "ja": "公益サイトに大肥魚と登録条件を追加"
+    },
+    {
+      "type": "fix",
+      "zh": "多路并发时按上游副本数累计成功请求费用",
+      "zh-TW": "多路並發時依上游副本數累計成功請求費用",
+      "en": "Successful concurrent requests now include costs from every upstream replica",
+      "ja": "並列リクエストの成功時、上流の複製数に応じて費用を集計"
+    }
+  ]
+}

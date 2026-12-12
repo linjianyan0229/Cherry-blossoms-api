@@ -83,6 +83,10 @@ pub struct RequestContext {
     /// 用量记录用这个 ID，不按响应现算。Antigravity 的 genai 请求由 `labels` 拼出
     /// `agy:<会话>:<步骤>`，和会话日志导入的 ID 一样，两边才不会各记一份。
     pub usage_request_id: Option<String>,
+    /// Successful upstream replicas for this client request. The selected
+    /// response remains one local request, while its billable cost scales by
+    /// the number of replicas that may have completed upstream.
+    pub usage_replica_count: u32,
 }
 
 impl RequestContext {
@@ -263,6 +267,7 @@ impl RequestContext {
             privacy_filter_config,
             is_stack,
             usage_request_id: None,
+            usage_replica_count: 1,
         })
     }
 
@@ -352,6 +357,12 @@ impl RequestContext {
         self.start_time.elapsed().as_millis() as u64
     }
 
+    /// Provider billing multiplier combined with upstream request fanout.
+    #[inline]
+    pub fn usage_billing_multiplier(&self) -> rust_decimal::Decimal {
+        usage_billing_multiplier(&self.provider, self.usage_replica_count)
+    }
+
     /// 获取流式超时配置
     ///
     /// 配置生效规则：
@@ -375,6 +386,14 @@ impl RequestContext {
     }
 }
 
+pub(crate) fn usage_billing_multiplier(
+    provider: &Provider,
+    replica_count: u32,
+) -> rust_decimal::Decimal {
+    crate::provider::billing_multiplier(provider)
+        * rust_decimal::Decimal::from(replica_count.max(1))
+}
+
 /// Pull the Gemini model name out of an API path.
 ///
 /// Accepts forms like `/v1beta/models/gemini-pro:generateContent`,
@@ -395,7 +414,27 @@ pub(crate) fn extract_gemini_model_from_path(endpoint: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::extract_gemini_model_from_path;
+    use super::{extract_gemini_model_from_path, usage_billing_multiplier};
+    use crate::provider::{Provider, ProviderMeta};
+    use rust_decimal::Decimal;
+
+    #[test]
+    fn usage_billing_multiplier_scales_only_by_effective_replica_count() {
+        let mut provider = Provider::with_id(
+            "billing-test".into(),
+            "Billing test".into(),
+            serde_json::json!({}),
+            None,
+        );
+        provider.meta = Some(ProviderMeta {
+            billing_multiplier: Some("0.5".into()),
+            ..Default::default()
+        });
+
+        assert_eq!(usage_billing_multiplier(&provider, 1), Decimal::new(5, 1));
+        assert_eq!(usage_billing_multiplier(&provider, 4), Decimal::from(2));
+        assert_eq!(usage_billing_multiplier(&provider, 0), Decimal::new(5, 1));
+    }
 
     #[test]
     fn extract_model_from_gemini_paths() {

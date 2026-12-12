@@ -1,7 +1,7 @@
 {
   "communitySites": {
     "title": "Community sites",
-    "description": "8 community sites · checks run from your computer",
+    "description": "9 community sites · checks run from your computer",
     "measurement": "Direct local connection (no app or environment proxy). Measures webpage response headers, not model speed or bandwidth. HTTP responses do not guarantee registration or API availability.",
     "address": "Address",
     "requirement": "Requirements",
@@ -28,7 +28,8 @@
       "linuxdo2": "LINUX DO level 2",
       "redemption": "Purchase a redemption code on LINUX DO; search for ChatflowsAI",
       "githubOrLinuxdo": "GitHub account over 1 year old or LINUX DO level 1",
-      "githubLimited": "GitHub account over 1 year old; registration opens for limited periods"
+      "githubLimited": "GitHub account over 1 year old; registration opens for limited periods",
+      "telegramRedemption": "Contact an admin on Telegram for a redemption code to register"
     },
     "errors": {
       "blocked": "Connection blocked",

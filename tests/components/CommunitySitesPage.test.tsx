@@ -60,8 +60,8 @@ describe("community sites", () => {
     renderWithQueryClient(<CommunitySitesPage />);
     await waitForChecks();
 
-    expect(screen.getAllByRole("article")).toHaveLength(8);
-    expect(mocks.invoke).toHaveBeenCalledTimes(8);
+    expect(screen.getAllByRole("article")).toHaveLength(9);
+    expect(mocks.invoke).toHaveBeenCalledTimes(9);
     for (const site of COMMUNITY_SITES) {
       const content = card(site.name);
       expect(content.getByRole("link")).toHaveAttribute("href", site.url);
@@ -84,6 +84,15 @@ describe("community sites", () => {
       "href",
       "https://freegg.app/sign-up?aff=cqr7",
     );
+    expect(card("大肥鱼").getByRole("link")).toHaveAttribute(
+      "href",
+      "https://apikey.casa/dashboard",
+    );
+    expect(
+      card("大肥鱼").getByText(
+        "communitySites.requirements.telegramRedemption",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("distinguishes restricted responses, server errors, timeouts and command failures", async () => {
@@ -149,7 +158,7 @@ describe("community sites", () => {
       screen.getByRole("button", { name: "communitySites.checkAll" }),
     );
     await waitForChecks();
-    expect(mocks.invoke).toHaveBeenCalledTimes(8);
+    expect(mocks.invoke).toHaveBeenCalledTimes(9);
   });
 
   it("replaces a failed result after retry and opens the exact registration link", async () => {

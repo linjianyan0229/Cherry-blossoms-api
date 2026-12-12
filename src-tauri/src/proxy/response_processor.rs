@@ -759,7 +759,7 @@ pub(crate) fn create_usage_collector(
     let state = state.clone();
     let provider_id = ctx.provider.id.clone();
     let api_key_name = ctx.api_key_name.clone();
-    let multiplier = crate::provider::billing_multiplier(&ctx.provider);
+    let multiplier = ctx.usage_billing_multiplier();
     let request_model = ctx.request_model.clone();
     // 流式事件缺失模型名时的归因兜底：映射后的出站模型（路由接管真值）优先，
     // 其次才是客户端请求别名
@@ -871,7 +871,7 @@ fn spawn_log_usage(
     let state = state.clone();
     let provider_id = ctx.provider.id.clone();
     let api_key_name = ctx.api_key_name.clone();
-    let multiplier = crate::provider::billing_multiplier(&ctx.provider);
+    let multiplier = ctx.usage_billing_multiplier();
     let app_type_str = ctx.app_type_str.to_string();
     let model = model.to_string();
     let request_model = request_model.to_string();
@@ -1677,6 +1677,65 @@ mod tests {
         let conn = crate::database::lock_conn!(db.conn);
         let rows: i64 = conn.query_row("SELECT COUNT(*) FROM proxy_request_logs WHERE provider_id='snapshot' AND cost_multiplier='0.5' AND CAST(total_cost_usd AS REAL)=0.5", [], |r| r.get(0))?;
         assert_eq!(rows, 2);
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn concurrent_replica_billing_scales_cost_but_keeps_one_request_usage(
+    ) -> Result<(), AppError> {
+        let db = Arc::new(Database::memory()?);
+        seed_pricing(&db)?;
+        insert_provider(
+            &db,
+            "concurrent-billing",
+            "claude",
+            ProviderMeta {
+                billing_multiplier: Some("0.5".into()),
+                ..Default::default()
+            },
+        )?;
+        let provider = db
+            .get_provider_by_id("concurrent-billing", &AppType::Claude)?
+            .unwrap();
+        let multiplier = crate::proxy::handler_context::usage_billing_multiplier(&provider, 4);
+        let state = build_state(db.clone());
+
+        log_usage_internal(
+            &state,
+            "concurrent-billing",
+            multiplier,
+            "claude",
+            "resp-model",
+            "resp-model",
+            "resp-model",
+            TokenUsage {
+                input_tokens: 1_000_000,
+                message_id: Some("concurrent-billing-message".into()),
+                ..Default::default()
+            },
+            10,
+            None,
+            false,
+            200,
+            None,
+            None,
+            None,
+        )
+        .await;
+
+        let conn = crate::database::lock_conn!(db.conn);
+        let (tokens, cost, stored_multiplier): (i64, String, String) = conn.query_row(
+            "SELECT input_tokens, total_cost_usd, cost_multiplier
+             FROM proxy_request_logs WHERE provider_id='concurrent-billing'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )?;
+        assert_eq!(tokens, 1_000_000);
+        assert_eq!(Decimal::from_str(&cost).unwrap(), Decimal::from(2));
+        assert_eq!(
+            Decimal::from_str(&stored_multiplier).unwrap(),
+            Decimal::from(2)
+        );
         Ok(())
     }
 

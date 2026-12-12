@@ -1,7 +1,7 @@
 {
   "communitySites": {
     "title": "公益站",
-    "description": "8 个公益站 · 使用本机网络检测",
+    "description": "9 个公益站 · 使用本机网络检测",
     "measurement": "本机直连，不使用应用或环境代理。耗时为网页响应头返回时间，不代表模型速度或下载带宽；网页可达不代表当前可注册或 API 可用。",
     "address": "地址",
     "requirement": "限制条件",
@@ -28,7 +28,8 @@
       "linuxdo2": "LINUX DO 2 级",
       "redemption": "LINUX DO 购买兑换码，搜索：ChatflowsAI",
       "githubOrLinuxdo": "GitHub 账号注册满 1 年或 LINUX DO 1 级",
-      "githubLimited": "GitHub 账号注册满 1 年，限时开放注册"
+      "githubLimited": "GitHub 账号注册满 1 年，限时开放注册",
+      "telegramRedemption": "去 Telegram 联系管理员申请兑换码注册账号"
     },
     "errors": {
       "blocked": "连接被阻止",

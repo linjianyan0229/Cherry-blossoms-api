@@ -180,6 +180,17 @@ impl ProxyResponse {
         }
     }
 
+    /// Number of upstream replicas used for the selected response. Concurrent
+    /// losers may already have been billed before their local futures are
+    /// cancelled, so usage cost accounting applies this count to the winner.
+    pub(crate) fn upstream_replica_count(&self) -> u32 {
+        match self {
+            Self::WithUpstreamRequestLog { guard, .. } => guard.replica_count(),
+            Self::WithSuccessTerminalHook { response, .. } => response.upstream_replica_count(),
+            _ => 1,
+        }
+    }
+
     pub(crate) fn upstream_reporter(
         &self,
     ) -> Option<super::upstream_request_log::UpstreamRequestReporter> {

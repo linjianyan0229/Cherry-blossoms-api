@@ -309,6 +309,29 @@ async fn concurrent_wire_disabled_one_and_auxiliary_endpoints_send_only_once() {
 }
 
 #[tokio::test]
+async fn concurrent_usage_replica_count_matches_actual_model_fanout() {
+    for (enabled, count, expected) in [(true, 4, 4), (false, 4, 1), (true, 1, 1)] {
+        let upstream = upstream(expected as usize, |_| Reply::Json(200, valid_body("ok"), 0)).await;
+        let mut provider = provider(&upstream.url, count);
+        provider
+            .meta
+            .as_mut()
+            .unwrap()
+            .request_concurrency
+            .as_mut()
+            .unwrap()
+            .enabled = enabled;
+
+        let response = dispatch(&provider, "/v1/messages", false, false)
+            .await
+            .unwrap();
+        assert_eq!(response.upstream_replica_count(), expected);
+        let _ = body(response).await;
+        assert_eq!(upstream.seen.lock().await.len(), expected as usize);
+    }
+}
+
+#[tokio::test]
 async fn concurrent_wire_fast_http_failure_waits_for_valid_success() {
     let upstream = upstream(3, |index| match index {
         0 => Reply::Json(503, "temporarily unavailable".into(), 0),

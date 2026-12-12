@@ -1,7 +1,7 @@
 {
   "communitySites": {
     "title": "公益站",
-    "description": "8 個公益站 · 使用本機網路檢測",
+    "description": "9 個公益站 · 使用本機網路檢測",
     "measurement": "本機直連，不使用應用程式或環境代理。耗時為網頁回應標頭返回時間，不代表模型速度或下載頻寬；網頁可達不代表目前可註冊或 API 可用。",
     "address": "網址",
     "requirement": "限制條件",
@@ -28,7 +28,8 @@
       "linuxdo2": "LINUX DO 2 級",
       "redemption": "在 LINUX DO 購買兌換碼，搜尋：ChatflowsAI",
       "githubOrLinuxdo": "GitHub 帳號註冊滿 1 年或 LINUX DO 1 級",
-      "githubLimited": "GitHub 帳號註冊滿 1 年，限時開放註冊"
+      "githubLimited": "GitHub 帳號註冊滿 1 年，限時開放註冊",
+      "telegramRedemption": "前往 Telegram 聯絡管理員申請兌換碼註冊帳號"
     },
     "errors": {
       "blocked": "連線遭封鎖",

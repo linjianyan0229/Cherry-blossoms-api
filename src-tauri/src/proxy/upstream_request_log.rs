@@ -236,6 +236,7 @@ fn start_in(
         state: Arc::new(AttemptState {
             store,
             id,
+            replica_count: context.replica_count as u32,
             selected: AtomicBool::new(false),
             body_completed: AtomicBool::new(false),
         }),
@@ -245,6 +246,7 @@ fn start_in(
 struct AttemptState {
     store: Arc<Mutex<LogStore>>,
     id: String,
+    replica_count: u32,
     selected: AtomicBool,
     body_completed: AtomicBool,
 }
@@ -284,6 +286,12 @@ impl AttemptState {
 /// owning this guard, so priming/rebuffering cannot cancel a valid candidate.
 pub struct AttemptGuard {
     state: Arc<AttemptState>,
+}
+
+impl AttemptGuard {
+    pub(crate) fn replica_count(&self) -> u32 {
+        self.state.replica_count.max(1)
+    }
 }
 
 /// A report-only handle for errors produced by response processing. It owns no

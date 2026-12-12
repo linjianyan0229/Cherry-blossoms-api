@@ -46,5 +46,11 @@
     "name": "freeGG",
     "url": "https://freegg.app/sign-up?aff=cqr7",
     "requirement": "githubLimited"
+  },
+  {
+    "id": "dafeiyu",
+    "name": "大肥鱼",
+    "url": "https://apikey.casa/dashboard",
+    "requirement": "telegramRedemption"
   }
 ]

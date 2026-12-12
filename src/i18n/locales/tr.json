@@ -1,7 +1,7 @@
 {
   "communitySites": {
     "title": "Topluluk siteleri",
-    "description": "8 topluluk sitesi · Bu bilgisayardan kontrol edilir",
+    "description": "9 topluluk sitesi · Bu bilgisayardan kontrol edilir",
     "measurement": "Uygulama veya ortam proxy’si olmadan doğrudan yerel bağlantı. Model hızı veya bant genişliği değil, web sayfasının yanıt başlığı süresi ölçülür. Erişilebilirlik, kayıt veya API kullanılabilirliğini garanti etmez.",
     "address": "Adres",
     "requirement": "Koşullar",
@@ -28,7 +28,8 @@
       "linuxdo2": "LINUX DO seviye 2",
       "redemption": "LINUX DO üzerinden kullanım kodu satın alın; ChatflowsAI arayın",
       "githubOrLinuxdo": "1 yıldan eski GitHub hesabı veya LINUX DO seviye 1",
-      "githubLimited": "1 yıldan eski GitHub hesabı; kayıtlar sınırlı süreyle açılır"
+      "githubLimited": "1 yıldan eski GitHub hesabı; kayıtlar sınırlı süreyle açılır",
+      "telegramRedemption": "Telegram'da yöneticiyle iletişime geçip kayıt için kullanım kodu isteyin"
     },
     "errors": {
       "blocked": "Bağlantı engellendi",

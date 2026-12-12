@@ -1,7 +1,7 @@
 {
   "communitySites": {
     "title": "Gemeinnützige Dienste",
-    "description": "8 Dienste · Prüfung über diesen Computer",
+    "description": "9 Dienste · Prüfung über diesen Computer",
     "measurement": "Direkte lokale Verbindung ohne App- oder Umgebungsproxy. Gemessen wird die Antwortzeit der HTTP-Header, nicht Modellgeschwindigkeit oder Bandbreite. Erreichbarkeit garantiert weder Registrierung noch API-Verfügbarkeit.",
     "address": "Adresse",
     "requirement": "Voraussetzungen",
@@ -28,7 +28,8 @@
       "linuxdo2": "LINUX DO Stufe 2",
       "redemption": "Einlösecode auf LINUX DO kaufen; nach ChatflowsAI suchen",
       "githubOrLinuxdo": "GitHub-Konto älter als 1 Jahr oder LINUX DO Stufe 1",
-      "githubLimited": "GitHub-Konto älter als 1 Jahr; Registrierung nur zeitweise geöffnet"
+      "githubLimited": "GitHub-Konto älter als 1 Jahr; Registrierung nur zeitweise geöffnet",
+      "telegramRedemption": "Auf Telegram einen Administrator kontaktieren und einen Registrierungscode anfragen"
     },
     "errors": {
       "blocked": "Verbindung blockiert",

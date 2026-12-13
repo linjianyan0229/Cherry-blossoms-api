@@ -101,7 +101,7 @@ mod tests {
         assert!(site_url("unknown").is_err());
         let sites: Vec<CommunitySite> =
             serde_json::from_str(include_str!("../../../src/config/communitySites.json")).unwrap();
-        assert_eq!(sites.len(), 8);
+        assert_eq!(sites.len(), 9);
         for site in sites {
             let url = reqwest::Url::parse(&site.url).unwrap();
             assert_eq!(url.scheme(), "https");

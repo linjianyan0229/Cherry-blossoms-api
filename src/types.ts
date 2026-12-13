@@ -183,6 +183,9 @@ export interface CodexChatReasoning {
 
 export type PromptCacheRoutingMode = "auto" | "enabled" | "disabled";
 
+/** 本地路由发给上游时用不用流式（#10139、#8884）；缺省 = 跟随客户端。 */
+export type UpstreamStreamMode = "stream" | "nonStream";
+
 export interface LocalProxyRequestOverrides {
   headers?: Record<string, string>;
   body?: Record<string, unknown>;
@@ -260,6 +263,8 @@ export interface ProviderMeta {
   apiKeyPool?: ApiKeyPool;
   // Opt-in Codex candy tests run locally against the provider's Responses endpoint.
   modelIntelligenceTest?: ModelIntelligenceTestConfig;
+  // Upstream streaming for the local proxy; the proxy restores the client's own shape.
+  upstreamStreamMode?: UpstreamStreamMode;
   // Whether this provider is currently projected into an additive app's live config.
   liveConfigManaged?: boolean;
   // Source format is needed for package-less OpenCode built-in overrides.

@@ -60,6 +60,8 @@ pub struct RequestContext {
     pub outbound_model: Option<String>,
     /// Remark snapshotted from the upstream key actually used by this request.
     pub api_key_name: Option<String>,
+    /// Fallback for Codex responses that do not report the tier actually served.
+    pub(crate) requested_fast: bool,
     /// 日志标签（如 "Claude"、"Codex"、"Gemini"）
     pub tag: &'static str,
     /// 应用类型字符串（如 "claude"、"codex"、"gemini"）
@@ -256,6 +258,8 @@ impl RequestContext {
             request_model,
             outbound_model: None,
             api_key_name: None,
+            requested_fast: app_type_str == "codex"
+                && super::usage::codex_pricing::fast_tier(body).unwrap_or(false),
             tag,
             app_type_str,
             app_type,

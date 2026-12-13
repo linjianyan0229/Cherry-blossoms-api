@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.68] - 2026-12-13
+
+### Upstream integration / 上游同步
+
+- Integrate official CC Switch `main` through `8f0a0e4d` (v4.0.53), including official account cards, upstream streaming controls, local MCP discovery, Codex pricing and compatibility fixes.
+  同步官方 CC Switch `main` 至 `8f0a0e4d`（v4.0.53），纳入官方账号卡片、上游流式控制、本机 MCP 发现、Codex 定价及兼容修复。
+
+### Compatibility / 兼容适配
+
+- Preserve multi-key scheduling, session ID rotation, concurrent replicas, per-request step accounting, live upstream logs and provider-specific pricing; successful replica costs are counted individually.
+  保留多 Key 调度、会话 ID 轮换、并发副本、逐请求计步、实时上游日志和供应商独立定价；成功副本分别计入费用。
+- Move session statistics into a dedicated tab and add the Dafeiyu community site.
+  会话统计移至独立页签，并新增大肥鱼公益站。
+
+See [v4.0.68 release notes](docs/release-notes/v4.0.68-zh.md).
+
+
 ## [4.0.65] - 2026-12-11
 
 ### Fixed / 修复

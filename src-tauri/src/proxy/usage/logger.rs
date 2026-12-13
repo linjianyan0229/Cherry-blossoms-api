@@ -361,9 +361,17 @@ impl<'a> UsageLogger<'a> {
         is_streaming: bool,
         api_key_name: Option<String>,
     ) -> Result<(), AppError> {
-        let pricing =
+        let mut pricing =
             self.db
                 .cached_provider_model_pricing(&app_type, &provider_id, &pricing_model)?;
+        if let Some(price) = pricing.as_mut() {
+            super::codex_pricing::adjust_context(
+                price,
+                &app_type,
+                &pricing_model,
+                usage.input_tokens,
+            );
+        }
 
         let has_usage = usage.input_tokens > 0
             || usage.output_tokens > 0

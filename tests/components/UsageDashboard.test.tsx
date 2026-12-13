@@ -480,7 +480,7 @@ describe("UsageDashboard", () => {
         "Antigravity",
         "Oh My Pi",
         "WorkBuddy",
-        "CodeBuddy",
+        "CodeBuddy CLI",
       ]),
     );
   });
@@ -514,7 +514,7 @@ describe("UsageDashboard", () => {
       expect(appFilterNames()).toEqual([
         "Antigravity",
         "WorkBuddy",
-        "CodeBuddy",
+        "CodeBuddy CLI",
         "Codex",
         "Grok Build",
         "OpenCode",
@@ -1010,7 +1010,7 @@ describe("UsageDashboard", () => {
     );
   });
 
-  it("shows live sessions beside request logs and removes settled sessions on transport events", async () => {
+  it("shows live sessions in their own tab and removes settled sessions on transport events", async () => {
     const user = userEvent.setup();
     const log: UpstreamRequestLog = {
       id: "attempt-1",
@@ -1053,12 +1053,14 @@ describe("UsageDashboard", () => {
         },
       ],
     );
-    const panel = screen.getByRole("complementary", {
-      name: "usage.sessions.title",
-    });
     expect(
       screen.getByRole("button", { name: "open-row" }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("tab", { name: /^usage\.sessions\.title/ }),
+    );
+    const panel = screen.getByRole("tabpanel");
     await user.click(
       await within(panel).findByRole("button", { name: /Live project/ }),
     );
@@ -1077,6 +1079,7 @@ describe("UsageDashboard", () => {
     expect(
       await within(panel).findByText("usage.sessions.empty"),
     ).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: /^usage\.requestLogs/ }));
     expect(
       screen.getByRole("button", { name: "open-row" }),
     ).toBeInTheDocument();
@@ -1173,6 +1176,17 @@ describe("UsageDashboard", () => {
     );
 
     logsTab.focus();
+    await user.keyboard("{ArrowRight}");
+    const sessionsTab = screen.getByRole("tab", {
+      name: /^usage\.sessions\.title/,
+    });
+    expect(sessionsTab).toHaveAttribute("aria-selected", "true");
+    expect(sessionsTab).toHaveFocus();
+    expect(screen.getByRole("tabpanel")).toHaveAttribute(
+      "aria-labelledby",
+      "usage-tab-sessions",
+    );
+
     await user.keyboard("{ArrowRight}");
     const upstreamTab = screen.getByRole("tab", {
       name: /^usage\.upstream\.title/,

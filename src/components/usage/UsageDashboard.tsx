@@ -110,8 +110,14 @@ const STATUS_CODE_OPTIONS = [
 ] as const;
 
 // 页签只放数据视图；显示和定价设置在「用量设置」抽屉里
-type UsageTab = "logs" | "upstream" | "providers" | "models";
-const TABS: UsageTab[] = ["logs", "upstream", "providers", "models"];
+type UsageTab = "logs" | "sessions" | "upstream" | "providers" | "models";
+const TABS: UsageTab[] = [
+  "logs",
+  "sessions",
+  "upstream",
+  "providers",
+  "models",
+];
 /** 记住的时间范围只认预设：自定义的起止日期过几天就不是用户想看的了，选自定义时不改记下的预设 */
 const REMEMBERED_RANGE_PRESETS: UsageRangePreset[] = [
   "today",
@@ -778,6 +784,7 @@ export function UsageDashboard({
   );
   const tabCount: Record<UsageTab, number | undefined> = {
     logs: logCount.data?.total,
+    sessions: activeSessions.length,
     upstream: filterUpstreamRequestLogs(upstreamLogs.snapshot.logs, {
       appType,
       providerName,
@@ -788,6 +795,7 @@ export function UsageDashboard({
   };
   const tabLabel: Record<UsageTab, string> = {
     logs: t("usage.requestLogs"),
+    sessions: t("usage.sessions.title"),
     upstream: t("usage.upstream.title"),
     providers: t("usage.tabs.providers"),
     models: t("usage.tabs.models"),
@@ -889,7 +897,19 @@ export function UsageDashboard({
         role="tabpanel"
         id="usage-tabpanel"
         aria-labelledby={`usage-tab-${tab}`}
+        className={
+          tab === "sessions" ? "h-[min(60vh,640px)] min-h-[320px]" : undefined
+        }
       >
+        {tab === "sessions" && (
+          <SessionStatsTable
+            sessions={activeSessions}
+            isLoading={upstreamLogs.isLoading}
+            error={upstreamLogs.error}
+            onReload={upstreamLogs.reload}
+            filterKey={JSON.stringify([appType, providerName, model])}
+          />
+        )}
         {tab === "upstream" && (
           <UpstreamRequestLogTable
             {...upstreamLogs}
@@ -900,48 +920,21 @@ export function UsageDashboard({
           />
         )}
         {tab === "logs" && (
-          <div
-            className={cn(
-              "grid min-h-0 min-w-0 items-stretch",
-              compact
-                ? "grid-cols-1"
-                : "grid-cols-[minmax(0,1fr)_minmax(320px,0.4fr)]",
-            )}
-          >
-            <div className="min-h-0 min-w-0 overflow-hidden">
-              <RequestLogTable
-                range={range}
-                appType={appType}
-                providerName={providerName}
-                model={model}
-                statusCode={statusCode}
-                refreshIntervalMs={0}
-                onOpenDetail={setDetailRequestId}
-                columns={logColumns}
-                pageSize={logPageSize}
-                pageSizeOptions={LOG_PAGE_SIZE_OPTIONS}
-                onPageSizeChange={(size) =>
-                  setLogPageSizeChoice(String(size) as LogPageSize)
-                }
-              />
-            </div>
-            <aside
-              aria-label={t("usage.sessions.title")}
-              className={cn(
-                "min-h-0 min-w-0 border-border",
-                // 宽布局由左侧日志决定行高，右栏内容只在内部滚动。
-                compact ? "h-[480px] border-t" : "border-s [contain:size]",
-              )}
-            >
-              <SessionStatsTable
-                sessions={activeSessions}
-                isLoading={upstreamLogs.isLoading}
-                error={upstreamLogs.error}
-                onReload={upstreamLogs.reload}
-                filterKey={JSON.stringify([appType, providerName, model])}
-              />
-            </aside>
-          </div>
+          <RequestLogTable
+            range={range}
+            appType={appType}
+            providerName={providerName}
+            model={model}
+            statusCode={statusCode}
+            refreshIntervalMs={0}
+            onOpenDetail={setDetailRequestId}
+            columns={logColumns}
+            pageSize={logPageSize}
+            pageSizeOptions={LOG_PAGE_SIZE_OPTIONS}
+            onPageSizeChange={(size) =>
+              setLogPageSizeChoice(String(size) as LogPageSize)
+            }
+          />
         )}
         {tab === "providers" && (
           <ProviderStatsTable
@@ -1003,7 +996,7 @@ export function UsageDashboard({
 
   const body = isEmpty ? (
     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto scroll-stable px-6 pb-6">
-      {tab !== "upstream" && (
+      {tab !== "upstream" && tab !== "sessions" && (
         <div className="mx-auto mt-8 flex max-w-[440px] flex-col items-center gap-3 text-center">
           <span
             aria-hidden="true"

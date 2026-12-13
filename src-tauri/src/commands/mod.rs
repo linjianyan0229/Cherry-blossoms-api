@@ -22,6 +22,7 @@ mod mcp;
 mod misc;
 mod model_fetch;
 mod model_intelligence_test;
+pub(crate) mod official_cards_sync;
 mod omo;
 mod omp;
 mod openclaw;

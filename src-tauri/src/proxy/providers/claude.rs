@@ -776,21 +776,25 @@ const FULL_ENDPOINT_SUFFIXES: [&str; 4] = [
     "/claude/v1/messages",
 ];
 
-/// 剥离 `base_url` 尾部的完整端点路径，返回可用于拼接的根地址。
-/// 未命中任何已知后缀时原样返回。
-fn strip_full_endpoint_suffix(base_url: &str) -> &str {
-    let path = base_url
-        .split_once(['?', '#'])
+/// 剥离 `base_url` 尾部的完整端点路径，并把 query 留给最终端点。
+/// 未命中任何已知后缀时保留原路径。
+fn split_base_url(base_url: &str) -> (&str, Option<&str>) {
+    let without_fragment = base_url
+        .split_once('#')
         .map(|(head, _)| head)
         .unwrap_or(base_url);
+    let (path, query) = without_fragment
+        .split_once('?')
+        .map(|(path, query)| (path, (!query.is_empty()).then_some(query)))
+        .unwrap_or((without_fragment, None));
     let trimmed = path.trim_end_matches('/');
     let lower = trimmed.to_ascii_lowercase();
     for suffix in FULL_ENDPOINT_SUFFIXES {
         if lower.ends_with(suffix) {
-            return &trimmed[..trimmed.len() - suffix.len()];
+            return (&trimmed[..trimmed.len() - suffix.len()], query);
         }
     }
-    base_url
+    (trimmed, query)
 }
 
 impl ProviderAdapter for ClaudeAdapter {
@@ -959,18 +963,35 @@ impl ProviderAdapter for ClaudeAdapter {
         //
         // base_url 若已以完整端点路径结尾（如粘贴了 `.../v1/chat/completions`），
         // 先剥离再拼接，避免双重路径（`.../chat/completions/v1/messages` → 404）。
-        let mut base = format!(
+        let (base_path, base_query) = split_base_url(base_url);
+        let endpoint = endpoint
+            .split_once('#')
+            .map(|(head, _)| head)
+            .unwrap_or(endpoint);
+        let (endpoint_path, endpoint_query) = endpoint
+            .split_once('?')
+            .map(|(path, query)| (path, (!query.is_empty()).then_some(query)))
+            .unwrap_or((endpoint, None));
+        let mut path = format!(
             "{}/{}",
-            strip_full_endpoint_suffix(base_url).trim_end_matches('/'),
-            endpoint.trim_start_matches('/')
+            base_path.trim_end_matches('/'),
+            endpoint_path.trim_start_matches('/')
         );
 
         // 去除重复的 /v1/v1（可能由 base_url 与 endpoint 都带版本导致）
-        while base.contains("/v1/v1") {
-            base = base.replace("/v1/v1", "/v1");
+        while path.contains("/v1/v1") {
+            path = path.replace("/v1/v1", "/v1");
         }
 
-        base
+        let query = match (base_query, endpoint_query) {
+            (Some(base), Some(endpoint)) => Some(format!("{base}&{endpoint}")),
+            (Some(query), None) | (None, Some(query)) => Some(query.to_string()),
+            (None, None) => None,
+        };
+        match query {
+            Some(query) => format!("{path}?{query}"),
+            None => path,
+        }
     }
 
     fn get_auth_headers(

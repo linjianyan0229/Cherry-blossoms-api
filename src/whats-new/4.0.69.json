@@ -1,0 +1,27 @@
+{
+  "version": "4.0.69",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.69",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "优化 SQLite、FTS5 和 Codex 回放缓存的内存占用",
+      "zh-TW": "最佳化 SQLite、FTS5 和 Codex 重播快取的記憶體用量",
+      "en": "Reduces memory use in SQLite, FTS5 and the Codex replay cache",
+      "ja": "SQLite、FTS5、Codex リプレイキャッシュのメモリ使用量を削減"
+    },
+    {
+      "type": "fix",
+      "zh": "修复 DeepSeek 推理、Claude 地址及 GPT 缓存",
+      "zh-TW": "修正 DeepSeek 推理、Claude 位址及 GPT 快取",
+      "en": "Fixes DeepSeek reasoning, Claude paths and GPT-6.3-Astra caching",
+      "ja": "DeepSeek 推論、Claude のパス、GPT-6.3-Astra のキャッシュを修正"
+    },
+    {
+      "type": "fix",
+      "zh": "改进工具发现及代理输入工具扫描，修复 Windows Tern 管理目录识别",
+      "zh-TW": "改善工具探索與代理輸入工具掃描，修正 Windows Tern 管理目錄辨識",
+      "en": "Improves tool discovery and proxy tool scanning, and fixes Windows Tern-managed directory detection",
+      "ja": "ツール検出とプロキシのツール走査を改善し、Windows の Tern 管理ディレクトリ検出を修正"
+    }
+  ]
+}

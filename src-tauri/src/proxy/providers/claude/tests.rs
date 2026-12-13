@@ -529,6 +529,12 @@ fn test_build_url_cases() {
             "https://api.anthropic.com/v1/messages?foo=bar",
         ),
         (
+            "test_build_url_preserve_base_query",
+            "https://gateway.example/api?api-version=2024-01-01",
+            "/v1/messages",
+            "https://gateway.example/api/v1/messages?api-version=2024-01-01",
+        ),
+        (
             "test_build_url_no_beta_for_github_copilot",
             "https://api.githubcopilot.com",
             "/v1/messages",
@@ -589,6 +595,22 @@ fn build_url_strips_full_endpoint_suffix_in_base() {
             "/v1/chat/completions"
         ),
         "https://host.example/v1/chat/completions"
+    );
+    // A query on the configured full endpoint belongs to the rebuilt endpoint.
+    assert_eq!(
+        adapter.build_url(
+            "https://host.example/v1/messages?api-version=2024-01-01",
+            "/v1/messages"
+        ),
+        "https://host.example/v1/messages?api-version=2024-01-01"
+    );
+    // Query parameters from the base and endpoint are both retained.
+    assert_eq!(
+        adapter.build_url(
+            "https://host.example/v1/chat/completions?api-version=2024-01-01",
+            "/v1/messages?beta=true"
+        ),
+        "https://host.example/v1/messages?api-version=2024-01-01&beta=true"
     );
 }
 

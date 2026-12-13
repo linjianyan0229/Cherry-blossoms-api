@@ -1,0 +1,34 @@
+{
+  "version": "4.0.70",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.70",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "优化 SQLite、FTS5 和 Codex 回放缓存的内存占用",
+      "zh-TW": "最佳化 SQLite、FTS5 和 Codex 重播快取的記憶體用量",
+      "en": "Reduces memory use in SQLite, FTS5 and the Codex replay cache",
+      "ja": "SQLite、FTS5、Codex リプレイキャッシュのメモリ使用量を削減"
+    },
+    {
+      "type": "fix",
+      "zh": "修复 Claude 地址路径重复和查询参数丢失的问题",
+      "zh-TW": "修正 Claude 網址路徑重複和查詢參數遺失的問題",
+      "en": "Fixes duplicate paths and missing query parameters in Claude URLs",
+      "ja": "Claude の URL でパスが重複し、クエリパラメーターが失われる問題を修正"
+    },
+    {
+      "type": "fix",
+      "zh": "修复 DeepSeek 工具调用报错及 GPT-6.3-Astra 缓存问题",
+      "zh-TW": "修正 DeepSeek 工具呼叫錯誤及 GPT-6.3-Astra 快取問題",
+      "en": "Fixes DeepSeek errors after tool calls and restores GPT-6.3-Astra prompt caching",
+      "ja": "DeepSeek のツール実行後のエラーと GPT-6.3-Astra のキャッシュを修正"
+    },
+    {
+      "type": "fix",
+      "zh": "修复工具声明误判和 Windows 上独立安装的 OMP 识别问题",
+      "zh-TW": "修正工具宣告誤判和 Windows 上獨立安裝的 OMP 辨識問題",
+      "en": "Fixes false tool detections and distinguishes standalone OMP installs from Tern on Windows",
+      "ja": "ツール宣言の誤検出を修正し、Windows で単体版と Tern 管理下の OMP を区別"
+    }
+  ]
+}

@@ -39,7 +39,11 @@
 常规 CI 仍执行检查与测试。不要创建版本标签或手动运行 Release；手动运行 Auto Release
 仍按原有流程执行，不受该提交标记影响。
 
-工作流手动运行默认为干跑；正式发布需选择版本标签并设置 `publish=true`。重新运行
+Auto Release 会在创建新标签前检查 `src/whats-new/<版本>.json` 和
+`docs/release-notes/v<版本>-{zh,en,ja}.md`。缺少文件或内容为空时，不会创建标签。
+补齐后可沿用该版本号推送到 main。
+
+Release 工作流手动运行默认为干跑。正式发布需选择版本标签并设置 `publish=true`。重新运行
 旧作业仍然使用旧提交和旧工作流。普通 main 推送只自动派发新建标签；已有标签尚未
 发布时，可手动运行 Auto Release 重试，活动中的发布任务会阻止重复派发。
 

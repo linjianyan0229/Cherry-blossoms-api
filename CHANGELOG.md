@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.70] - 2026-12-13
+
+### Upstream integration / 上游同步
+
+- Integrate CC Switch through `24da83ec`. Fix DeepSeek tool continuations, GPT-6.3-Astra prompt caching, input tool detection and Windows OMP discovery. Reclaim idle SQLite and FTS5 memory and bound the Codex replay cache.
+  同步官方 CC Switch 至 `24da83ec`，修复 DeepSeek 工具调用续接、GPT-6.3-Astra 提示词缓存、输入工具声明和 Windows OMP 识别问题。回收 SQLite、FTS5 空闲内存，并限制 Codex 回放缓存大小。
+- Avoid duplicate endpoint paths in Claude requests and preserve query parameters from both the gateway and the request.
+  修复 Claude 请求路径重复导致的 404，同时保留网关和请求端点的查询参数。
+
+See [v4.0.70 release notes](docs/release-notes/v4.0.70-zh.md).
+
 ## [4.0.68] - 2026-12-13
 
 ### Upstream integration / 上游同步

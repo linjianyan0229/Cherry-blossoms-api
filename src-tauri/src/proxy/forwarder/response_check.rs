@@ -3,23 +3,98 @@
 
 use super::*;
 
-pub(super) fn codex_anthropic_error_envelope_message(body: &[u8]) -> Option<String> {
+/// A semantic failure envelope extracted from an upstream body that arrived on
+/// an HTTP-2xx success path (Responses `status:failed` / Anthropic
+/// `type:error` documents, or the matching SSE events).
+pub(super) struct UpstreamFailureEnvelope {
+    pub(super) error_type: String,
+    pub(super) code: Option<String>,
+    pub(super) status: u16,
+    pub(super) message: String,
+}
+
+/// Preserve useful HTTP classifications when an upstream puts its failure in a
+/// successful response body. Unknown semantic failures remain retryable 502s.
+fn semantic_error_status(error: &Value) -> u16 {
+    let explicit_status = ["status_code", "status", "http_status", "code"]
+        .into_iter()
+        .find_map(|field| {
+            let status = error.get(field)?;
+            let status = status.as_u64().or_else(|| status.as_str()?.parse().ok())?;
+            (400..=599).contains(&status).then_some(status as u16)
+        });
+    explicit_status.unwrap_or_else(|| {
+        let kinds = [error.get("code"), error.get("type")];
+        for kind in kinds.into_iter().flatten().filter_map(Value::as_str) {
+            match kind {
+                "gateway_concurrency_limit"
+                | "rate_limit_exceeded"
+                | "rate_limit_error"
+                | "too_many_requests" => return 429,
+                "overloaded_error" | "service_unavailable" => return 503,
+                "authentication_error" | "invalid_api_key" => return 401,
+                "permission_error" | "permission_denied" => return 403,
+                "invalid_request_error" | "session_turn_limit_exceeded" => return 400,
+                _ => {}
+            }
+        }
+        502
+    })
+}
+
+fn failure_envelope(error: &Value, error_type: String, message: String) -> UpstreamFailureEnvelope {
+    UpstreamFailureEnvelope {
+        error_type,
+        code: error.get("code").and_then(Value::as_str).map(str::to_owned),
+        status: semantic_error_status(error),
+        message,
+    }
+}
+
+/// An upstream failure envelope on a 2xx success path is an upstream failure,
+/// not a local conversion defect: the response transformer never produced a
+/// wrong payload — the upstream itself reported the failure. Preserve known
+/// auth, rate-limit, and request-error statuses so key rotation and session
+/// rotation can recognize them. Unknown failures stay retryable 502s rather
+/// than becoming 422 "格式转换错误" (#7581).
+///
+/// Check [`opaque_rejection_before_output`] first: a rejection of the request's
+/// own encrypted state has to stay a 400 so it is rectified and retried (#9424).
+pub(super) fn upstream_failure_on_success_path(envelope: &UpstreamFailureEnvelope) -> ProxyError {
+    let mut error = serde_json::json!({
+        "type": envelope.error_type,
+        "message": envelope.message
+    });
+    if let Some(code) = &envelope.code {
+        error["code"] = Value::String(code.clone());
+    }
+    ProxyError::UpstreamError {
+        status: envelope.status,
+        body: Some(serde_json::json!({ "error": error }).to_string()),
+    }
+}
+
+pub(super) fn codex_anthropic_failure_envelope(body: &[u8]) -> Option<UpstreamFailureEnvelope> {
     let value: Value = serde_json::from_slice(body).ok()?;
     if value.get("type").and_then(Value::as_str) != Some("error") && value.get("error").is_none() {
         return None;
     }
     let error = value.get("error").unwrap_or(&value);
-    let error_type = error.get("type").and_then(Value::as_str).unwrap_or("error");
+    let error_type = error
+        .get("type")
+        .and_then(Value::as_str)
+        .unwrap_or("error")
+        .to_string();
     let message = error
         .get("message")
         .and_then(Value::as_str)
         .or_else(|| error.as_str())
         .map(str::to_string)
         .unwrap_or_else(|| error.to_string());
-    Some(format!("{error_type}: {message}"))
+    Some(failure_envelope(error, error_type, message))
 }
 
-pub(super) fn responses_error_envelope_message(body: &[u8]) -> Option<String> {
+pub(super) fn responses_failure_envelope(body: &[u8]) -> Option<UpstreamFailureEnvelope> {
     let value: Value = serde_json::from_slice(body).ok()?;
     let status = value.get("status").and_then(Value::as_str);
     let has_error = value.get("error").is_some_and(|error| !error.is_null());
@@ -32,7 +107,8 @@ pub(super) fn responses_error_envelope_message(body: &[u8]) -> Option<String> {
         .get("type")
         .and_then(Value::as_str)
         .or_else(|| error.get("code").and_then(Value::as_str))
-        .unwrap_or_else(|| status.unwrap_or("error"));
+        .unwrap_or(status.unwrap_or("error"))
+        .to_string();
     let message = error
         .get("message")
         .and_then(Value::as_str)
@@ -41,8 +117,9 @@ pub(super) fn responses_error_envelope_message(body: &[u8]) -> Option<String> {
         .unwrap_or(match status {
             Some("cancelled") => "response generation was cancelled",
             _ => "response generation failed",
-        });
-    Some(format!("{error_type}: {message}"))
+        })
+        .to_string();
+    Some(failure_envelope(error, error_type, message))
 }
 
 /// A semantic upstream rejection is an upstream failure, not a local format
@@ -56,30 +133,7 @@ fn concurrent_upstream_error(value: &Value) -> ProxyError {
     if let Some(rejection) = opaque_rejection_before_output(error) {
         return rejection;
     }
-    let explicit_status = ["status_code", "status", "http_status", "code"]
-        .into_iter()
-        .find_map(|field| {
-            let status = error.get(field)?;
-            let status = status.as_u64().or_else(|| status.as_str()?.parse().ok())?;
-            (400..=599).contains(&status).then_some(status as u16)
-        });
-    let status = explicit_status.unwrap_or_else(|| {
-        let kinds = [error.get("code"), error.get("type")];
-        for kind in kinds.into_iter().flatten().filter_map(Value::as_str) {
-            match kind {
-                "gateway_concurrency_limit"
-                | "rate_limit_exceeded"
-                | "rate_limit_error"
-                | "too_many_requests" => return 429,
-                "overloaded_error" | "service_unavailable" => return 503,
-                "authentication_error" | "invalid_api_key" => return 401,
-                "permission_error" | "permission_denied" => return 403,
-                "invalid_request_error" => return 400,
-                _ => {}
-            }
-        }
-        502
-    });
+    let status = semantic_error_status(error);
     ProxyError::UpstreamError {
         status,
         body: Some(serde_json::json!({"error": error}).to_string()),
@@ -314,20 +368,18 @@ pub(super) fn inspect_responses_json_document(buffer: &str) -> Option<Result<(),
         return None;
     }
     let _: Value = serde_json::from_str(trimmed).ok()?;
-    if let Some(message) = responses_error_envelope_message(trimmed.as_bytes()) {
+    if let Some(envelope) = responses_failure_envelope(trimmed.as_bytes()) {
         if let Some(rejection) = responses_envelope_opaque_rejection(trimmed.as_bytes()) {
             return Some(Err(rejection));
         }
-        return Some(Err(ProxyError::TransformError(format!(
-            "Responses upstream returned a 2xx failure: {message}"
-        ))));
+        return Some(Err(upstream_failure_on_success_path(&envelope)));
     }
     Some(Ok(()))
 }
 
 /// 有些网关先回 HTTP 200，再在输出前（或 2xx 的 Response 对象里）说验不了请求里的密文
 /// （#9424）。这种失败改成上游 400，回到重试循环和 HTTP 报错一样做密文整流；
-/// 其余失败照旧当转换错误，可以换下一家。
+/// 其余失败当上游 502，可以换下一家。
 pub(super) fn opaque_rejection_before_output(error: &Value) -> Option<ProxyError> {
     crate::proxy::opaque_state_rectifier::in_stream_rejection(error, &Value::Null)
 }
@@ -380,15 +432,17 @@ pub(super) fn inspect_responses_start_event(block: &str) -> Option<Result<(), Pr
             .get("message")
             .and_then(Value::as_str)
             .or_else(|| error.as_str())
-            .unwrap_or("Responses upstream failed before output");
+            .unwrap_or("Responses upstream failed before output")
+            .to_string();
         let error_type = error
             .get("type")
             .and_then(Value::as_str)
             .or_else(|| error.get("code").and_then(Value::as_str))
             .or_else(|| response.get("status").and_then(Value::as_str))
-            .unwrap_or("upstream_error");
-        return Some(Err(ProxyError::TransformError(format!(
-            "Responses upstream {error_type}: {message}"
+            .unwrap_or("upstream_error")
+            .to_string();
+        return Some(Err(upstream_failure_on_success_path(&failure_envelope(
+            error, error_type, message,
         ))));
     }
 
@@ -402,14 +456,16 @@ pub(super) fn inspect_responses_start_event(block: &str) -> Option<Result<(), Pr
                 .get("message")
                 .and_then(Value::as_str)
                 .or_else(|| error.as_str())
-                .unwrap_or("Responses upstream emitted an error before output");
+                .unwrap_or("Responses upstream emitted an error before output")
+                .to_string();
             let error_type = error
                 .get("type")
                 .and_then(Value::as_str)
                 .or_else(|| error.get("code").and_then(Value::as_str))
-                .unwrap_or("upstream_error");
-            Some(Err(ProxyError::TransformError(format!(
-                "Responses upstream {error_type}: {message}"
+                .unwrap_or("upstream_error")
+                .to_string();
+            Some(Err(upstream_failure_on_success_path(&failure_envelope(
+                error, error_type, message,
             ))))
         }
         "response.created" | "response.in_progress" | "response.queued" => None,
@@ -598,10 +654,8 @@ impl RequestForwarder {
             None => raw.to_vec(),
         };
 
-        if let Some(message) = codex_anthropic_error_envelope_message(&decoded) {
-            return Err(ProxyError::TransformError(format!(
-                "Anthropic upstream returned a 2xx error envelope: {message}"
-            )));
+        if let Some(envelope) = codex_anthropic_failure_envelope(&decoded) {
+            return Err(upstream_failure_on_success_path(&envelope));
         }
 
         Ok(ProxyResponse::buffered(status, headers, raw))
@@ -625,13 +679,11 @@ impl RequestForwarder {
             None => raw.to_vec(),
         };
 
-        if let Some(message) = responses_error_envelope_message(&decoded) {
+        if let Some(envelope) = responses_failure_envelope(&decoded) {
             if let Some(rejection) = responses_envelope_opaque_rejection(&decoded) {
                 return Err(rejection);
             }
-            return Err(ProxyError::TransformError(format!(
-                "Responses upstream returned a 2xx failure: {message}"
-            )));
+            return Err(upstream_failure_on_success_path(&envelope));
         }
 
         Ok(ProxyResponse::buffered(status, headers, raw))
@@ -884,11 +936,23 @@ pub(super) async fn upstream_error(
     // 在 from_utf8 处变成非 UTF-8 而被丢弃，隐藏掉上游的限流/鉴权等详情。
     let encoding = get_content_encoding(response.headers());
     let read = response.bytes_with_limit(MAX_RESPONSE_BODY_BYTES);
-    let raw = match deadline {
-        Some(at) => tokio::time::timeout_at(at, read)
-            .await
-            .map_err(|_| ProxyError::Timeout("Copilot Auto request deadline elapsed".into()))??,
-        None => read.await?,
+    // Headers already tell us whether to fail over. A stalled diagnostic
+    // body must not keep the next provider waiting indefinitely.
+    let limit = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
+    let until = deadline.map_or(limit, |at| at.min(limit));
+    let raw = match tokio::time::timeout_at(until, read).await {
+        Ok(result) => result?,
+        Err(_) if deadline.is_some_and(|at| at <= limit) => {
+            return Err(ProxyError::Timeout(
+                "Copilot Auto request deadline elapsed".into(),
+            ));
+        }
+        Err(_) => {
+            return Ok(ProxyError::UpstreamError {
+                status: status_code,
+                body: None,
+            })
+        }
     };
     let decoded = match encoding {
         Some(encoding) => {
@@ -1003,4 +1067,101 @@ fn is_unsupported_parameter_error(error: &OptionalParamErrorFields<'_>) -> bool 
             || message.contains("unknown parameter")
             || message.contains("parameter is not supported")
             || message.contains("parameter not supported"))
+}
+
+#[cfg(test)]
+mod semantic_failure_tests {
+    use super::*;
+
+    fn error_status(result: Result<(), ProxyError>) -> (u16, Option<String>) {
+        match result {
+            Err(ProxyError::UpstreamError { status, body }) => (status, body),
+            other => panic!("expected an upstream error, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn responses_session_turn_limit_keeps_400_and_code_for_rotation() {
+        let body = br#"{"status":"failed","error":{"type":"invalid_request_error","code":"session_turn_limit_exceeded","message":"session is full"}}"#;
+        let envelope = responses_failure_envelope(body).expect("failure envelope");
+        let (status, body) = error_status(Err(upstream_failure_on_success_path(&envelope)));
+
+        assert_eq!(status, 400);
+        let body: Value = serde_json::from_str(body.as_deref().unwrap()).unwrap();
+        assert_eq!(
+            body.pointer("/error/code").and_then(Value::as_str),
+            Some("session_turn_limit_exceeded")
+        );
+        assert_eq!(
+            body.pointer("/error/type").and_then(Value::as_str),
+            Some("invalid_request_error")
+        );
+    }
+
+    #[test]
+    fn responses_auth_and_rate_limit_errors_keep_retryable_statuses() {
+        for (error, expected) in [
+            (
+                serde_json::json!({"type":"authentication_error","message":"bad key"}),
+                401,
+            ),
+            (
+                serde_json::json!({"code":"invalid_api_key","message":"bad key"}),
+                401,
+            ),
+            (
+                serde_json::json!({"type":"rate_limit_error","message":"slow down"}),
+                429,
+            ),
+            (
+                serde_json::json!({"code":"rate_limit_exceeded","message":"slow down"}),
+                429,
+            ),
+        ] {
+            let response = serde_json::json!({"status":"failed","error":error});
+            let envelope = responses_failure_envelope(response.to_string().as_bytes())
+                .expect("failure envelope");
+            let (status, _) = error_status(Err(upstream_failure_on_success_path(&envelope)));
+            assert_eq!(status, expected, "{response}");
+        }
+    }
+
+    #[test]
+    fn explicit_error_status_wins_and_unknown_semantic_errors_stay_502() {
+        let explicit = serde_json::json!({
+            "status":"failed",
+            "error":{"status_code":403,"code":"invalid_api_key","message":"denied"}
+        });
+        let envelope = responses_failure_envelope(explicit.to_string().as_bytes()).unwrap();
+        assert_eq!(envelope.status, 403);
+
+        let unknown = serde_json::json!({
+            "status":"failed",
+            "error":{"type":"vendor_specific_failure","message":"failed"}
+        });
+        let envelope = responses_failure_envelope(unknown.to_string().as_bytes()).unwrap();
+        assert_eq!(envelope.status, 502);
+    }
+
+    #[test]
+    fn responses_failed_sse_event_preserves_turn_limit_classification() {
+        let block = concat!(
+            "event: response.failed\n",
+            "data: {\"response\":{\"status\":\"failed\",\"error\":{",
+            "\"type\":\"invalid_request_error\",",
+            "\"code\":\"session_turn_limit_exceeded\",",
+            "\"message\":\"session is full\"}}}\n\n"
+        );
+        let (status, body) = error_status(
+            inspect_responses_start_event(block)
+                .expect("terminal event")
+                .map(|_| ()),
+        );
+        assert_eq!(status, 400);
+        let body: Value = serde_json::from_str(body.as_deref().unwrap()).unwrap();
+        assert_eq!(
+            body.pointer("/error/code").and_then(Value::as_str),
+            Some("session_turn_limit_exceeded")
+        );
+    }
 }

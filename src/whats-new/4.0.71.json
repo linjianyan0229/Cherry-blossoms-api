@@ -1,0 +1,34 @@
+{
+  "version": "4.0.71",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.71",
+  "items": [
+    {
+      "type": "new",
+      "zh": "模型目录与定价新增 modelinfo.dev 数据源",
+      "zh-TW": "模型目錄與定價新增 modelinfo.dev 資料來源",
+      "en": "Adds modelinfo.dev as a model catalog and pricing source",
+      "ja": "モデルカタログと料金の取得元に modelinfo.dev を追加"
+    },
+    {
+      "type": "improve",
+      "zh": "应用页支持按安装渠道管理多个 CLI 副本",
+      "zh-TW": "應用程式頁支援依安裝管道管理多個 CLI 副本",
+      "en": "Manages multiple CLI installations by their installation channel",
+      "ja": "アプリ画面でインストール経路別に複数の CLI を管理"
+    },
+    {
+      "type": "fix",
+      "zh": "修复代理重复发送请求、工具续接及上游错误等待问题",
+      "zh-TW": "修正代理重複傳送請求、工具續接及上游錯誤等待問題",
+      "en": "Fixes transport POST replays, tool continuations and stalled upstream error reads",
+      "ja": "POST の透過的な再送、ツール継続時のエラー、上流エラーの待機を修正"
+    },
+    {
+      "type": "fix",
+      "zh": "修复账号额度查询、设置保存和旧数据库升级问题",
+      "zh-TW": "修正帳號額度查詢、設定儲存和舊資料庫升級問題",
+      "en": "Fixes account quota queries, settings saves and legacy database upgrades",
+      "ja": "アカウント利用枠の照会、設定保存、旧データベースの移行を修正"
+    }
+  ]
+}

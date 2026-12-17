@@ -242,7 +242,16 @@ mod tests {
             vec![price("private-test", "2")]
         );
 
-        model_pricing::update_model_pricing_batch(&db, vec![price("private-test", "20")]).unwrap();
+        model_pricing::record_models_dev_sync_result(
+            &db,
+            model_pricing::ModelCatalogSource::ModelsDev,
+            true,
+            model_pricing::ModelsDevSyncResult::Success {
+                synced_at: 0,
+                entries: vec![price("private-test", "20")],
+            },
+        )
+        .unwrap();
         model_pricing::sync_local_model_pricing(&db).unwrap();
         db.ensure_model_pricing_seeded().unwrap();
         assert_eq!(input(&db, "claude", "a", "private-test"), Decimal::from(2));
@@ -359,8 +368,16 @@ mod tests {
 
         update(&db, "claude", "a", price("unpriced-private", "0")).unwrap();
         log(&db, "free", "a", "claude", "unpriced-private");
-        model_pricing::update_model_pricing_batch(&db, vec![price("unpriced-private", "10")])
-            .unwrap();
+        model_pricing::record_models_dev_sync_result(
+            &db,
+            model_pricing::ModelCatalogSource::ModelsDev,
+            true,
+            model_pricing::ModelsDevSyncResult::Success {
+                synced_at: 0,
+                entries: vec![price("unpriced-private", "10")],
+            },
+        )
+        .unwrap();
         assert_eq!(total(&db, "free"), Decimal::ZERO);
         assert_eq!(total(&db, "a"), Decimal::from(2));
         assert_eq!(total(&db, "live"), Decimal::from(2));

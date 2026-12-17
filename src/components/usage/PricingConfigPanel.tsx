@@ -28,10 +28,15 @@ import {
   useModelPricing,
   useDeleteModelPricing,
   useProviderModelPricing,
+  usePricingSyncConfig,
 } from "@/lib/query/usage";
 import { TablePagination, useClientPagination } from "./TablePagination";
 import { proxyApi } from "@/lib/api/proxy";
-import type { ModelPricing, ProviderPricingScope } from "@/types/usage";
+import {
+  normalizeModelCatalogSource,
+  type ModelPricing,
+  type ProviderPricingScope,
+} from "@/types/usage";
 import type { AppId } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { PricingEditModal } from "./PricingEditModal";
@@ -386,6 +391,12 @@ export function PricingConfigPanel() {
     return Array.from(rows.values());
   }, [publicPricing.data, selectedProvider]);
   const deleteMutation = useDeleteModelPricing(providerScope);
+  const { data: syncState } = usePricingSyncConfig();
+  const [isSwitchingSource, setIsSwitchingSource] = useState(false);
+  const catalogSource =
+    syncState && !isSwitchingSource
+      ? normalizeModelCatalogSource(syncState.config.source)
+      : undefined;
   const [editingModel, setEditingModel] = useState<ModelPricing | null>(null);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ModelPricing | null>(null);
@@ -419,7 +430,7 @@ export function PricingConfigPanel() {
 
   return (
     <div className="flex flex-col gap-3 pt-3">
-      <ModelsDevAutoSyncPanel />
+      <ModelsDevAutoSyncPanel onSourceSavingChange={setIsSwitchingSource} />
       <BillingDefaultsRow />
 
       <div className="flex min-w-0 items-center gap-2">
@@ -457,7 +468,9 @@ export function PricingConfigPanel() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="public">
-              {t("usage.pricing.publicScope")}
+              {t("usage.pricing.publicScope", {
+                source: normalizeModelCatalogSource(syncState?.config.source),
+              })}
             </SelectItem>
             {(providerPricing.data ?? []).map((provider) => (
               <SelectItem
@@ -476,6 +489,7 @@ export function PricingConfigPanel() {
             providerScope
               ? "usage.pricing.providerHint"
               : "usage.pricing.publicHint",
+            { source: normalizeModelCatalogSource(syncState?.config.source) },
           )}
         </HelpTip>
       </div>
@@ -484,6 +498,7 @@ export function PricingConfigPanel() {
           providerScope
             ? "usage.pricing.providerHint"
             : "usage.pricing.publicHint",
+          { source: normalizeModelCatalogSource(syncState?.config.source) },
         )}
       </p>
       {providerPricing.error && (
@@ -532,16 +547,18 @@ export function PricingConfigPanel() {
             else handleAddNew(trimmedQuery);
           }}
         />
-        <Button
-          type="button"
-          variant="neutral"
-          size="compact"
-          onClick={() => setPickerOpen(true)}
-          disabled={unavailableProvider || isLoading || !!error}
-        >
-          <Globe className="h-3.5 w-3.5" />
-          {t("usage.importFromModelsDev")}
-        </Button>
+        {catalogSource && (
+          <Button
+            type="button"
+            variant="neutral"
+            size="compact"
+            onClick={() => setPickerOpen(true)}
+            disabled={unavailableProvider || isLoading || !!error}
+          >
+            <Globe className="h-3.5 w-3.5" />
+            {t("usage.importFromModelsDev", { source: catalogSource })}
+          </Button>
+        )}
         <Button
           type="button"
           variant="neutral"
@@ -722,6 +739,7 @@ export function PricingConfigPanel() {
           open={!!editingModel}
           model={editingModel}
           isNew={isAddingNew}
+          source={catalogSource}
           onClose={() => {
             setEditingModel(null);
             setIsAddingNew(false);
@@ -729,10 +747,11 @@ export function PricingConfigPanel() {
         />
       )}
 
-      {pickerOpen && (
+      {catalogSource && pickerOpen && (
         <ModelsDevPickerDialog
           providerScope={providerScope}
           open={pickerOpen}
+          source={catalogSource}
           onClose={() => setPickerOpen(false)}
           onImported={() => setPickerOpen(false)}
         />

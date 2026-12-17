@@ -72,13 +72,19 @@ describe("provider pricing mutations", () => {
     });
   });
 
-  it("preserves public mutations and automatic synchronization", async () => {
+  it("preserves public mutations and catalog synchronization", async () => {
     const { result } = renderHook(() => useUpdateModelPricing(), { wrapper });
     await act(() => result.current.mutateAsync(input));
     expect(invoke).toHaveBeenCalledWith("update_model_pricing", input);
-    await usageApi.updateModelPricingBatch([]);
-    expect(invoke).toHaveBeenLastCalledWith("update_model_pricing_batch", {
+    await usageApi.recordModelsDevSyncResult("models.dev", false, {
+      status: "success",
+      syncedAt: 123,
       entries: [],
+    });
+    expect(invoke).toHaveBeenLastCalledWith("record_models_dev_sync_result", {
+      expectedSource: "models.dev",
+      force: false,
+      result: { status: "success", syncedAt: 123, entries: [] },
     });
   });
 });

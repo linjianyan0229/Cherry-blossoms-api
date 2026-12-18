@@ -42,6 +42,7 @@ vi.mock("@/hooks/useMoneyFormat", () => ({
   useMoneyFormat: () => ({
     money: (value: unknown, digits = 2) =>
       `$${Number(value ?? 0).toFixed(digits)}`,
+    moneyTitle: (value: unknown) => String(value),
     moneyTick: (value: unknown) => `$${Number(value ?? 0)}`,
     rate: 1,
     currency: "USD",
@@ -284,6 +285,31 @@ describe("UsageHeatmap inline drawer & Shift+click range selection", () => {
       makeStat(recentB, { requestCount: 20, totalCost: "4.00" }),
       makeStat(archivedDay, { requestCount: 30, totalCost: "6.00" }),
     ];
+  });
+
+  it("shows each model's cost and tokens, ordered by cost, and clears empty results", () => {
+    const { rerender } = render(
+      <UsageHeatmap
+        metric="requests"
+        refreshIntervalMs={0}
+        modelStats={[
+          { model: "small", totalCost: "0.0034", totalTokens: 82 },
+          { model: "large", totalCost: "12.75", totalTokens: 456789 },
+        ]}
+      />,
+    );
+    const rows = screen.getAllByRole("listitem");
+    expect(rows[0]).toHaveTextContent("large");
+    expect(rows[0]).toHaveTextContent("$12.75");
+    expect(screen.getByTitle("456,789")).toHaveTextContent("usage.tokens");
+    expect(rows[1]).toHaveTextContent("$0.0034");
+    expect(rows[1]).toHaveTextContent("82 usage.tokens");
+    rerender(
+      <UsageHeatmap metric="requests" refreshIntervalMs={0} modelStats={[]} />,
+    );
+    expect(
+      screen.queryByText("usage.heatmap.modelUsage"),
+    ).not.toBeInTheDocument();
   });
 
   it("renders a Shift+click hint without any range-select switch", () => {

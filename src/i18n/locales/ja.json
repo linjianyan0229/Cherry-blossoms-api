@@ -1,45 +1,4 @@
 {
-  "communitySites": {
-    "title": "公益サイト",
-    "description": "9 つの公益サイト · この端末のネットワークで確認",
-    "measurement": "アプリや環境変数のプロキシを使わず直接接続します。測定対象は Web ページの応答ヘッダーであり、モデル速度や帯域幅ではありません。接続できても登録や API の利用が可能とは限りません。",
-    "address": "URL",
-    "requirement": "利用条件",
-    "responseTime": "応答時間",
-    "checkAll": "すべて確認",
-    "checking": "確認中…",
-    "checkSite": "{{name}} を確認",
-    "recheck": "再確認",
-    "checkedAt": "最終確認 {{time}}",
-    "notChecked": "未確認",
-    "openFailed": "サイトを開けませんでした",
-    "states": {
-      "checking": "確認中…",
-      "checkFailed": "確認失敗",
-      "pending": "確認待ち",
-      "unreachable": "接続不可",
-      "available": "アクセス可能",
-      "restricted": "アクセス制限",
-      "serverError": "サーバーエラー",
-      "httpError": "HTTP エラー"
-    },
-    "requirements": {
-      "none": "なし",
-      "linuxdo2": "LINUX DO レベル 2",
-      "redemption": "LINUX DO で引き換えコードを購入。検索語：ChatflowsAI",
-      "githubOrLinuxdo": "作成から 1 年以上の GitHub アカウント、または LINUX DO レベル 1",
-      "githubLimited": "作成から 1 年以上の GitHub アカウント。登録受付は期間限定",
-      "telegramRedemption": "Telegram で管理者に連絡し、登録用の交換コードを申請"
-    },
-    "errors": {
-      "blocked": "接続がブロックされました",
-      "refused": "接続が拒否されました",
-      "timeout": "タイムアウト",
-      "dns": "DNS 解決失敗",
-      "tls": "TLS 接続失敗",
-      "other": "ネットワークまたはリダイレクトエラー"
-    }
-  },
   "app": {
     "title": "CC Switch",
     "description": "Claude Code・Codex・Gemini CLI のためのオールインワンアシスタント"
@@ -225,6 +184,10 @@
     "windowClose": "ウィンドウを閉じる"
   },
   "provider": {
+    "collapseProviders": "折りたたみ",
+    "collapseHint": "折りたたむプロバイダーを選択してください。選択を外すと元に戻ります。",
+    "showCollapsed": "折りたたんだプロバイダーを表示（{{count}} 件）",
+    "hideCollapsed": "再び折りたたむ（{{count}} 件）",
     "connectivityCheck": "接続チェック",
     "tabProvider": "プロバイダー",
     "tabUniversal": "統一プロバイダー",
@@ -3008,6 +2971,7 @@
       "hitRateHelp": "キャッシュヒット ÷（新規入力 + キャッシュ書き込み + キャッシュヒット）。"
     },
     "heatmap": {
+      "modelUsage": "モデル別の累計使用量（全期間）",
       "title": "使用量ヒートマップ",
       "subtitle": "過去 53 週間の日別使用量。展開すると 53 週間ずつさかのぼり、色の濃さは期間をまたいで比較できます",
       "spanSummary": "{{tokens}} トークン · {{requests}} リクエスト · {{cost}}",

@@ -777,7 +777,7 @@ export function UsageDashboard({
     { appType, providerName, model },
     refetch,
   );
-  const modelCount = useModelStats(
+  const modelStats = useModelStats(
     range,
     { appType, providerName, model },
     refetch,
@@ -791,7 +791,7 @@ export function UsageDashboard({
       model,
     }).length,
     providers: providerCount.data?.length,
-    models: modelCount.data?.length,
+    models: modelStats.data?.length,
   };
   const tabLabel: Record<UsageTab, string> = {
     logs: t("usage.requestLogs"),
@@ -975,6 +975,9 @@ export function UsageDashboard({
       {range.preset === "all" ? (
         <UsageHeatmap
           metric={metric}
+          modelStats={
+            modelStats.isPlaceholderData ? undefined : modelStats.data
+          }
           appType={appType}
           providerName={providerName}
           model={model}

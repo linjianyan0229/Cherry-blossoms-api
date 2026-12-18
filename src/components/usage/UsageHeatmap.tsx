@@ -1,5 +1,6 @@
 import {
   Fragment,
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
 import { useUsageFirstDate, useUsageTrends } from "@/lib/query/usage";
 import { cn } from "@/lib/utils";
-import type { UsageRangeSelection } from "@/types/usage";
+import type { ModelStats, UsageRangeSelection } from "@/types/usage";
 import {
   fmtInt,
   formatHitRatePercent,
@@ -40,6 +41,10 @@ const LEVELS = [0, 1, 2, 3, 4];
 interface UsageHeatmapProps {
   /** 格子深浅按哪个指标分档：由上方指标条选 */
   metric: UsageMetric;
+  modelStats?: readonly Pick<
+    ModelStats,
+    "model" | "totalCost" | "totalTokens"
+  >[];
   appType?: string;
   providerName?: string;
   model?: string;
@@ -490,8 +495,69 @@ export function monthLabelsOf(weeks: { date: Date }[][]): (number | null)[] {
   return labels;
 }
 
+// 鼠标移过日期格会频繁重绘热力图，模型统计仅在筛选结果变化时重新排序。
+const HeatmapModelUsage = memo(function HeatmapModelUsage({
+  stats,
+  locale,
+}: {
+  stats: NonNullable<UsageHeatmapProps["modelStats"]>;
+  locale: string;
+}) {
+  const { t } = useTranslation();
+  const { money, moneyTitle } = useMoneyFormat();
+  const rows = useMemo(
+    () =>
+      [...stats].sort(
+        (a, b) =>
+          (parseFiniteNumber(b.totalCost) ?? 0) -
+            (parseFiniteNumber(a.totalCost) ?? 0) ||
+          b.totalTokens - a.totalTokens,
+      ),
+    [stats],
+  );
+
+  return (
+    <div className="mt-3 border-t border-border pt-3">
+      <h3 className="mb-2 text-caption font-semibold text-fg-2">
+        {t("usage.heatmap.modelUsage")}
+      </h3>
+      <ul className="grid max-h-40 grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-x-5 gap-y-1 overflow-y-auto text-caption">
+        {rows.map(({ model, totalCost, totalTokens }) => {
+          const cost = parseFiniteNumber(totalCost) ?? 0;
+          return (
+            <li
+              key={model}
+              className="flex min-w-0 items-baseline gap-3 rounded-control bg-subtle px-2.5 py-2 tabular-nums"
+            >
+              <span
+                className="min-w-0 flex-1 truncate font-medium text-fg-1"
+                title={model}
+              >
+                {model || t("common.unknown")}
+              </span>
+              <span
+                className="shrink-0 font-medium text-fg-1"
+                title={moneyTitle(totalCost, 6)}
+              >
+                {money(totalCost, cost > 0 && cost < 0.01 ? 4 : 2)}
+              </span>
+              <span
+                className="shrink-0 whitespace-nowrap text-fg-2"
+                title={fmtInt(totalTokens, locale)}
+              >
+                {formatTokensCompact(totalTokens, locale)} {t("usage.tokens")}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+});
+
 export function UsageHeatmap({
   metric,
+  modelStats,
   appType,
   providerName,
   model,
@@ -1057,6 +1123,9 @@ export function UsageHeatmap({
           )}
         </div>
       </div>
+      {modelStats && modelStats.length > 0 && (
+        <HeatmapModelUsage stats={modelStats} locale={locale} />
+      )}
     </section>
   );
 }

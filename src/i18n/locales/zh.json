@@ -1,45 +1,4 @@
 {
-  "communitySites": {
-    "title": "公益站",
-    "description": "9 个公益站 · 使用本机网络检测",
-    "measurement": "本机直连，不使用应用或环境代理。耗时为网页响应头返回时间，不代表模型速度或下载带宽；网页可达不代表当前可注册或 API 可用。",
-    "address": "地址",
-    "requirement": "限制条件",
-    "responseTime": "响应耗时",
-    "checkAll": "全部测速",
-    "checking": "检测中…",
-    "checkSite": "检测 {{name}}",
-    "recheck": "重新检测",
-    "checkedAt": "最近检测 {{time}}",
-    "notChecked": "尚未检测",
-    "openFailed": "无法打开站点",
-    "states": {
-      "checking": "检测中…",
-      "checkFailed": "检测失败",
-      "pending": "等待检测",
-      "unreachable": "无法连接",
-      "available": "可访问",
-      "restricted": "访问受限",
-      "serverError": "服务异常",
-      "httpError": "HTTP 异常"
-    },
-    "requirements": {
-      "none": "无",
-      "linuxdo2": "LINUX DO 2 级",
-      "redemption": "LINUX DO 购买兑换码，搜索：ChatflowsAI",
-      "githubOrLinuxdo": "GitHub 账号注册满 1 年或 LINUX DO 1 级",
-      "githubLimited": "GitHub 账号注册满 1 年，限时开放注册",
-      "telegramRedemption": "去 Telegram 联系管理员申请兑换码注册账号"
-    },
-    "errors": {
-      "blocked": "连接被阻止",
-      "refused": "连接被拒绝",
-      "timeout": "请求超时",
-      "dns": "域名解析失败",
-      "tls": "TLS 连接失败",
-      "other": "网络或重定向异常"
-    }
-  },
   "app": {
     "title": "CC Switch",
     "description": "Claude Code / Codex / Gemini CLI 全方位辅助工具"
@@ -225,6 +184,10 @@
     "windowClose": "关闭窗口"
   },
   "provider": {
+    "collapseProviders": "折叠供应商",
+    "collapseHint": "勾选要折叠的供应商，取消勾选可恢复显示。",
+    "showCollapsed": "展开已折叠的 {{count}} 家供应商",
+    "hideCollapsed": "收起这 {{count}} 家供应商",
     "connectivityCheck": "检测连通",
     "tabProvider": "供应商",
     "tabUniversal": "统一供应商",
@@ -3008,6 +2971,7 @@
       "hitRateHelp": "缓存命中 ÷（新增输入 + 缓存写入 + 缓存命中）。"
     },
     "heatmap": {
+      "modelUsage": "各模型累计用量（全部日期）",
       "title": "用量热力图",
       "subtitle": "最近 53 周的每日用量；展开后每 53 周一段往前排，各段颜色深浅可以直接对比",
       "spanSummary": "{{tokens}} Token · {{requests}} 次请求 · {{cost}}",

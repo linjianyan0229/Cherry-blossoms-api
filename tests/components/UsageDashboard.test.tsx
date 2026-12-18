@@ -91,7 +91,11 @@ vi.mock("@/components/usage/UsageTrendChart", () => ({
 }));
 
 vi.mock("@/components/usage/UsageHeatmap", () => ({
-  UsageHeatmap: () => <div data-testid="usage-heatmap" />,
+  UsageHeatmap: ({ modelStats }: { modelStats?: { model: string }[] }) => (
+    <div data-testid="usage-heatmap">
+      {modelStats?.map((row) => row.model).join(",")}
+    </div>
+  ),
 }));
 
 vi.mock("@/components/usage/RequestLogTable", async () => ({
@@ -241,6 +245,11 @@ describe("UsageDashboard", () => {
 
   it("swaps the trend chart for the heatmap on the all-time range", async () => {
     const user = userEvent.setup();
+    useModelStatsMock.mockImplementation(({ preset }) => ({
+      data: [
+        { model: preset === "all" ? "all-time-model" : "short-term-model" },
+      ],
+    }));
     renderDashboard();
 
     expect(await screen.findByTestId("usage-trend")).toBeInTheDocument();
@@ -248,11 +257,16 @@ describe("UsageDashboard", () => {
 
     await user.click(screen.getByRole("button", { name: "pick-all" }));
 
-    expect(await screen.findByTestId("usage-heatmap")).toBeInTheDocument();
+    expect(await screen.findByTestId("usage-heatmap")).toHaveTextContent(
+      "all-time-model",
+    );
     expect(screen.queryByTestId("usage-trend")).not.toBeInTheDocument();
     expect(usageHeroMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ range: { preset: "all" } }),
     );
+    await user.click(screen.getByRole("button", { name: "pick-custom" }));
+    expect(screen.queryByTestId("usage-heatmap")).not.toBeInTheDocument();
+    expect(screen.getByTestId("usage-trend")).toBeInTheDocument();
   });
 
   it("reopens on the last tab and preset range, but not on a custom range", async () => {

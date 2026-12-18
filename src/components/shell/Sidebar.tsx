@@ -11,7 +11,6 @@ import {
   Database,
   Folder,
   Globe,
-  HeartHandshake,
   History,
   Info,
   KeyRound,
@@ -275,11 +274,6 @@ function MainDirectory({
     trailingLabel?: string;
     alert?: string;
   }[] = [
-    {
-      page: "communitySites",
-      label: t("communitySites.title"),
-      icon: HeartHandshake,
-    },
     { page: "mcp", label: "MCP", icon: Server },
     { page: "skills", label: t("nav.skills"), icon: SkillsIcon },
     { page: "plugins", label: t("nav.plugins"), icon: Puzzle },

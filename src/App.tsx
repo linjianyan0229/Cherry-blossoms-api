@@ -177,11 +177,6 @@ const UsagePage = lazy(() =>
     default: m.UsagePage,
   })),
 );
-const CommunitySitesPage = lazy(() =>
-  import("@/components/community/CommunitySitesPage").then((m) => ({
-    default: m.CommunitySitesPage,
-  })),
-);
 const SessionManagerPage = lazy(() =>
   import("@/components/sessions/SessionManagerPage").then((m) => ({
     default: m.SessionManagerPage,
@@ -1849,8 +1844,6 @@ function App() {
 
   const renderGlobalPage = () => {
     switch (currentView) {
-      case "communitySites":
-        return <CommunitySitesPage />;
       case "usage":
         return (
           <UsagePage

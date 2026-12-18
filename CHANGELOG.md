@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.72] - 2026-12-18
+
+### Added / 新增
+
+- Collapse selected providers per app. Search also finds collapsed providers.
+  供应商列表支持按应用批量折叠和恢复，搜索时也能找到已折叠的供应商。
+- Show total cost and token usage by model in the heatmap when the date range is All.
+  日期选择「全部」时，用量热力图卡片内显示各模型累计费用和 Token 用量。
+
+### Removed / 移除
+
+- Remove the Community Sites sidebar entry, page, catalog and network checks.
+  移除公益站侧栏入口、页面、站点清单和网络测速功能。
+
+See [v4.0.72 release notes](docs/release-notes/v4.0.72-zh.md).
+
 ## [4.0.71] - 2026-12-17
 
 ### Upstream integration / 上游同步

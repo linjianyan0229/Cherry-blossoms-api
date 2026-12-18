@@ -1,0 +1,27 @@
+{
+  "version": "4.0.72",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.72",
+  "items": [
+    {
+      "type": "new",
+      "zh": "可批量折叠不常用的供应商，搜索时仍能找到它们",
+      "zh-TW": "可批次摺疊不常用的供應商，搜尋時仍能找到它們",
+      "en": "Collapse multiple providers per app and still find them in search",
+      "ja": "使わないプロバイダーをまとめて折りたたみ、検索で見つけられます"
+    },
+    {
+      "type": "new",
+      "zh": "日期选择「全部」时，热力图显示各模型累计费用和 Token 用量",
+      "zh-TW": "日期選擇「全部」時，熱力圖顯示各模型累計費用和 Token 用量",
+      "en": "Select All to see total cost and token usage by model in the heatmap",
+      "ja": "期間を「すべて」にするとヒートマップにモデル別の累計費用とトークン数を表示します"
+    },
+    {
+      "type": "improve",
+      "zh": "移除公益站入口、页面和测速功能",
+      "zh-TW": "移除公益站入口、頁面和測速功能",
+      "en": "Removed the Community Sites page and its network checks",
+      "ja": "コミュニティサイトのページと接続テストを削除しました"
+    }
+  ]
+}

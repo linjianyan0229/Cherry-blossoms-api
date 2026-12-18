@@ -69,17 +69,12 @@ describe("Sidebar app ordering", () => {
     localStorage.removeItem("cc-switch-sidebar-collapsed");
   });
 
-  it("places community sites immediately above MCP and navigates to the page", () => {
+  it("navigates to MCP from the sidebar", () => {
     const onSelectPage = vi.fn();
     renderSidebar({}, DEFAULT_VISIBLE_APPS, onSelectPage);
-    const buttons = screen.getAllByRole("button");
-    const communitySites = screen.getByRole("button", {
-      name: "communitySites.title",
-    });
     const mcp = screen.getByRole("button", { name: "MCP" });
-    expect(buttons.indexOf(communitySites) + 1).toBe(buttons.indexOf(mcp));
-    fireEvent.click(communitySites);
-    expect(onSelectPage).toHaveBeenCalledWith("communitySites");
+    fireEvent.click(mcp);
+    expect(onSelectPage).toHaveBeenCalledWith("mcp");
   });
 
   it("matches AppsPage order: installed visible apps first in appOrder, then uninstalled visible apps", () => {

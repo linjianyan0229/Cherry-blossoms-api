@@ -224,6 +224,68 @@ describe("ProviderList Component", () => {
     };
   }
 
+  it("collapses multiple providers per app, reveals search matches and restores rows", () => {
+    const providers = {
+      first: createProvider({ id: "first", name: "First" }),
+      second: createProvider({ id: "second", name: "Second" }),
+      third: createProvider({ id: "third", name: "Third" }),
+    };
+    useDragSortMock.mockReturnValue({
+      sortedProviders: Object.values(providers),
+      sensors: [],
+      handleDragEnd: vi.fn(),
+    });
+    const list = (appId: "claude" | "codex") =>
+      renderWithQueryClient(
+        <ProviderList
+          {...baseProps}
+          providers={providers}
+          appId={appId}
+          switchMode={switchMode()}
+          searchOpen
+        />,
+      );
+    const clickButton = (name: string) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+    const cards = () =>
+      screen
+        .getAllByTestId(/^provider-card-/)
+        .map((card) => card.getAttribute("data-testid"));
+    const all = [
+      "provider-card-first",
+      "provider-card-second",
+      "provider-card-third",
+    ];
+
+    const first = list("claude");
+    clickButton("provider.collapseProviders");
+    fireEvent.click(screen.getByLabelText("First"));
+    fireEvent.click(screen.getByLabelText("Third"));
+    clickButton("common.done");
+    expect(cards()).toEqual(["provider-card-second"]);
+    clickButton("provider.showCollapsed");
+    expect(cards()).toEqual(all);
+    clickButton("provider.hideCollapsed");
+    const input = screen.getByRole("textbox", { name: "Search providers" });
+    fireEvent.change(input, { target: { value: "third" } });
+    expect(cards()).toEqual(["provider-card-third"]);
+    fireEvent.change(input, { target: { value: "" } });
+    expect(cards()).toEqual(["provider-card-second"]);
+    first.unmount();
+
+    const other = list("codex");
+    expect(cards()).toEqual(all);
+    other.unmount();
+    list("claude");
+    expect(cards()).toEqual(["provider-card-second"]);
+    clickButton("provider.collapseProviders");
+    clickButton("common.clear");
+    clickButton("common.done");
+    expect(cards()).toEqual(all);
+    expect(baseProps.onSwitch).not.toHaveBeenCalled();
+    expect(baseProps.onDelete).not.toHaveBeenCalled();
+  });
+
   it("should render skeleton placeholders when loading", () => {
     const { container } = renderWithQueryClient(
       <ProviderList {...baseProps} providers={{}} appId="claude" isLoading />,

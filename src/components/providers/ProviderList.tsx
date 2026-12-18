@@ -15,7 +15,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, X } from "lucide-react";
+import { ChevronDown, Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
@@ -45,6 +45,10 @@ import { useZcodeLiveProviderIds } from "@/hooks/useZcode";
 import { useStreamCheck } from "@/hooks/useStreamCheck";
 import { useModelIntelligenceResults } from "@/hooks/useModelIntelligenceResults";
 import { ProviderCard } from "@/components/providers/ProviderCard";
+import {
+  ProviderCollapsePicker,
+  useCollapsedProviders,
+} from "./ProviderCollapsePicker";
 import { ProviderEmptyState } from "@/components/providers/ProviderEmptyState";
 import { UnreadableEntriesNotice } from "@/components/common/UnreadableEntriesNotice";
 import {
@@ -117,7 +121,11 @@ interface ProviderListProps {
   searchSlot?: HTMLElement | null;
 }
 
-export function ProviderList({
+export function ProviderList(props: ProviderListProps) {
+  return <AppProviderList key={props.appId} {...props} />;
+}
+
+function AppProviderList({
   providers,
   currentProviderId,
   appId,
@@ -317,6 +325,8 @@ export function ProviderList({
   });
 
   const [searchTerm, setSearchTerm] = useState("");
+  const { collapsed, save } = useCollapsedProviders(appId);
+  const [showCollapsed, setShowCollapsed] = useState(false);
   const [innerSearchOpen, setInnerSearchOpen] = useState(false);
   const isSearchOpen = searchOpen ?? innerSearchOpen;
   const setIsSearchOpen = onSearchOpenChange ?? setInnerSearchOpen;
@@ -770,8 +780,22 @@ export function ProviderList({
     !hostedSearch &&
     Boolean(leadSection?.title) &&
     (filteredProviders.length > 0 || showDshAccountCard);
+  const collapsedCount = searchKeyword
+    ? 0
+    : sortedProviders.filter((p) => collapsed.has(p.id)).length;
   const showListHeader =
     !hostedSearch && (Boolean(leadSection?.title) || isSearchOpen);
+  const collapsePicker = sortedProviders.length > 0 && (
+    <ProviderCollapsePicker
+      providers={sortedProviders}
+      collapsed={collapsed}
+      compact={isSearchOpen}
+      onSave={(ids) => {
+        save(ids);
+        setShowCollapsed(false);
+      }}
+    />
+  );
 
   // 卡片列表铺满主区域，和页头同宽
   return (
@@ -779,7 +803,14 @@ export function ProviderList({
       {piStateErrorNotice}
       {liveConfigErrorNotice}
       {unreadableNotice}
-      {searchSlot && createPortal(searchField, searchSlot)}
+      {searchSlot &&
+        createPortal(
+          <>
+            {searchField}
+            {collapsePicker}
+          </>,
+          searchSlot,
+        )}
       {showListHeader && (
         <div
           className={cn(
@@ -791,6 +822,7 @@ export function ProviderList({
             {liftLeadTitle && renderSectionTitle(leadSection)}
           </div>
           {searchField}
+          {leadSection?.title && collapsePicker}
         </div>
       )}
 
@@ -807,35 +839,66 @@ export function ProviderList({
           collisionDetection={closestCenter}
           onDragEnd={handleDragEnd}
         >
-          {sections.map((section, index) => (
-            <section key={section.key} className="space-y-2">
-              {section.title && !(index === 0 && liftLeadTitle) && (
-                <div className="pt-1">{renderSectionTitle(section)}</div>
-              )}
-              {section.key === "added" &&
-                showDshAccountCard &&
-                dshAccountCard && <DshAccountCard status={dshAccountCard} />}
-              {section.items.length === 0 &&
-              section.emptyText &&
-              !(section.key === "added" && showDshAccountCard) ? (
-                <div className="rounded-panel border border-dashed border-border px-4 py-3 text-caption text-fg-3">
-                  {section.emptyText}
-                </div>
-              ) : (
-                <SortableContext
-                  items={section.items.map((item) => item.provider.id)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  <div className="space-y-2">
-                    {section.items.map((item) =>
-                      renderCard(item.provider, item.presentation),
-                    )}
+          {sections.map((section, index) => {
+            // 折叠只影响渲染，保留分组、队列优先级和原始排序。搜索时临时显示匹配项。
+            const visible =
+              collapsedCount && !showCollapsed
+                ? section.items.filter(
+                    ({ provider }) => !collapsed.has(provider.id),
+                  )
+                : section.items;
+            return (
+              <section key={section.key} className="space-y-2">
+                {section.title && !(index === 0 && liftLeadTitle) && (
+                  <div className="pt-1">{renderSectionTitle(section)}</div>
+                )}
+                {section.key === "added" &&
+                  showDshAccountCard &&
+                  dshAccountCard && <DshAccountCard status={dshAccountCard} />}
+                {section.items.length === 0 &&
+                section.emptyText &&
+                !(section.key === "added" && showDshAccountCard) ? (
+                  <div className="rounded-panel border border-dashed border-border px-4 py-3 text-caption text-fg-3">
+                    {section.emptyText}
                   </div>
-                </SortableContext>
-              )}
-            </section>
-          ))}
+                ) : (
+                  <SortableContext
+                    items={visible.map((item) => item.provider.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    <div className="space-y-2">
+                      {visible.map((item) =>
+                        renderCard(item.provider, item.presentation),
+                      )}
+                    </div>
+                  </SortableContext>
+                )}
+              </section>
+            );
+          })}
         </DndContext>
+      )}
+      {!hostedSearch && !leadSection?.title && collapsePicker && (
+        <div className="flex justify-end">{collapsePicker}</div>
+      )}
+      {collapsedCount > 0 && (
+        <Button
+          type="button"
+          size="compact"
+          variant="quiet"
+          className="w-full bg-subtle text-caption text-fg-2"
+          aria-expanded={showCollapsed}
+          onClick={() => setShowCollapsed(!showCollapsed)}
+        >
+          <ChevronDown
+            aria-hidden="true"
+            className={cn("h-4 w-4", showCollapsed && "rotate-180")}
+          />
+          {t(
+            showCollapsed ? "provider.hideCollapsed" : "provider.showCollapsed",
+            { count: collapsedCount },
+          )}
+        </Button>
       )}
     </div>
   );

@@ -490,10 +490,9 @@ async fn concurrent_wire_keepalive_then_error_waits_for_valid_stream() {
             if index == 0 {
                 Reply::Sse(vec![keepalive, WINNER], 5)
             } else {
-                Reply::Sse(
-                    vec!["data: {\"choices\":[{\"delta\":{\"content\":\"slow\"}}]}\n\n"],
-                    50,
-                )
+                // Keep the other replica pending so scheduling cannot decide
+                // whether we get to check the winning stream's keepalive prefix.
+                Reply::Held
             }
         })
         .await;

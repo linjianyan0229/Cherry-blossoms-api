@@ -64,7 +64,7 @@ pub fn map_proxy_error_to_status(error: &ProxyError) -> u16 {
 /// 将 ProxyError 转换为用户友好的错误消息
 pub fn get_error_message(error: &ProxyError) -> String {
     match error {
-        ProxyError::UpstreamError { status, body } => {
+        ProxyError::UpstreamError { status, body, .. } => {
             // 上游没给内容时要明说，否则用户会以为是 CC Switch 把错误内容吞了（#6895）
             let body = body
                 .as_deref()
@@ -92,6 +92,7 @@ mod tests {
     #[test]
     fn test_map_upstream_error() {
         let error = ProxyError::UpstreamError {
+            headers: None,
             status: 401,
             body: Some("Unauthorized".to_string()),
         };
@@ -147,6 +148,7 @@ mod tests {
     #[test]
     fn test_get_error_message() {
         let error = ProxyError::UpstreamError {
+            headers: None,
             status: 500,
             body: Some("Internal Server Error".to_string()),
         };
@@ -159,6 +161,7 @@ mod tests {
     #[test]
     fn test_get_error_message_empty_body() {
         let error_empty = ProxyError::UpstreamError {
+            headers: None,
             status: 502,
             body: Some("   ".to_string()),
         };
@@ -168,6 +171,7 @@ mod tests {
         );
 
         let error_none = ProxyError::UpstreamError {
+            headers: None,
             status: 502,
             body: None,
         };

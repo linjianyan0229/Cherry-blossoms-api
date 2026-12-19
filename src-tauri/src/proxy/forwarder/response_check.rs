@@ -28,6 +28,7 @@ fn semantic_error_status(error: &Value) -> u16 {
         for kind in kinds.into_iter().flatten().filter_map(Value::as_str) {
             match kind {
                 "gateway_concurrency_limit"
+                | "gateway_queue_full"
                 | "rate_limit_exceeded"
                 | "rate_limit_error"
                 | "too_many_requests" => return 429,
@@ -69,6 +70,7 @@ pub(super) fn upstream_failure_on_success_path(envelope: &UpstreamFailureEnvelop
         error["code"] = Value::String(code.clone());
     }
     ProxyError::UpstreamError {
+        headers: None,
         status: envelope.status,
         body: Some(serde_json::json!({ "error": error }).to_string()),
     }
@@ -135,6 +137,7 @@ fn concurrent_upstream_error(value: &Value) -> ProxyError {
     }
     let status = semantic_error_status(error);
     ProxyError::UpstreamError {
+        headers: None,
         status,
         body: Some(serde_json::json!({"error": error}).to_string()),
     }
@@ -931,6 +934,12 @@ pub(super) async fn upstream_error(
     deadline: Option<tokio::time::Instant>,
 ) -> Result<ProxyError, ProxyError> {
     let status_code = response.status().as_u16();
+    let retry_after = response
+        .headers()
+        .get(http::header::RETRY_AFTER)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
+    let headers = Some(UpstreamErrorHeaders { retry_after });
     // 错误响应同样可能被上游压缩（content-encoding）。reqwest 未启用任何
     // 自动解压 feature，这里拿到的是原始字节；不解压的话，压缩过的错误体会
     // 在 from_utf8 处变成非 UTF-8 而被丢弃，隐藏掉上游的限流/鉴权等详情。
@@ -949,6 +958,7 @@ pub(super) async fn upstream_error(
         }
         Err(_) => {
             return Ok(ProxyError::UpstreamError {
+                headers,
                 status: status_code,
                 body: None,
             })
@@ -968,6 +978,7 @@ pub(super) async fn upstream_error(
     let body_text = String::from_utf8(decoded).ok();
 
     Ok(ProxyError::UpstreamError {
+        headers,
         status: status_code,
         body: body_text,
     })
@@ -1075,7 +1086,7 @@ mod semantic_failure_tests {
 
     fn error_status(result: Result<(), ProxyError>) -> (u16, Option<String>) {
         match result {
-            Err(ProxyError::UpstreamError { status, body }) => (status, body),
+            Err(ProxyError::UpstreamError { status, body, .. }) => (status, body),
             other => panic!("expected an upstream error, got {other:?}"),
         }
     }

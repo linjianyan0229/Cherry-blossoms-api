@@ -2118,6 +2118,8 @@
     "requestConcurrency": "Eşzamanlı istekler",
     "requestConcurrencyCount": "Eşzamanlı istek sayısı",
     "requestConcurrencyHelp": "Yalnızca yerel proxy üzerinden geçerlidir. Her model isteğinin kopyaları aynı anahtarla eşzamanlı gönderilir. İlk geçerli başarılı yanıt döndürülür ve diğerleri iptal edilir. Her kopya bir model adımı sayılır; yardımcı istekler kopyalanmaz. Daha fazla istek kullanım ve maliyeti artırabilir; iptal, sağlayıcının ücretlendirmeyi durduracağını garanti etmez.",
+    "rateLimitRetries": "Geçici hız sınırı (429) için yeniden deneme sayısı",
+    "rateLimitRetriesHelp": "Yerel proxy kullanılabilir anahtarları denedikten sonra Retry-After değerine göre veya üstel artan aralıklarla bekler ve her denemede tek istek gönderir. Toplam bekleme süresi en fazla 30 saniyedir. Varsayılan değer 2’dir. Ek denemeleri kapatmak için 0 seçin. Otomatik geçiş kapalıyken de çalışır.",
     "requestConcurrencyInvalid": "1 ile 32 arasında bir tam sayı girin.",
     "validation": {
       "urlRequired": "Uç nokta adresini girin",

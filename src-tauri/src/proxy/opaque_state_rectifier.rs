@@ -91,7 +91,7 @@ pub fn detect_opaque_state_rejection(
     if !config.enabled {
         return None;
     }
-    let ProxyError::UpstreamError { status, body } = error else {
+    let ProxyError::UpstreamError { status, body, .. } = error else {
         return None;
     };
 
@@ -161,6 +161,7 @@ pub fn in_stream_rejection(error: &Value, request: &Value) -> Option<ProxyError>
     let messages = error_messages(&payload);
     is_self_identified_rejection(&body, Some(&payload), &messages, Some(request)).then(|| {
         ProxyError::UpstreamError {
+            headers: None,
             status: 400,
             body: Some(body.clone()),
         }
@@ -223,6 +224,7 @@ pub fn carries_opaque_state(request: &Value) -> bool {
 /// 子 agent 读不到任务：上游解不开请求末尾那条任务的密文。HTTP 400，Codex 不会重试。
 pub fn unreadable_agent_task_error() -> ProxyError {
     ProxyError::UpstreamError {
+        headers: None,
         status: 400,
         body: Some(
             json!({
@@ -508,6 +510,7 @@ mod tests {
 
     fn upstream(status: u16, body: Value) -> ProxyError {
         ProxyError::UpstreamError {
+            headers: None,
             status,
             body: Some(body.to_string()),
         }
@@ -572,6 +575,7 @@ mod tests {
         assert_eq!(detect(&xai), Some(ALL_STATE));
 
         let function_output = ProxyError::UpstreamError {
+            headers: None,
             status: 502,
             body: Some(ENCRYPTED_FUNCTION_OUTPUT_REJECTION.to_string()),
         };
@@ -599,6 +603,7 @@ mod tests {
         assert_eq!(detect(&upstream(400, litellm)), Some(REASONING_ONLY));
 
         let plain_text = ProxyError::UpstreamError {
+            headers: None,
             status: 400,
             body: Some(format!(
                 "litellm.BadRequestError: BedrockException\n{bedrock}"
@@ -613,6 +618,7 @@ mod tests {
         );
         assert_eq!(detect(&other_validation), None);
         let other_text = ProxyError::UpstreamError {
+            headers: None,
             status: 400,
             body: Some("litellm.BadRequestError: BedrockException\nmodel not found".to_string()),
         };
@@ -785,6 +791,7 @@ mod tests {
             json!({ "error": { "message": "unsupported input item type: compaction" } }),
         );
         let plain_text = ProxyError::UpstreamError {
+            headers: None,
             status: 422,
             body: Some("bad input".to_string()),
         };
@@ -982,6 +989,7 @@ mod tests {
         let ProxyError::UpstreamError {
             status,
             body: Some(body),
+            ..
         } = unreadable_agent_task_error()
         else {
             panic!("upstream error");

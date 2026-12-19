@@ -768,7 +768,7 @@ dependencies = [
 
 [[package]]
 name = "cc-switch"
-version = "4.0.73"
+version = "4.0.74"
 dependencies = [
  "aho-corasick",
  "anyhow",

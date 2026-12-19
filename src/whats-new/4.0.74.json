@@ -1,0 +1,13 @@
+{
+  "version": "4.0.74",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.74",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "Codex 遇到临时 429 时会等待重试，可按供应商设置次数",
+      "zh-TW": "Codex 遇到暫時性 429 時會等待重試，可依供應商設定次數",
+      "en": "Codex retries temporary HTTP 429 errors with a configurable limit per provider",
+      "ja": "Codex の一時的な 429 エラーの再試行回数をプロバイダーごとに設定できます"
+    }
+  ]
+}

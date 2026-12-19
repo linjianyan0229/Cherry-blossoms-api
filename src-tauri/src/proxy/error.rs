@@ -6,6 +6,13 @@ use axum::{
 use serde_json::json;
 use thiserror::Error;
 
+/// Keep only response metadata used by the retry policy. A semantic failure
+/// detected inside HTTP 200 has no HTTP error headers and cannot be replayed.
+#[derive(Debug)]
+pub struct UpstreamErrorHeaders {
+    pub retry_after: Option<String>,
+}
+
 #[derive(Debug, Error)]
 pub enum ProxyError {
     #[error("请求体超过大小上限: {0} 字节")]
@@ -42,7 +49,11 @@ pub enum ProxyError {
     NoProvidersConfigured,
 
     #[error("上游错误 (状态码 {status}): {body:?}")]
-    UpstreamError { status: u16, body: Option<String> },
+    UpstreamError {
+        status: u16,
+        body: Option<String>,
+        headers: Option<UpstreamErrorHeaders>,
+    },
 
     #[error("超过最大重试次数")]
     MaxRetriesExceeded,
@@ -84,6 +95,7 @@ impl IntoResponse for ProxyError {
             ProxyError::UpstreamError {
                 status: upstream_status,
                 body: upstream_body,
+                ..
             } => {
                 let http_status =
                     StatusCode::from_u16(*upstream_status).unwrap_or(StatusCode::BAD_GATEWAY);

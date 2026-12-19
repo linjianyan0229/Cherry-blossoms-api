@@ -72,32 +72,6 @@ async fn first_valid_response<'a>(
     }))
 }
 
-fn observe_replica_failure(
-    error: &ProxyError,
-    has_api_key_failure: bool,
-    observations: &std::sync::Mutex<Vec<(u16, Option<String>)>>,
-    unauthorized: &AtomicBool,
-) {
-    let ProxyError::UpstreamError { status, .. } = error else {
-        return;
-    };
-    if *status == http::StatusCode::UNAUTHORIZED.as_u16() {
-        unauthorized.store(true, Ordering::Relaxed);
-    }
-    if !has_api_key_failure {
-        return;
-    }
-    let mut observations = observations
-        .lock()
-        .unwrap_or_else(|error| error.into_inner());
-    if !observations
-        .iter()
-        .any(|(observed_status, _)| observed_status == status)
-    {
-        observations.push((*status, None));
-    }
-}
-
 impl RequestForwarder {
     #[allow(clippy::too_many_arguments)]
     pub(super) async fn send_prepared_replicas(
@@ -133,14 +107,10 @@ impl RequestForwarder {
         let api_key_failure = replicas
             .first()
             .and_then(|replica| replica.api_key_failure.clone());
-        let failure_observations =
-            Arc::new(std::sync::Mutex::new(Vec::<(u16, Option<String>)>::new()));
         let candidates = replicas
             .into_iter()
             .enumerate()
             .map(|(replica_index, replica)| {
-                let failure_observations = failure_observations.clone();
-                let has_api_key_failure = replica.api_key_failure.is_some();
                 async move {
                     self.note_sent_api_key(
                         &log_context.provider_id,
@@ -180,17 +150,6 @@ impl RequestForwarder {
                             unauthorized.store(true, Ordering::Relaxed);
                         }
                         if !response.status().is_success() {
-                            if replica.api_key_failure.is_some() {
-                                let retry_after = response
-                                    .headers()
-                                    .get(http::header::RETRY_AFTER)
-                                    .and_then(|value| value.to_str().ok())
-                                    .map(str::to_owned);
-                                failure_observations
-                                    .lock()
-                                    .unwrap_or_else(|error| error.into_inner())
-                                    .push((response.status().as_u16(), retry_after));
-                            }
                             return Err(upstream_error(response, race_deadline.or(deadline)).await?);
                         }
                         let response = self
@@ -226,12 +185,9 @@ impl RequestForwarder {
                     match result {
                         Ok(response) => Ok(guard.accept(response)),
                         Err(error) => {
-                            observe_replica_failure(
-                                &error,
-                                has_api_key_failure,
-                                failure_observations.as_ref(),
-                                unauthorized,
-                            );
+                            if matches!(&error, ProxyError::UpstreamError { status: 401, .. }) {
+                                unauthorized.store(true, Ordering::Relaxed);
+                            }
                             guard.fail(&error);
                             Err(error)
                         }
@@ -248,19 +204,19 @@ impl RequestForwarder {
                 response
             }
             Err(error) => {
-                if let (Some(context), ProxyError::UpstreamError { status, .. }) =
-                    (api_key_failure.as_ref(), &error)
+                // Use the hint belonging to the selected failure, including for a
+                // single key. Never mix headers and bodies from different replicas.
+                if let (
+                    Some(context),
+                    ProxyError::UpstreamError {
+                        status, headers, ..
+                    },
+                ) = (api_key_failure.as_ref(), &error)
                 {
-                    let retry_after = failure_observations
-                        .lock()
-                        .unwrap_or_else(|error| error.into_inner())
-                        .iter()
-                        .find(|(observed_status, _)| observed_status == status)
-                        .and_then(|(_, retry_after)| retry_after.clone());
                     super::api_key_pool::observe_upstream_failure(
                         context,
                         *status,
-                        retry_after.as_deref(),
+                        headers.as_ref().and_then(|h| h.retry_after.as_deref()),
                     );
                 }
                 return Err(error);
@@ -276,40 +232,32 @@ mod tests {
     use super::*;
     use crate::proxy::upstream_request_log::{self, UpstreamRequestContext, UpstreamRequestStatus};
 
-    #[test]
-    fn semantic_auth_failure_is_observed_by_the_key_pool() {
-        let observations = std::sync::Mutex::new(Vec::new());
-        let unauthorized = AtomicBool::new(false);
-        let error = ProxyError::UpstreamError {
-            status: http::StatusCode::UNAUTHORIZED.as_u16(),
-            body: Some(r#"{"error":{"code":"invalid_api_key"}}"#.into()),
+    #[tokio::test]
+    async fn rate_limit_selected_replica_keeps_its_own_retry_after() {
+        let candidates = [503, 429]
+            .into_iter()
+            .map(|status| {
+                async move {
+                    Err(ProxyError::UpstreamError {
+                        status,
+                        body: None,
+                        headers: Some(UpstreamErrorHeaders {
+                            retry_after: Some(status.to_string()),
+                        }),
+                    })
+                }
+                .boxed()
+            })
+            .collect();
+        let Err(ProxyError::UpstreamError {
+            status: 429,
+            headers: Some(UpstreamErrorHeaders { retry_after }),
+            ..
+        }) = first_valid_response(candidates, true).await
+        else {
+            panic!("key failure should be selected");
         };
-
-        observe_replica_failure(&error, true, &observations, &unauthorized);
-
-        assert!(unauthorized.load(Ordering::Relaxed));
-        assert_eq!(
-            *observations.lock().unwrap(),
-            vec![(http::StatusCode::UNAUTHORIZED.as_u16(), None)]
-        );
-    }
-
-    #[test]
-    fn semantic_rate_limit_failure_is_observed_by_the_key_pool() {
-        let observations = std::sync::Mutex::new(Vec::new());
-        let unauthorized = AtomicBool::new(false);
-        let error = ProxyError::UpstreamError {
-            status: http::StatusCode::TOO_MANY_REQUESTS.as_u16(),
-            body: Some(r#"{"error":{"code":"rate_limit_exceeded"}}"#.into()),
-        };
-
-        observe_replica_failure(&error, true, &observations, &unauthorized);
-
-        assert!(!unauthorized.load(Ordering::Relaxed));
-        assert_eq!(
-            *observations.lock().unwrap(),
-            vec![(http::StatusCode::TOO_MANY_REQUESTS.as_u16(), None)]
-        );
+        assert_eq!(retry_after.as_deref(), Some("429"));
     }
 
     #[tokio::test]

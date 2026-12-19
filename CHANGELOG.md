@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.74] - 2026-12-19
+
+### Fixed / 修复
+
+- Retry temporary HTTP 429 responses for Codex API-key providers with bounded backoff and one request per retry. Forward valid upstream Retry-After headers to Codex.
+- Codex 供应商可单独设置临时 429 的重试次数。代理等待后逐次单发请求，并将有效的 Retry-After 传给 Codex。
+
 ## [4.0.73] - 2026-12-19
 
 ### Added / 新增

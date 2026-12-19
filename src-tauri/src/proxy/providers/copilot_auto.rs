@@ -435,6 +435,7 @@ impl CopilotAutoClient {
         if !status.is_success() {
             let err_body = response.text().await.unwrap_or_default();
             return Err(ProxyError::UpstreamError {
+                headers: None,
                 status: status.as_u16(),
                 body: Some(err_body),
             });

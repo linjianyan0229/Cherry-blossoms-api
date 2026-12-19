@@ -666,6 +666,7 @@ async fn copilot_success_bookkeeping_preserves_actual_upstream_format() {
 #[test]
 fn single_provider_retryable_log_uses_single_provider_code() {
     let error = ProxyError::UpstreamError {
+        headers: None,
         status: 429,
         body: Some(r#"{"error":{"message":"rate limit exceeded"}}"#.to_string()),
     };
@@ -1353,7 +1354,8 @@ fn upstream_failure_on_success_path_carries_type_and_message_at_502() {
         status: 502,
         message: "Upstream service temporarily unavailable".to_string(),
     };
-    let ProxyError::UpstreamError { status, body } = upstream_failure_on_success_path(&envelope)
+    let ProxyError::UpstreamError { status, body, .. } =
+        upstream_failure_on_success_path(&envelope)
     else {
         panic!("expected an upstream error");
     };
@@ -1386,6 +1388,7 @@ fn responses_stream_start_semantic_failure_maps_to_retryable_upstream_error() {
         Some(Err(ProxyError::UpstreamError {
             status: 502,
             body: Some(body),
+            ..
         })) => {
             assert!(body.contains("\"type\":\"server_error\""));
             assert!(body.contains("boom"));
@@ -1398,6 +1401,7 @@ fn responses_stream_start_semantic_failure_maps_to_retryable_upstream_error() {
     assert_eq!(
         forwarder.categorize_proxy_error(
             &ProxyError::UpstreamError {
+                headers: None,
                 status: 502,
                 body: None,
             },
@@ -1423,6 +1427,7 @@ fn responses_stream_start_opaque_rejection_becomes_upstream_error() {
     let Some(Err(ProxyError::UpstreamError {
         status: 400,
         body: Some(body),
+        ..
     })) = inspect_responses_start_event(foreign_resource)
     else {
         panic!("expected an upstream 400");
@@ -1465,7 +1470,7 @@ fn responses_stream_start_accepts_unlabelled_whole_json() {
     );
     assert!(matches!(
         failed,
-        Some(Err(ProxyError::UpstreamError { status: 502, body: Some(body) }))
+        Some(Err(ProxyError::UpstreamError { status: 502, body: Some(body), .. }))
             if body.contains("backend unavailable")
     ));
 }
@@ -1507,14 +1512,17 @@ fn official_codex_failures_are_not_retryable() {
     for error in [
         ProxyError::AuthError("restart Codex".to_string()),
         ProxyError::UpstreamError {
+            headers: None,
             status: 401,
             body: None,
         },
         ProxyError::UpstreamError {
+            headers: None,
             status: 403,
             body: None,
         },
         ProxyError::UpstreamError {
+            headers: None,
             status: 429,
             body: None,
         },
@@ -1544,6 +1552,7 @@ fn xai_oauth_token_auth_failures_are_not_retryable() {
     assert_eq!(
         forwarder.categorize_proxy_error(
             &ProxyError::UpstreamError {
+                headers: None,
                 status: 401,
                 body: None,
             },
@@ -3006,6 +3015,7 @@ fn body_with_gemini_image() -> Value {
 
 fn image_unsupported_error() -> ProxyError {
     ProxyError::UpstreamError {
+        headers: None,
         status: 400,
         body: Some(
             r#"{"error":{"message":"This model does not support image input"}}"#.to_string(),
@@ -3101,6 +3111,7 @@ fn reactive_triggers_for_codex_image_url_deserialize_errors() {
     let fwd = forwarder_with_rectifier(RectifierConfig::default());
     let body = body_with_codex_input_image("deepseek-v4-flash");
     let error = ProxyError::UpstreamError {
+        headers: None,
         status: 400,
         body: Some(
             r#"{"error":{"message":"Failed to deserialize the JSON body into the target type: messages[11]: unknown variant image_url, expected text"}}"#
@@ -3116,6 +3127,7 @@ fn reactive_triggers_for_openrouter_no_image_endpoint_404() {
     let fwd = forwarder_with_rectifier(RectifierConfig::default());
     let body = body_with_codex_input_image("deepseek/deepseek-v4-flash-0731");
     let error = ProxyError::UpstreamError {
+        headers: None,
         status: 404,
         body: Some(
             r#"{"error":{"message":"No endpoints found that support image input"}}"#.to_string(),
@@ -3161,6 +3173,7 @@ fn reactive_does_not_treat_context_limit_as_image_rejection() {
     let fwd = forwarder_with_rectifier(RectifierConfig::default());
     let body = body_with_codex_tool_output_image(false);
     let context_error = ProxyError::UpstreamError {
+        headers: None,
         status: 400,
         body: Some(r#"{"error":{"message":"maximum context length exceeded"}}"#.to_string()),
     };
@@ -4335,10 +4348,12 @@ mod codex_stack {
             "input": [{ "role": "user", "content": [] }]
         });
         let rejected = ProxyError::UpstreamError {
+            headers: None,
             status: 400,
             body: Some("Invalid request Error".to_string()),
         };
         let overloaded = ProxyError::UpstreamError {
+            headers: None,
             status: 529,
             body: None,
         };
@@ -4407,6 +4422,7 @@ mod codex_stack {
             { "type": "compaction", "encrypted_content": "gAAAA-openai" }
         ] });
         let unsupported = ProxyError::UpstreamError {
+            headers: None,
             status: 400,
             body: Some("unsupported input item".to_string()),
         };
@@ -4453,6 +4469,7 @@ mod codex_stack {
             { "type": "compaction", "encrypted_content": "gAAAA-openai" }
         ] });
         let unsupported = ProxyError::UpstreamError {
+            headers: None,
             status: 400,
             body: Some("unsupported input item".to_string()),
         };
@@ -4728,6 +4745,7 @@ mod codex_stack {
         let ProxyError::UpstreamError {
             status: 400,
             body: Some(body),
+            ..
         } = error
         else {
             return false;
@@ -5355,7 +5373,8 @@ mod bookkeeping {
             err,
             ProxyError::UpstreamError {
                 status: 503,
-                body: None
+                body: None,
+                ..
             }
         ));
     }

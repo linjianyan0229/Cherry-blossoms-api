@@ -1,6 +1,7 @@
 //! Provider-scoped static API key scheduling. Client history and response cursors
 //! remain owned by the client; only the outbound credential is selected here.
 
+use super::super::rate_limit::retry_after_duration;
 use super::*;
 use crate::provider::{ApiKeyCandidate, ApiKeyPool, ApiKeySchedulingStrategy};
 use crate::services::api_key_pool::QuotaSelection;
@@ -127,20 +128,6 @@ pub(super) fn failure_context(
     })
 }
 
-fn retry_after_duration(
-    value: Option<&str>,
-    now: chrono::DateTime<chrono::Utc>,
-) -> Option<Duration> {
-    let seconds = value
-        .and_then(|value| value.trim().parse::<u64>().ok())
-        .or_else(|| {
-            value
-                .and_then(|value| chrono::DateTime::parse_from_rfc2822(value.trim()).ok())
-                .map(|until| (until.timestamp() - now.timestamp()).max(0) as u64)
-        })?;
-    (seconds > 0).then(|| Duration::from_secs(seconds).min(MAX_RETRY_AFTER))
-}
-
 fn note_failure(context: &FailureContext, status: u16, retry_after: Option<&str>) {
     let scope = match status {
         401 | 402 => None,
@@ -201,8 +188,12 @@ fn note_success(context: &FailureContext) {
 }
 
 impl ApiKeyPoolSteps {
-    pub(super) fn discard_selection_for_key_retry(&mut self, pool_key: &PoolKey) -> bool {
-        self.selections.remove(pool_key).is_some()
+    pub(super) fn take_selection(&mut self, pool_key: &PoolKey) -> Option<SelectedKey> {
+        self.selections.remove(pool_key)
+    }
+
+    pub(super) fn restore_selection(&mut self, pool_key: PoolKey, selection: SelectedKey) {
+        self.selections.insert(pool_key, selection);
     }
 
     pub(super) fn has_selection(&self, pool_key: &PoolKey) -> bool {
@@ -1378,14 +1369,17 @@ mod tests {
     #[test]
     fn key_retries_ignore_client_request_errors() {
         assert!(should_retry_on_next_key(&ProxyError::UpstreamError {
+            headers: None,
             status: 429,
             body: Some("rate limited".into()),
         }));
         assert!(should_retry_on_next_key(&ProxyError::UpstreamError {
+            headers: None,
             status: 401,
             body: None,
         }));
         assert!(!should_retry_on_next_key(&ProxyError::UpstreamError {
+            headers: None,
             status: 400,
             body: Some("conversation has reached the 100-turn limit".into()),
         }));

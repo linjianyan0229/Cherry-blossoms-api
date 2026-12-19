@@ -2205,6 +2205,8 @@
     "requestConcurrency": "Parallele Anfragen",
     "requestConcurrencyCount": "Anzahl paralleler Anfragen",
     "requestConcurrencyHelp": "Nur über den lokalen Proxy. Kopien jeder Modellanfrage werden gleichzeitig mit demselben Schlüssel gesendet. Die erste gültige erfolgreiche Antwort wird zurückgegeben, die übrigen werden abgebrochen. Jede Kopie zählt als Modellschritt; Hilfsanfragen werden nicht kopiert. Mehr Anfragen können Verbrauch und Kosten erhöhen. Ein Abbruch garantiert keinen Stopp der Abrechnung beim Anbieter.",
+    "rateLimitRetries": "Wiederholungen bei vorübergehender Begrenzung (429)",
+    "rateLimitRetriesHelp": "Nach dem letzten verfügbaren Schlüssel wartet der lokale Proxy gemäß Retry-After oder mit exponentieller Verzögerung und sendet jeweils eine Anfrage. Die gesamte Wartezeit beträgt höchstens 30 Sekunden. Standardwert 2, mit 0 deaktiviert. Funktioniert auch ohne Failover.",
     "requestConcurrencyInvalid": "Geben Sie eine ganze Zahl von 1 bis 32 ein.",
     "validation": {
       "urlRequired": "Geben Sie die Endpunkt-URL ein",

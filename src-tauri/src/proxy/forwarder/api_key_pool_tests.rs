@@ -19,10 +19,19 @@ async fn upstream() -> Upstream {
 }
 
 async fn upstream_with_status(status: fn(&Seen, usize) -> http::StatusCode) -> Upstream {
+    upstream_with_error(status, json!({"error": {"message": "rejected"}}), None).await
+}
+
+async fn upstream_with_error(
+    status: fn(&Seen, usize) -> http::StatusCode,
+    error: Value,
+    retry_after: Option<&'static str>,
+) -> Upstream {
     let requests = Arc::new(tokio::sync::Mutex::new(Vec::new()));
     let captured = requests.clone();
     let app = axum::Router::new().fallback(move |request: axum::extract::Request| {
         let captured = captured.clone();
+        let error = error.clone();
         async move {
             let (parts, body) = request.into_parts();
             let body = axum::body::to_bytes(body, 1024 * 1024).await.unwrap();
@@ -38,8 +47,13 @@ async fn upstream_with_status(status: fn(&Seen, usize) -> http::StatusCode) -> U
                 code
             };
             if !code.is_success() {
-                return (code, axum::Json(json!({"error": {"message": "rejected"}})))
-                    .into_response();
+                let mut response = (code, axum::Json(error)).into_response();
+                if let Some(value) = retry_after {
+                    response
+                        .headers_mut()
+                        .insert(http::header::RETRY_AFTER, HeaderValue::from_static(value));
+                }
+                return response;
             }
             axum::Json(json!({
                 "id": "resp_test", "object": "response", "status": "completed", "output": [],
@@ -1463,4 +1477,113 @@ async fn api_key_name_wire_disabled_unnamed_and_unbound_auxiliary_are_absent() {
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].api_key_name, None, "{scenario}");
     }
+}
+
+#[tokio::test]
+async fn rate_limit_two_keys_then_single_retries_keep_the_session_and_cursor() {
+    for stack in [true, false] {
+        let up = upstream_with_error(|_, n| if n < 7 { StatusCode::TOO_MANY_REQUESTS } else {StatusCode::OK},
+            json!({"error":{"type":"rate_limit_error","code":"gateway_queue_full","message":"Too many pending requests, please retry later"}}),None).await;
+        let app = AppType::Codex;
+        let mut relay = provider(&up.url, &app, "openai_responses", "session");
+        relay.meta.as_mut().unwrap().request_concurrency =
+            Some(crate::provider::RequestConcurrency {
+                enabled: true,
+                count: 3,
+            });
+        let mut request = body(&app, "keep this turn");
+        request["previous_response_id"] = json!("resp_before_limit");
+        let started = tokio::time::Instant::now();
+        dispatch(
+            &app,
+            &relay,
+            Some("same-turn"),
+            http::Method::POST,
+            "/v1/responses",
+            request,
+            stack,
+        )
+        .await
+        .unwrap();
+        assert!(started.elapsed() >= Duration::from_secs(3));
+        let seen = up.requests.lock().await;
+        assert_eq!(seen.len(), 8);
+        for (i, row) in seen.iter().enumerate() {
+            assert_eq!(
+                outbound_key(row, "authorization"),
+                if i < 3 {
+                    "primary-key"
+                } else {
+                    "secondary-key"
+                }
+            );
+            assert_eq!(row.body["previous_response_id"], "resp_before_limit");
+            assert_eq!(row.headers["session_id"], "same-turn");
+        }
+    }
+}
+
+#[tokio::test]
+async fn rate_limit_single_key_obeys_explicit_budget_and_preserves_final_error() {
+    for limit in [0, 1] {
+        let up = upstream_with_error(|_, _| StatusCode::TOO_MANY_REQUESTS,
+            json!({"error":{"type":"rate_limit_exceeded","message":"user requests-per-minute limit exceeded"}}), Some("1")).await;
+        let mut relay = provider(&up.url, &AppType::Codex, "openai_responses", "session");
+        let meta = relay.meta.as_mut().unwrap();
+        meta.api_key_pool = None;
+        meta.rate_limit_retries = Some(limit);
+        let Err(failure) = dispatch_named(&[relay], true, "/responses").await else {
+            panic!("expected 429")
+        };
+        assert_eq!(rate_limit::retry_after_header(&failure.error).unwrap(), "1");
+        assert_eq!(up.requests.lock().await.len(), 1 + limit as usize);
+    }
+}
+
+#[tokio::test]
+async fn rate_limit_long_wait_permanent_quota_and_auxiliary_calls_are_not_replayed() {
+    for (code, hint, endpoint) in [
+        ("rate_limit_exceeded", Some("90"), "/responses"),
+        ("insufficient_quota", Some("1"), "/responses"),
+        ("rate_limit_exceeded", None, "/responses/compact"),
+    ] {
+        let up = upstream_with_error(
+            |_, _| StatusCode::TOO_MANY_REQUESTS,
+            json!({"error":{"type":"rate_limit_error","code":code}}),
+            hint,
+        )
+        .await;
+        let mut relay = provider(&up.url, &AppType::Codex, "openai_responses", "session");
+        relay.meta.as_mut().unwrap().api_key_pool = None;
+        let Err(failure) = dispatch_named(&[relay], false, endpoint).await else {
+            panic!("expected 429")
+        };
+        assert_eq!(
+            rate_limit::retry_after_header(&failure.error)
+                .as_ref()
+                .map(|h| h.to_str().unwrap()),
+            hint
+        );
+        assert_eq!(up.requests.lock().await.len(), 1);
+    }
+}
+
+#[tokio::test]
+async fn rate_limit_cancelling_backoff_drops_the_retry() {
+    let up = upstream_with_error(
+        |_, _| StatusCode::TOO_MANY_REQUESTS,
+        json!({"error":{"type":"rate_limit_error"}}),
+        Some("1"),
+    )
+    .await;
+    let mut relay = provider(&up.url, &AppType::Codex, "openai_responses", "session");
+    relay.meta.as_mut().unwrap().api_key_pool = None;
+    let timed = tokio::time::timeout(
+        Duration::from_millis(500),
+        dispatch_named(&[relay], true, "/responses"),
+    )
+    .await;
+    assert!(timed.is_err());
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+    assert_eq!(up.requests.lock().await.len(), 1);
 }

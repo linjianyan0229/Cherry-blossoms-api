@@ -167,7 +167,10 @@ pub(super) fn is_enabled(provider: &Provider) -> bool {
 }
 
 pub(super) fn is_session_turn_limit_error(error: &ProxyError) -> bool {
-    let ProxyError::UpstreamError { status: 400, body } = error else {
+    let ProxyError::UpstreamError {
+        status: 400, body, ..
+    } = error
+    else {
         return false;
     };
     body.as_deref()

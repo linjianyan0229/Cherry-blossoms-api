@@ -412,7 +412,7 @@ async fn concurrent_wire_responses_failure_preserves_upstream_error_details() {
         };
         assert!(matches!(
             &error,
-            ProxyError::UpstreamError { status: 502, body: Some(body) }
+            ProxyError::UpstreamError { status: 502, body: Some(body), .. }
                 if body.contains("server_error") && body.contains("provider queue timeout")
         ), "{error}");
         assert_eq!(crate::proxy::error_mapper::map_proxy_error_to_status(&error), 502);
@@ -427,7 +427,7 @@ async fn concurrent_wire_responses_failure_keeps_opaque_rejection_classification
     let provider = provider(&upstream.url, 2);
     assert!(matches!(
         dispatch(&provider, "/v1/messages", true, false).await,
-        Err(ProxyError::UpstreamError { status: 400, body: Some(body) })
+        Err(ProxyError::UpstreamError { status: 400, body: Some(body), .. })
             if body.contains("invalid_encrypted_content") && body.contains("bad encrypted content")
     ));
 }
@@ -608,7 +608,7 @@ async fn concurrent_wire_all_failed_preserves_upstream_error() {
     .await;
     let provider = provider(&upstream.url, 2);
     match dispatch(&provider, "/v1/messages", false, false).await {
-        Err(ProxyError::UpstreamError { status, body }) => {
+        Err(ProxyError::UpstreamError { status, body, .. }) => {
             assert_eq!(status, 503);
             assert_eq!(body.as_deref(), Some("upstream unavailable"));
         }

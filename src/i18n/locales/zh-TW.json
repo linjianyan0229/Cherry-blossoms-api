@@ -2205,6 +2205,8 @@
     "requestConcurrency": "並行請求",
     "requestConcurrencyCount": "並行請求數",
     "requestConcurrencyHelp": "僅對本機代理生效。將每次模型請求同時傳送多個副本，同一批使用相同 Key，回傳首個有效成功回應並取消其餘請求。每個副本計一個模型步數，輔助請求不複製。增加請求可能增加用量和費用，取消不保證上游停止計費。",
+    "rateLimitRetries": "暫時限流（429）重試次數",
+    "rateLimitRetriesHelp": "試過所有可用 Key 後，本機代理會依 Retry-After 或指數退避等待，每次只重送一個請求，累計最多等待 30 秒。預設 2 次，設為 0 可關閉額外重試。無須啟用容錯移轉。",
     "requestConcurrencyInvalid": "請輸入 1 到 32 的整數。",
     "validation": {
       "urlRequired": "請填寫介面位址",

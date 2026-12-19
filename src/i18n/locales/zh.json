@@ -2205,6 +2205,8 @@
     "requestConcurrency": "并发请求",
     "requestConcurrencyCount": "并发请求数",
     "requestConcurrencyHelp": "仅对本地代理生效。将每次模型请求同时发送多个副本，同一批使用同一个 Key，回传首个有效成功响应并取消其余请求。每个副本计一个模型步数，辅助请求不复制。增加请求可能增加用量和费用，取消不保证上游停止计费。",
+    "rateLimitRetries": "临时限流（429）重试次数",
+    "rateLimitRetriesHelp": "可用 Key 都试过后，本地代理按 Retry-After 或指数退避等待，每次只重发一个请求，累计等待最多 30 秒。默认 2 次，设为 0 关闭额外重试。无需开启故障转移。",
     "requestConcurrencyInvalid": "请输入 1 到 32 的整数。",
     "validation": {
       "urlRequired": "请填写接口地址",

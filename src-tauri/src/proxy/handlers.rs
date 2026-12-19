@@ -2613,17 +2613,16 @@ fn build_codex_proxy_error_response(
         ProxyError::Internal(format!("Failed to serialize proxy error: {e}"))
     })?;
 
-    axum::response::Response::builder()
+    let mut builder = axum::response::Response::builder()
         .status(status)
-        .header(
-            axum::http::header::CONTENT_TYPE,
-            axum::http::HeaderValue::from_static("application/json"),
-        )
-        .body(axum::body::Body::from(body))
-        .map_err(|e| {
-            log::error!("[Codex] 构建代理错误响应失败: {e}");
-            ProxyError::Internal(format!("Failed to build proxy error response: {e}"))
-        })
+        .header(axum::http::header::CONTENT_TYPE, "application/json");
+    if let Some(value) = super::rate_limit::retry_after_header(error) {
+        builder = builder.header(axum::http::header::RETRY_AFTER, value);
+    }
+    builder.body(axum::body::Body::from(body)).map_err(|e| {
+        log::error!("[Codex] 构建代理错误响应失败: {e}");
+        ProxyError::Internal(format!("Failed to build proxy error response: {e}"))
+    })
 }
 
 /// Codex recognizes context-budget failures in `response.failed` SSE events.
@@ -2671,7 +2670,7 @@ fn codex_proxy_error_json(
     error: &ProxyError,
 ) -> Value {
     let (mut body, upstream_status) = match error {
-        ProxyError::UpstreamError { status, body } => {
+        ProxyError::UpstreamError { status, body, .. } => {
             let parsed_body = body
                 .as_deref()
                 .map(|body| serde_json::from_str::<Value>(body).unwrap_or_else(|_| json!(body)));
@@ -5337,6 +5336,7 @@ data: {\"type\":\"response.output_item.done\",\"item\":{\"type\":\"message\"}}\n
     #[test]
     fn codex_proxy_upstream_error_normalizes_nonstandard_body() {
         let error = ProxyError::UpstreamError {
+            headers: None,
             status: 502,
             body: Some(
                 r#"{"base_resp":{"status_code":2013,"status_msg":"upstream gateway failed"}}"#
@@ -5357,6 +5357,7 @@ data: {\"type\":\"response.output_item.done\",\"item\":{\"type\":\"message\"}}\n
         // 模拟上游渠道商 nginx 因 client_max_body_size 返回的 413 HTML 页面
         // （见 issue #666：长上下文 / 大图 / 大日志撞上游体积上限）
         let error = ProxyError::UpstreamError {
+            headers: None,
             status: 413,
             body: Some(
                 "<html>\r\n<head><title>413 Request Entity Too Large</title></head>\r\n\
@@ -6887,6 +6888,7 @@ mod api_key_name_log_tests {
             &ctx,
             false,
             &ProxyError::UpstreamError {
+                headers: None,
                 status: 401,
                 body: None,
             },
@@ -7110,6 +7112,56 @@ mod stack_tests {
     }
 
     #[tokio::test]
+    async fn rate_limit_codex_preserves_valid_retry_after_only_on_429() {
+        let state = proxy_state();
+        let provider =
+            crate::provider::Provider::with_id("relay".into(), "Relay".into(), json!({}), None);
+        let ctx = RequestContext::new(
+            &state,
+            &json!({}),
+            &axum::http::HeaderMap::new(),
+            AppType::Codex,
+            "Codex",
+            "codex",
+            Some(crate::mode::stack::StackTarget {
+                provider,
+                upstream_model: "test".into(),
+                original_model: "relay/test".into(),
+            }),
+        )
+        .await
+        .unwrap();
+        for (status, hint, expected) in [
+            (429, "25", Some("25")),
+            (429, "bad", None),
+            (401, "30", None),
+        ] {
+            let error = ProxyError::UpstreamError {
+                status,
+                body: Some(json!({"error":{"message":"busy"}}).to_string()),
+                headers: Some(crate::proxy::error::UpstreamErrorHeaders {
+                    retry_after: Some(hint.into()),
+                }),
+            };
+            for stream in [true, false] {
+                let response =
+                    build_codex_proxy_error_response(&ctx, "/v1/responses", &error, stream)
+                        .unwrap();
+                assert_eq!(response.status().as_u16(), status);
+                assert_eq!(
+                    response
+                        .headers()
+                        .get(http::header::RETRY_AFTER)
+                        .map(|v| v.to_str().unwrap()),
+                    expected
+                );
+                let (_, body) = json_of(response).await;
+                assert!(body["error"]["message"].as_str().unwrap().contains("busy"));
+            }
+        }
+    }
+
+    #[tokio::test]
     async fn gemini_http_overflow_reaches_codex_as_a_failed_stream() {
         let state = proxy_state();
         let model = "ccs-gemini/gemini-3.8-flash-high";
@@ -7131,6 +7183,7 @@ mod stack_tests {
         .await
         .unwrap();
         let error = ProxyError::UpstreamError {
+            headers: None,
             status: 400,
             body: Some(json!({ "error": {
                 "code": 400, "status": "INVALID_ARGUMENT",
@@ -7172,6 +7225,7 @@ mod stack_tests {
             assert_eq!(body["error"]["code"], "context_length_exceeded");
         }
         let unrelated = ProxyError::UpstreamError {
+            headers: None,
             status: 400,
             body: Some(
                 json!({ "error": { "code": 400, "message": "Invalid API key" } }).to_string(),

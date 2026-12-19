@@ -261,6 +261,8 @@ export interface ProviderMeta {
   sessionIdRotation?: SessionIdRotation;
   // Local proxy only. Concurrent copies use one key and each consume a model step.
   requestConcurrency?: RequestConcurrency;
+  // Codex proxy only. Extra single requests after all static keys were tried.
+  rateLimitRetries?: number;
   // Local proxy only. The existing native API key remains the primary key.
   apiKeyPool?: ApiKeyPool;
   // Opt-in Codex candy tests run locally against the provider's Responses endpoint.

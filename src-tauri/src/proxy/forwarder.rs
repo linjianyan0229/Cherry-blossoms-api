@@ -35,6 +35,7 @@ use super::{
         codex_chat_history::CodexChatHistoryStore, gemini_shadow::GeminiShadowStore, get_adapter,
         AuthInfo, AuthStrategy, ClaudeAdapter, ProviderAdapter, ProviderType,
     },
+    rate_limit,
     thinking_budget_rectifier::{
         rectify_thinking_budget, rectify_thinking_disabled, should_rectify_thinking_budget,
         should_rectify_thinking_disabled,
@@ -1049,7 +1050,7 @@ impl RequestForwarder {
                 adapter: adapter.as_ref(),
             };
 
-            // 转发请求（每个 Provider 只尝试一次，重试由客户端控制）
+            // Each provider owns its key selection and rate-limit retry budget.
             let mut attempted_codex_upstream_format = None;
             match self
                 .forward(
@@ -1672,28 +1673,29 @@ impl RequestForwarder {
             attempt.app_type.as_str().to_owned(),
             attempt.provider.id.clone(),
         );
-        let key_attempt_limit =
-            if session_rotation::counts_as_model_call(attempt.method, attempt.endpoint) {
-                let official_auth_passthrough = matches!(attempt.app_type, AppType::Codex)
-                    && super::providers::is_codex_official_provider(attempt.provider);
-                attempt
-                    .adapter
-                    .extract_auth(attempt.provider)
-                    .map(|auth| {
-                        api_key_pool::retry_candidate_count(
-                            attempt.provider,
-                            &auth,
-                            official_auth_passthrough,
-                        )
-                    })
-                    .unwrap_or(1)
-            } else {
-                1
-            };
-        // Keep a replay only when a key pool can actually retry this model call.
-        // The ordinary path moves the prepared body straight into `forward_once`
-        // so long conversation histories are not cloned on every request.
-        let retry_body = (original_body.is_none() && key_attempt_limit > 1).then(|| body.clone());
+        let mut retry_limit = 0;
+        let mut key_attempt_limit = 1;
+        if session_rotation::counts_as_model_call(attempt.method, attempt.endpoint) {
+            let codex = matches!(attempt.app_type, AppType::Codex);
+            let official = codex && super::providers::is_codex_official_provider(attempt.provider);
+            if let Some(auth) = attempt.adapter.extract_auth(attempt.provider) {
+                key_attempt_limit =
+                    api_key_pool::retry_candidate_count(attempt.provider, &auth, official);
+                if codex && api_key_pool::pool_auth_eligible(&auth, attempt.provider, official) {
+                    retry_limit = attempt
+                        .provider
+                        .meta
+                        .as_ref()
+                        .and_then(|meta| meta.rate_limit_retries)
+                        .unwrap_or(rate_limit::DEFAULT_RETRIES)
+                        .min(rate_limit::MAX_RETRIES);
+                }
+            }
+        }
+        let mut retries = rate_limit::Retries::default();
+        // Ordinary requests are reconstructed lazily from their original wire bytes.
+        let retry_body = (original_body.is_none() && (key_attempt_limit > 1 || retry_limit > 0))
+            .then(|| body.clone());
         let mut first_body = Some(body);
         let mut last_key_error = None;
         let (result, retry_auto) = loop {
@@ -1723,6 +1725,7 @@ impl RequestForwarder {
                         rotation_steps,
                         codex_upstream_format_out,
                         started,
+                        retries.sent > 0,
                         &mut retry_auto,
                     )
                     .await
@@ -1733,35 +1736,53 @@ impl RequestForwarder {
                 break (result, true);
             }
 
-            match result {
+            let error = match result {
                 Err(error) if api_key_pool::should_retry_on_next_key(&error) => {
-                    if rotation_steps.api_keys.attempted_count(&pool_key) < key_attempt_limit
-                        && rotation_steps
-                            .api_keys
-                            .discard_selection_for_key_retry(&pool_key)
+                    if retries.sent == 0
+                        && rotation_steps.api_keys.attempted_count(&pool_key) < key_attempt_limit
                     {
-                        log::info!(
-                            "[{}] Provider {} rejected one configured API key with HTTP {}; trying the next key",
-                            attempt.app_type.as_str(),
-                            attempt.provider.id,
-                            match &error {
-                                ProxyError::UpstreamError { status, .. } => status,
-                                _ => unreachable!(),
-                            }
-                        );
-                        last_key_error = Some(error);
-                        continue;
+                        if let Some(key) = rotation_steps.api_keys.take_selection(&pool_key) {
+                            log::info!(
+                                "[{}] Provider {} rejected one configured API key with HTTP {}; trying the next key",
+                                attempt.app_type.as_str(), attempt.provider.id,
+                                match &error {
+                                    ProxyError::UpstreamError { status, .. } => status,
+                                    _ => unreachable!(),
+                                }
+                            );
+                            last_key_error = Some((error, key));
+                            continue;
+                        }
                     }
-                    break (Err(error), false);
+                    error
                 }
-                Err(error)
-                    if matches!(error, ProxyError::AuthError(_))
-                        && !rotation_steps.api_keys.has_selection(&pool_key) =>
+                Err(error @ ProxyError::AuthError(_))
+                    if !rotation_steps.api_keys.has_selection(&pool_key) =>
                 {
-                    break (Err(last_key_error.take().unwrap_or(error)), false);
+                    // Quota filtering left no next key. Only the last actual upstream
+                    // response can supply retry advice or authorize a delayed retry.
+                    let Some((previous, key)) = last_key_error.take() else {
+                        break (Err(error), false);
+                    };
+                    rotation_steps
+                        .api_keys
+                        .restore_selection(pool_key.clone(), key);
+                    previous
                 }
                 other => break (other, false),
-            }
+            };
+            let Some(delay) = retries.next_delay(&error, retry_limit) else {
+                break (Err(error), false);
+            };
+            log::info!(
+                "[codex] Provider {} HTTP 429; retry {}/{} in {}s (one request)",
+                attempt.provider.id,
+                retries.sent,
+                retry_limit,
+                delay.as_secs()
+            );
+            tokio::time::sleep(delay).await;
+            rotation_steps.begin_retry_batch();
         };
         if retry_auto {
             let body = if let Some(original) = original_body {
@@ -1780,6 +1801,7 @@ impl RequestForwarder {
                 rotation_steps,
                 codex_upstream_format_out,
                 started,
+                false,
                 &mut false,
             )
             .await
@@ -1788,6 +1810,7 @@ impl RequestForwarder {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     async fn forward_once(
         &self,
         attempt: &Attempt<'_>,
@@ -1795,6 +1818,7 @@ impl RequestForwarder {
         rotation_steps: &mut session_rotation::SessionRotationSteps,
         codex_upstream_format_out: &mut Option<CodexUpstreamFormat>,
         attempt_started: tokio::time::Instant,
+        rate_limit_retry: bool,
         retry_auto: &mut bool,
     ) -> Result<(ProxyResponse, Option<String>, Option<String>), ProxyError> {
         let Attempt {
@@ -1815,7 +1839,7 @@ impl RequestForwarder {
             &body,
         );
         let model_request = session_rotation::counts_as_model_call(method, endpoint);
-        let replica_count = if model_request {
+        let replica_count = if model_request && !rate_limit_retry {
             provider
                 .meta
                 .as_ref()
@@ -2767,6 +2791,15 @@ impl RequestForwarder {
                 )
             };
             if let Some(selection) = selection {
+                if rate_limit_retry {
+                    self.count_selected_key_retry(
+                        app_type,
+                        provider,
+                        rotation_identity.as_deref(),
+                        &selection,
+                        1,
+                    );
+                }
                 url = api_key_pool::replace_url_credential(&url, &previous, &selection.api_key);
                 selected_api_key = Some((previous, selection));
             }
@@ -3127,7 +3160,7 @@ impl RequestForwarder {
         // Retry rejected optional fields through the ordinary race and activity logging.
         // Keep the selected key and count each retry as a new upstream model step.
         let rejected_field = match &response {
-            Err(ProxyError::UpstreamError { status, body }) if optional_sampling_retry => {
+            Err(ProxyError::UpstreamError { status, body, .. }) if optional_sampling_retry => {
                 rejected_optional_sampling_param(*status, body.as_deref())
             }
             _ => None,

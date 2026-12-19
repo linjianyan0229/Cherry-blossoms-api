@@ -126,6 +126,13 @@ import { CommonConfigEditor } from "./CommonConfigEditor";
 import GeminiConfigEditor from "./GeminiConfigEditor";
 import JsonEditor from "@/components/JsonEditor";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ProviderPresetSelector } from "./ProviderPresetSelector";
 import { BasicFormFields } from "./BasicFormFields";
 import {
@@ -885,6 +892,12 @@ function ProviderFormFull({
     initialData?.meta?.requestConcurrency,
     `${appId}:${providerId ?? "new"}`,
   );
+  const [rateLimitRetries, setRateLimitRetries] = useState(
+    initialData?.meta?.rateLimitRetries,
+  );
+  useEffect(() => {
+    setRateLimitRetries(initialData?.meta?.rateLimitRetries);
+  }, [appId, providerId, initialData?.meta?.rateLimitRetries]);
   const [billingMultiplier, setBillingMultiplier] = useState(
     initialData?.meta?.billingMultiplier ?? "",
   );
@@ -1329,6 +1342,8 @@ function ProviderFormFull({
     initialData?.meta?.authBinding?.source !== "managed_account" &&
     !usesGoogleOAuthKey &&
     (category !== "cloud_provider" || !!primaryApiKey);
+  const supportsRateLimitRetries = appId === "codex" && supportsApiKeyPool;
+  const retryCount = String(Math.min(rateLimitRetries ?? 2, 5));
   const supportsModelIntelligenceTest = appId === "codex" && supportsApiKeyPool;
   const intelligenceSettingsConfig = useMemo(() => {
     try {
@@ -2519,6 +2534,9 @@ function ProviderFormFull({
       requestConcurrency: supportsSessionIdRotation
         ? requestConcurrency.config
         : initialData?.meta?.requestConcurrency,
+      rateLimitRetries: supportsRateLimitRetries
+        ? rateLimitRetries
+        : initialData?.meta?.rateLimitRetries,
       modelIntelligenceTest: modelIntelligenceTestToSave,
       apiKeyPool: supportsApiKeyPool
         ? apiKeyPool.config
@@ -3273,6 +3291,48 @@ function ProviderFormFull({
               id={`${appId}-request-concurrency`}
               {...requestConcurrency.fieldProps}
             />
+          )}
+
+          {supportsRateLimitRetries && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="codex-rate-limit-retries">
+                  {t("providerForm.rateLimitRetries", {
+                    defaultValue: "Retries for temporary rate limits (429)",
+                  })}
+                </Label>
+                <Select
+                  value={retryCount}
+                  onValueChange={(value) => {
+                    if (value) setRateLimitRetries(Number(value));
+                  }}
+                >
+                  <SelectTrigger
+                    id="codex-rate-limit-retries"
+                    className="w-24"
+                    aria-describedby="codex-rate-limit-retries-help"
+                  >
+                    <SelectValue>{retryCount}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[0, 1, 2, 3, 4, 5].map((count) => (
+                      <SelectItem key={count} value={String(count)}>
+                        {String(count)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <p
+                id="codex-rate-limit-retries-help"
+                className="text-xs text-muted-foreground"
+              >
+                {t("providerForm.rateLimitRetriesHelp", {
+                  defaultValue:
+                    "After trying the available keys, the local proxy uses Retry-After or exponential backoff and sends one request per retry. It waits up to 30 seconds in total. Defaults to 2. Set to 0 to disable extra retries. Works with failover off.",
+                })}
+              </p>
+            </div>
           )}
 
           {supportsModelIntelligenceTest && (

@@ -1002,6 +1002,9 @@ pub struct ProviderMeta {
     /// Concurrent copies use one selected key and count each model dispatch.
     #[serde(rename = "requestConcurrency", skip_serializing_if = "Option::is_none")]
     pub request_concurrency: Option<RequestConcurrency>,
+    /// Additional single sends after Codex static keys hit transient rate limits.
+    #[serde(rename = "rateLimitRetries", skip_serializing_if = "Option::is_none")]
+    pub rate_limit_retries: Option<u32>,
     /// Model/key results are kept separately, never written into native Codex config.
     #[serde(
         rename = "modelIntelligenceTest",

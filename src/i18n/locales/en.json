@@ -2205,6 +2205,8 @@
     "requestConcurrency": "Concurrent requests",
     "requestConcurrencyCount": "Concurrent request count",
     "requestConcurrencyHelp": "Local proxy only. Send copies of each model request concurrently using the same key. Return the first valid successful response and cancel the others. Each copy counts as a model step. Auxiliary requests are not copied. More requests may increase usage and cost; cancellation does not guarantee that the upstream stops billing.",
+    "rateLimitRetries": "Retries for temporary rate limits (429)",
+    "rateLimitRetriesHelp": "After trying the available keys, the local proxy uses Retry-After or exponential backoff and sends one request per retry. It waits up to 30 seconds in total. Defaults to 2. Set to 0 to disable extra retries. Works with failover off.",
     "requestConcurrencyInvalid": "Enter an integer from 1 to 32.",
     "validation": {
       "urlRequired": "Enter the endpoint URL",

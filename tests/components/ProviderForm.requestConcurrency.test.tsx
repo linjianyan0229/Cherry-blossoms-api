@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -123,6 +124,48 @@ async function save(submit: ReturnType<typeof vi.fn>) {
   await waitFor(() => expect(submit).toHaveBeenCalledOnce());
   return submit.mock.calls[0][0];
 }
+
+describe("Codex HTTP 429 retries", () => {
+  const name = "Retries for temporary rate limits (429)";
+  beforeEach(() => {
+    if ("scrollIntoView" in HTMLElement.prototype) return;
+    Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+      configurable: true,
+      value: vi.fn(),
+    });
+    return () => {
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+    };
+  });
+  it("defaults to two and persists zero without changing key scheduling", async () => {
+    const user = userEvent.setup();
+    const view = renderForm("codex");
+    const field = await screen.findByRole("combobox", { name });
+    expect(field).toHaveTextContent("2");
+    await user.click(field);
+    await user.click(screen.getByRole("option", { name: "0" }));
+    const saved = await save(view.submit);
+    expect(saved.meta.rateLimitRetries).toBe(0);
+    expect(saved.meta.apiKeyPool).toEqual(pool);
+    expect(saved.meta.requestConcurrency).toBeUndefined();
+    expect(saved.settingsConfig).not.toContain("rateLimitRetries");
+    view.unmount();
+    const reopened = renderForm("codex", {
+      initialData: { ...initialData("codex"), meta: saved.meta },
+    });
+    const updated = await screen.findByRole("combobox", { name });
+    expect(updated).toHaveTextContent("0");
+    await user.click(updated);
+    await user.click(screen.getByRole("option", { name: "5" }));
+    expect((await save(reopened.submit)).meta.rateLimitRetries).toBe(5);
+  });
+
+  it("leaves non-Codex providers untouched", async () => {
+    const view = renderForm("claude");
+    expect(screen.queryByRole("combobox", { name })).not.toBeInTheDocument();
+    expect((await save(view.submit)).meta.rateLimitRetries).toBeUndefined();
+  });
+});
 
 describe("provider concurrent requests", () => {
   it.each(["", "0", "-1", "1.5", "1e1", "NaN", "Infinity", "33", "2oops"])(

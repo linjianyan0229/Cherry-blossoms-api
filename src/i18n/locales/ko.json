@@ -2205,6 +2205,8 @@
     "requestConcurrency": "동시 요청",
     "requestConcurrencyCount": "동시 요청 수",
     "requestConcurrencyHelp": "로컬 프록시에서만 적용됩니다. 모델 요청의 복사본을 같은 키로 동시에 보내고, 첫 번째 유효한 성공 응답을 반환한 뒤 나머지를 취소합니다. 복사본마다 모델 단계로 계산하며 보조 요청은 복제하지 않습니다. 요청 증가로 사용량과 비용이 늘 수 있으며 취소해도 상위 서버의 과금 중단은 보장되지 않습니다.",
+    "rateLimitRetries": "일시적인 요청 제한(429) 재시도 횟수",
+    "rateLimitRetriesHelp": "사용 가능한 키를 모두 시도한 후 로컬 프록시는 Retry-After 또는 지수 백오프에 따라 기다렸다가 한 번에 하나씩 재전송합니다. 총 대기 시간은 최대 30초입니다. 기본값은 2이며 0으로 설정하면 추가 재시도가 꺼집니다. 장애 조치가 꺼져 있어도 작동합니다.",
     "requestConcurrencyInvalid": "1부터 32까지의 정수를 입력하세요.",
     "validation": {
       "urlRequired": "엔드포인트 URL을 입력하세요.",

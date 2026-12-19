@@ -277,6 +277,7 @@ impl RequestForwarder {
                     if matches!(err, CopilotAuthError::ModelsUnauthorized) {
                         *retry_auto = true;
                         ProxyError::UpstreamError {
+                            headers: None,
                             status: 401,
                             body: Some(err.to_string()),
                         }

@@ -1373,7 +1373,7 @@ fn parse_codex_positive_u64(value: Option<&Value>) -> Option<u64> {
     }
 }
 
-fn extract_codex_top_level_u64(config_text: &str, field: &str) -> Option<u64> {
+pub(crate) fn extract_codex_top_level_u64(config_text: &str, field: &str) -> Option<u64> {
     let doc = config_text.parse::<toml::Value>().ok()?;
     doc.get(field)
         .and_then(|value| value.as_integer())
@@ -3123,6 +3123,28 @@ fn codex_card_auto_review_model(settings: &Value) -> Option<&str> {
         .filter(|model| !model.is_empty())
 }
 
+/// 聚合阈值只覆盖压缩点，不改变模型窗口。小窗口优先沿用已有的安全值。
+pub(crate) fn apply_codex_stack_compact_threshold(catalog: &mut Value, threshold: u64) -> bool {
+    let Some(entries) = catalog.get_mut("models").and_then(Value::as_array_mut) else {
+        return false;
+    };
+    let mut changed = false;
+    for row in entries.iter_mut().filter_map(Value::as_object_mut) {
+        let existing = row.get("auto_compact_token_limit").and_then(Value::as_u64);
+        let target = match row.get("context_window").and_then(Value::as_u64) {
+            Some(w) if w > 0 && w <= threshold => existing
+                .filter(|&limit| limit > 0 && limit < w)
+                .unwrap_or_else(|| (u128::from(w) * 9 / 10) as u64),
+            _ => threshold,
+        };
+        if existing != Some(target) {
+            row.insert("auto_compact_token_limit".into(), json!(target));
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// Codex 自动审批（Auto Review）用的模型：写进目录每一行的 `auto_review_model_override`。
 /// Codex 按主模型那一行的这个字段选审批模型（codex-rs `ext/guardian-reviewer/src/model.rs`），
 /// 主模型可以是目录里任何一行，所以每行都写。审批请求和主对话走同一家：直连、路由下只能
@@ -3171,7 +3193,7 @@ fn codex_static_official_models() -> Vec<Value> {
 /// 和账号无关的 OpenAI 官方模型列表。不用 `models_cache.json`：它是哪个账号、哪个版本
 /// 写的证明不了（见 `codex_official_models`）。
 #[cfg(not(test))]
-fn codex_openai_official_models() -> Vec<Value> {
+pub(crate) fn codex_openai_official_models() -> Vec<Value> {
     // 持锁加载：并发的首次调用排队等结果，不会同时各跑一遍 `codex`；没读到就不缓存。
     use crate::sync_utils::MutexExt;
     let mut cache = CODEX_OPENAI_OFFICIAL_MODELS_CACHE.lock_recover();
@@ -3184,7 +3206,7 @@ fn codex_openai_official_models() -> Vec<Value> {
 }
 
 #[cfg(test)]
-fn codex_openai_official_models() -> Vec<Value> {
+pub(crate) fn codex_openai_official_models() -> Vec<Value> {
     CODEX_OPENAI_OFFICIAL_MODELS_OVERRIDE
         .with(|rows| rows.borrow().clone())
         .unwrap_or_else(codex_static_official_models)

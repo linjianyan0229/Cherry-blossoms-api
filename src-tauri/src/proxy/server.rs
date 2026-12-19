@@ -509,6 +509,9 @@ fn listen_socket_addr(listen_address: &str, port: u16) -> Result<SocketAddr, Pro
 }
 
 #[cfg(test)]
+mod compaction_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::app_config::AppType;

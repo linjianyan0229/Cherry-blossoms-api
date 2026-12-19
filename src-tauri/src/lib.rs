@@ -1683,6 +1683,7 @@ pub fn run() {
             commands::save_settings,
             commands::has_codex_unify_history_backup,
             commands::codex_forces_multi_agent_v2,
+            commands::codex_has_top_level_compact_limit,
             commands::get_codex_session_compression,
             commands::set_codex_session_compression,
             commands::get_codex_sessions_disk_usage,

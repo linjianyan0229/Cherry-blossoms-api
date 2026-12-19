@@ -1,0 +1,20 @@
+{
+  "version": "4.0.75",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.75",
+  "items": [
+    {
+      "type": "new",
+      "zh": "Codex 聚合模式可单独选择压缩模型，切换后立即生效",
+      "zh-TW": "Codex 聚合模式可單獨選擇壓縮模型，切換後立即生效",
+      "en": "Choose a separate model for Codex Stack summaries without restarting Codex",
+      "ja": "Codex の集約モードで圧縮用のモデルを個別に選択でき、すぐに反映されます"
+    },
+    {
+      "type": "new",
+      "zh": "聚合压缩阈值支持 K、M 单位，并自动适配较小的上下文窗口",
+      "zh-TW": "聚合壓縮閾值支援 K、M 單位，並自動配合較小的上下文視窗",
+      "en": "Set a compaction threshold in K or M tokens with automatic limits for smaller context windows",
+      "ja": "圧縮のしきい値を K や M 単位で指定でき、小さいウィンドウには自動調整されます"
+    }
+  ]
+}

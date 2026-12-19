@@ -593,6 +593,10 @@ export interface Settings {
   // Codex aggregation: Auto Review (approval reviewer) model, a published
   // `ccs-<key>/<model>` id. Unset = Codex's default reviewer.
   codexStackAutoReviewModel?: string;
+  // Live compaction target (native slug or ccs-<key>/<model>). Unset follows the session.
+  codexStackCompactModel?: string;
+  // Token limit for stack catalog entries. Unset follows each provider.
+  codexStackCompactThreshold?: number;
   // User has confirmed the failover toggle first-run notice
   failoverConfirmed?: boolean;
   // User has confirmed the first-run welcome notice

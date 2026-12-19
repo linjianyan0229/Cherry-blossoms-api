@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
 import type { Settings } from "@/types";
 import type { ProxyStackSubagentModel } from "@/types/proxy";
 import { settingsApi } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useSettingsQuery } from "@/lib/query";
 import { extractErrorMessage } from "@/utils/errorUtils";
 import {
@@ -41,6 +43,8 @@ interface StackSettingsSheetProps {
   onOpenChange: (open: boolean) => void;
   /** 子代理可选模型，含默认官方供应商已发布的原生模型。 */
   models: ProxyStackSubagentModel[];
+  /** 压缩选项额外包含第三方默认供应商的原生模型。 */
+  compactModels?: ProxyStackSubagentModel[];
   /** 默认那家是官方：合并目录里有官方的 codex-auto-review，自动审批默认用它 */
   routeOfficial?: boolean;
 }
@@ -54,12 +58,14 @@ export function StackSettingsSheet({
   open,
   onOpenChange,
   models,
+  compactModels = [],
   routeOfficial = false,
 }: StackSettingsSheetProps) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { data: settings } = useSettingsQuery();
   const [saving, setSaving] = useState(false);
+  const thresholdInput = useRef<HTMLInputElement>(null);
 
   const save = async (patch: Partial<Settings>) => {
     setSaving(true);
@@ -75,10 +81,12 @@ export function StackSettingsSheet({
       );
     } finally {
       await queryClient.invalidateQueries({ queryKey: ["settings"] });
-      // 经典开关、审批模型会改合并目录：「Codex 还在用旧的模型列表」提示要重新算
-      await queryClient.invalidateQueries({
-        queryKey: ["providers", "codex", "stack"],
-      });
+      // 压缩模型即时生效，其他设置可能改变模型目录，需要重新检查已启动的客户端。
+      if (!("codexStackCompactModel" in patch)) {
+        await queryClient.invalidateQueries({
+          queryKey: ["providers", "codex", "stack"],
+        });
+      }
       setSaving(false);
     }
   };
@@ -98,7 +106,13 @@ export function StackSettingsSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent width={420} closeLabel={t("common.close")}>
+      <SheetContent
+        width={420}
+        closeLabel={t("common.close")}
+        onEscapeKeyDown={(event) => {
+          if (event.target === thresholdInput.current) event.preventDefault();
+        }}
+      >
         <SheetHeader>
           <SheetTitle>{t("mode.stackSettings.title")}</SheetTitle>
           <SheetDescription>{APP_DISPLAY_NAME.codex}</SheetDescription>
@@ -164,8 +178,213 @@ export function StackSettingsSheet({
               </p>
             )}
           </div>
+          <CompactionFields
+            models={compactModels}
+            settings={settings}
+            disabled={saving}
+            save={save}
+            inputRef={thresholdInput}
+          />
         </SheetBody>
       </SheetContent>
     </Sheet>
+  );
+}
+
+const FOLLOW_CURRENT = "__follow_current__";
+const PRESETS = [undefined, 128000, 200000, 272000, 500000, 800000];
+
+/** Empty restores the provider default. Invalid input is distinct from clearing. */
+export function parseCompactThreshold(raw: string): number | undefined | null {
+  const text = raw.trim();
+  if (!text) return undefined;
+  const match = /^(\d+)(?:\.(\d+))?([km]?)$/i.exec(text);
+  if (!match) return null;
+  const [, whole, fraction = "", unit] = match;
+  const places = unit.toLowerCase() === "m" ? 6 : unit ? 3 : 0;
+  if ((!unit && fraction) || fraction.replace(/0+$/, "").length > places)
+    return null;
+  const value = Number(whole + fraction.slice(0, places).padEnd(places, "0"));
+  return Number.isSafeInteger(value) && value >= 10000 ? value : null;
+}
+
+export function formatCompactThreshold(value?: number): string {
+  if (!value) return "";
+  if (value % 1000000 === 0) return String(value / 1000000) + "M";
+  if (value % 1000 === 0) return String(value / 1000) + "K";
+  return String(value);
+}
+
+function CompactionFields({
+  models,
+  settings,
+  disabled,
+  save,
+  inputRef,
+}: {
+  models: ProxyStackSubagentModel[];
+  settings?: Settings;
+  disabled: boolean;
+  save: (patch: Partial<Settings>) => Promise<void>;
+  inputRef: React.RefObject<HTMLInputElement>;
+}) {
+  const { t } = useTranslation();
+  const model = settings?.codexStackCompactModel;
+  const unavailable =
+    model && !models.some((candidate) => candidate.id === model);
+  const threshold = settings?.codexStackCompactThreshold;
+  const [draft, setDraft] = useState<string>();
+  const [invalid, setInvalid] = useState(false);
+  const [override, setOverride] = useState(false);
+
+  useEffect(() => {
+    setOverride(false);
+    if (!threshold) return;
+    let cancelled = false;
+    void settingsApi
+      .codexHasTopLevelCompactLimit()
+      .then((found) => {
+        if (!cancelled) setOverride(found);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [threshold]);
+
+  const commit = (next: number | undefined | null) => {
+    setDraft(undefined);
+    setInvalid(next === null);
+    if (next !== null && next !== threshold) {
+      void save({ codexStackCompactThreshold: next });
+    }
+  };
+  const modelLabel = t("mode.stackSettings.compactModel");
+  return (
+    <section className="space-y-3 border-t border-border pt-3">
+      <h3 className="text-body font-semibold text-fg-1">
+        {t("mode.stackSettings.compactSectionTitle")}
+      </h3>
+      <div className="space-y-1.5">
+        <label
+          htmlFor="stack-compact-model"
+          className="text-caption font-semibold text-fg-2"
+        >
+          {modelLabel}
+        </label>
+        <p className="text-caption text-fg-2">
+          {t("mode.stackSettings.compactModelDescription")}
+        </p>
+        <Select
+          value={model || FOLLOW_CURRENT}
+          disabled={disabled}
+          onValueChange={(next) =>
+            void save({
+              codexStackCompactModel:
+                next === FOLLOW_CURRENT ? undefined : next,
+            })
+          }
+        >
+          <SelectTrigger
+            id="stack-compact-model"
+            aria-label={modelLabel}
+            className="h-9"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="z-[70]">
+            <SelectItem value={FOLLOW_CURRENT}>
+              {t("mode.stackSettings.compactModelFollowCurrent")}
+            </SelectItem>
+            {models.map((candidate) => (
+              <SelectItem key={candidate.id} value={candidate.id}>
+                {candidate.displayName}
+              </SelectItem>
+            ))}
+            {unavailable && (
+              <SelectItem value={model}>
+                {t("mode.stackSettings.unavailableOption", { model })}
+              </SelectItem>
+            )}
+          </SelectContent>
+        </Select>
+        {unavailable && (
+          <p
+            data-testid="stack-compact-model-unavailable"
+            className={warningClass}
+          >
+            {t("mode.stackSettings.compactModelUnavailable")}
+          </p>
+        )}
+      </div>
+      <div className="space-y-1.5">
+        <label
+          className="text-caption font-semibold text-fg-2"
+          htmlFor="stack-compact-threshold"
+        >
+          {t("mode.stackSettings.compactThreshold")}
+        </label>
+        <p className="text-caption text-fg-2">
+          {t("mode.stackSettings.compactThresholdDescription")}
+        </p>
+        <Input
+          id="stack-compact-threshold"
+          ref={inputRef}
+          disabled={disabled}
+          placeholder={t("mode.stackSettings.compactThresholdPlaceholder")}
+          aria-invalid={invalid}
+          value={draft ?? formatCompactThreshold(threshold)}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setInvalid(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing) return;
+            if (event.key === "Enter") {
+              event.preventDefault();
+              event.currentTarget.blur();
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              setDraft(undefined);
+              setInvalid(false);
+            }
+          }}
+          onBlur={() => {
+            if (draft !== undefined) commit(parseCompactThreshold(draft));
+          }}
+        />
+        {invalid && (
+          <p role="alert" className="text-caption text-danger">
+            {t("mode.stackSettings.compactThresholdInvalid")}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-1.5">
+          {PRESETS.map((value) => (
+            <Button
+              type="button"
+              key={value ?? "default"}
+              size="sm"
+              className="px-2 text-caption"
+              variant={threshold === value ? "stack" : "neutral"}
+              aria-pressed={threshold === value}
+              disabled={disabled}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => commit(value)}
+            >
+              {formatCompactThreshold(value) ||
+                t("mode.stackSettings.compactThresholdDefault")}
+            </Button>
+          ))}
+        </div>
+        {threshold && override && (
+          <p
+            data-testid="stack-compact-threshold-override"
+            className={warningClass}
+          >
+            {t("mode.stackSettings.compactThresholdTopLevelOverride")}
+          </p>
+        )}
+      </div>
+    </section>
   );
 }

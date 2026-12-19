@@ -507,6 +507,7 @@ async fn write_proxy(
                 route,
                 base_url: &codex_base_url,
                 stack: &members,
+                stack_compact_threshold: stack_compact_threshold(&stack),
             };
             let mut prepared =
                 codex_direct::prepare(&state.codex_oauth_manager, &owner, &spec).map_err(err)?;
@@ -1591,6 +1592,13 @@ pub async fn sync_stack_order(state: &AppState, app: &AppType) -> Result<(), Str
     publish_stack(state, app, next).await
 }
 
+fn stack_compact_threshold(stack: &StackState) -> Option<u64> {
+    stack
+        .enabled
+        .then(crate::settings::codex_stack_compact_threshold)
+        .flatten()
+}
+
 /// Stack 模式的状态、名单里的每一家和它发布的模型 id（给前端）。
 pub fn stack_views(state: &AppState, app: &AppType) -> Result<StackView, String> {
     if !app.spec().stack {
@@ -1609,12 +1617,20 @@ pub fn stack_views(state: &AppState, app: &AppType) -> Result<StackView, String>
     };
     // 名单里每一家都列上（含路由那家）：切换到聚合的确认框里还能换默认那家，由前端按默认
     // 那家去掉它的 `ccs-*` 模型；官方默认供应商的原生模型保留。
+    let mut compact_models = Vec::new();
     let subagent_models = match app {
         AppType::Codex => {
             let mut choices = codex_direct::stack_subagent_choices(&members);
             if stack.enabled {
                 if let Some(route) = route {
                     if let Some(provider) = state.db.get_provider_by_id(route, app).map_err(err)? {
+                        compact_models = codex_direct::published_route_compact_choices(&provider);
+                        compact_models.extend(
+                            choices
+                                .iter()
+                                .filter(|choice| choice.provider_id != route)
+                                .cloned(),
+                        );
                         choices
                             .extend(codex_direct::published_official_subagent_choices(&provider));
                     }
@@ -1632,6 +1648,7 @@ pub fn stack_views(state: &AppState, app: &AppType) -> Result<StackView, String>
         stale_clients: None,
         stale_revision: None,
         subagent_models,
+        compact_models,
     })
 }
 
@@ -1672,7 +1689,7 @@ fn codex_stack_notice_with_reasons(
     let (_, route) = attached_route(state, &AppType::Codex).ok()??;
     let published =
         stack::published_members(&state.db, &AppType::Codex, stack, Some(&route.id)).ok()?;
-    if published.is_empty() {
+    if published.is_empty() && stack_compact_threshold(stack).is_none() {
         return None;
     }
     if codex_direct::route_owns_catalog(&route) {
@@ -1853,8 +1870,10 @@ fn codex_official_login_now(
     let Some((mode, route)) = attached_route(state, app)? else {
         return Ok(None);
     };
-    let members = published_members(state, app, &settled_stack(app)?, &route)?;
-    if !codex_direct::needs_official_rows(&route, &members) {
+    let stack = settled_stack(app)?;
+    let members = published_members(state, app, &stack, &route)?;
+    let threshold = stack_compact_threshold(&stack);
+    if !codex_direct::needs_official_rows(&route, &members, threshold) {
         return Ok(None);
     }
     let live_now = LiveNow::of(state, app, &mode)?;
@@ -1864,6 +1883,7 @@ fn codex_official_login_now(
         route: &route,
         base_url: &base_url,
         stack: &members,
+        stack_compact_threshold: threshold,
     };
     let prepared = codex_direct::prepare(&state.codex_oauth_manager, &owner, &spec).map_err(err)?;
     codex_direct::predicted_official_login(&state.db, &owner, &spec, &prepared)

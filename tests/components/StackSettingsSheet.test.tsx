@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import type { Settings } from "@/types";
 import type { ProxyStackSubagentModel } from "@/types/proxy";
-import { StackSettingsSheet } from "@/components/providers/mode/StackSettingsSheet";
+import {
+  StackSettingsSheet,
+  parseCompactThreshold,
+  formatCompactThreshold,
+} from "@/components/providers/mode/StackSettingsSheet";
 import { server } from "../msw/server";
 import { getSettings, setSettings } from "../msw/state";
 import { createTestQueryClient } from "../utils/testQueryClient";
@@ -39,6 +43,17 @@ const MODEL = "mode.stackSettings.subagentModel";
 const EFFORT = "mode.stackSettings.subagentEffort";
 const CLASSIC = "settings.codexStackClassicSubagents";
 const AUTO_REVIEW = "mode.stackSettings.autoReviewModel";
+const COMPACT = "mode.stackSettings.compactModel";
+const THRESHOLD = "mode.stackSettings.compactThreshold";
+const COMPACT_MODELS = [
+  {
+    id: "relay-mini",
+    displayName: "Mini（Relay）",
+    providerId: "relay",
+    efforts: [],
+  },
+  ...MODELS.slice(1),
+];
 
 // 真实的 save_settings 整份反序列化：前端不带的键（undefined）就是没设。MSW 默认是合并
 // 写入，这里按真实语义把两个子代理键整体替换，并记下每次保存的请求体。
@@ -62,6 +77,8 @@ function renderSheet(
         codexStackSubagentReasoningEffort:
           next.codexStackSubagentReasoningEffort,
         codexStackAutoReviewModel: next.codexStackAutoReviewModel,
+        codexStackCompactModel: next.codexStackCompactModel,
+        codexStackCompactThreshold: next.codexStackCompactThreshold,
       });
       return HttpResponse.json(true);
     }),
@@ -72,6 +89,7 @@ function renderSheet(
         open
         onOpenChange={vi.fn()}
         models={MODELS}
+        compactModels={COMPACT_MODELS}
         routeOfficial={routeOfficial}
       />
     </QueryClientProvider>,
@@ -296,5 +314,141 @@ describe("StackSettingsSheet", () => {
     expect(
       screen.queryByTestId("stack-subagent-unavailable"),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("StackSettingsSheet compaction", () => {
+  it("offers native third-party and member models and clears back to the session", async () => {
+    const user = userEvent.setup();
+    renderSheet();
+    const model = await screen.findByRole("combobox", { name: COMPACT });
+    await user.click(model);
+    expect(
+      await screen.findByRole("option", { name: "Kimi K3（Kimi）" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("option", { name: "Mini（Relay）" }));
+    await waitFor(() =>
+      expect(saved.at(-1)?.codexStackCompactModel).toBe("relay-mini"),
+    );
+    await waitFor(() => expect(model).toBeEnabled());
+    await user.click(model);
+    await user.click(
+      await screen.findByRole("option", { name: "Kimi K3（Kimi）" }),
+    );
+    await waitFor(() =>
+      expect(getSettings().codexStackCompactModel).toBe("ccs-kimi/kimi-k3"),
+    );
+    await waitFor(() => expect(model).toBeEnabled());
+    await user.click(model);
+    await user.click(
+      await screen.findByRole("option", {
+        name: "mode.stackSettings.compactModelFollowCurrent",
+      }),
+    );
+    await waitFor(() => expect(saved).toHaveLength(3));
+    expect(saved.at(-1)).not.toHaveProperty("codexStackCompactModel");
+  });
+
+  it("keeps an unavailable selection and warns about a manual limit", async () => {
+    server.use(
+      http.post("http://tauri.local/codex_has_top_level_compact_limit", () =>
+        HttpResponse.json(true),
+      ),
+    );
+    renderSheet({
+      codexStackCompactModel: "ccs-gone/removed",
+      codexStackCompactThreshold: 500000,
+    });
+    expect(
+      await screen.findByTestId("stack-compact-model-unavailable"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: COMPACT })).toHaveTextContent(
+      "mode.stackSettings.unavailableOption",
+    );
+    expect(
+      await screen.findByTestId("stack-compact-threshold-override"),
+    ).toBeInTheDocument();
+    expect(saved).toHaveLength(0);
+  });
+
+  it.each([
+    ["500k", 500000],
+    ["500K", 500000],
+    ["1m", 1000000],
+    [" 0.5M ", 500000],
+    ["500000", 500000],
+    ["10K", 10000],
+    ["10.001K", 10001],
+    ["", undefined],
+    ["abc", null],
+    ["500", null],
+    ["0", null],
+    ["500000.5", null],
+    ["9007199254740992", null],
+  ] as const)("parses %s safely", (text, expected) => {
+    expect(parseCompactThreshold(text)).toBe(expected);
+    if (expected !== null)
+      expect(parseCompactThreshold(formatCompactThreshold(expected))).toBe(
+        expected,
+      );
+  });
+
+  it.each([
+    ["500k", 500000, "{Enter}"],
+    ["1m", 1000000, "{Tab}"],
+    ["500000", 500000, "{Tab}"],
+  ] as const)("saves %s on %s", async (raw, expected, key) => {
+    const user = userEvent.setup();
+    renderSheet();
+    const input = await screen.findByRole("textbox", { name: THRESHOLD });
+    await user.type(input, raw + key);
+    await waitFor(() =>
+      expect(getSettings().codexStackCompactThreshold).toBe(expected),
+    );
+    expect(saved).toHaveLength(1);
+  });
+
+  it("restores invalid edits, cancels with Escape, and skips unchanged saves", async () => {
+    const user = userEvent.setup();
+    renderSheet({ codexStackCompactThreshold: 200000 });
+    const input = await screen.findByDisplayValue("200K");
+    for (const bad of ["abc", "500"]) {
+      await user.clear(input);
+      await user.type(input, bad + "{Enter}");
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "mode.stackSettings.compactThresholdInvalid",
+      );
+      expect(input).toHaveValue("200K");
+    }
+    await user.clear(input);
+    await user.type(input, "500k{Escape}");
+    expect(input).toHaveValue("200K");
+    await user.clear(input);
+    await user.type(input, "200000{Enter}");
+    expect(saved).toHaveLength(0);
+    await user.clear(input);
+    await user.tab();
+    await waitFor(() => expect(saved).toHaveLength(1));
+    expect(saved[0]).not.toHaveProperty("codexStackCompactThreshold");
+  });
+
+  it("selects presets directly even with a pending edit, highlights the value and restores defaults", async () => {
+    const user = userEvent.setup();
+    renderSheet();
+    const input = await screen.findByRole("textbox", { name: THRESHOLD });
+    const preset = screen.getByRole("button", { name: "500K" });
+    await user.type(input, "128k");
+    await user.click(preset);
+    await waitFor(() => expect(preset).toHaveAttribute("aria-pressed", "true"));
+    expect(saved.map((s) => s.codexStackCompactThreshold)).toEqual([500000]);
+    await waitFor(() => expect(preset).toBeEnabled());
+    await user.click(
+      screen.getByRole("button", {
+        name: "mode.stackSettings.compactThresholdDefault",
+      }),
+    );
+    await waitFor(() => expect(saved).toHaveLength(2));
+    expect(saved.at(-1)).not.toHaveProperty("codexStackCompactThreshold");
+    await waitFor(() => expect(input).toHaveValue(""));
   });
 });

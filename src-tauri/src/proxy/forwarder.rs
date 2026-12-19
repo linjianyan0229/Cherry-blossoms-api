@@ -77,6 +77,10 @@ use std::sync::Arc;
 use tauri::Manager;
 use tokio::sync::RwLock;
 
+// 隔离进程中的集成测试只把官方请求发送到本机模拟服务。
+#[cfg(test)]
+pub(crate) static TEST_CODEX_OFFICIAL_PORT: std::sync::OnceLock<u16> = std::sync::OnceLock::new();
+
 const PROXY_AUTH_PLACEHOLDER: &str = "PROXY_MANAGED";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -273,6 +277,8 @@ pub struct RequestForwarder {
     /// Stack 模型的请求（`mode::stack`）：挂在结构体上，整流器重试再次调用 `forward()` 时照样
     /// 生效。见 [`Self::routing_state_enabled`]。
     stack_request: bool,
+    /// 跨模型压缩需要可在会话模型回放的摘要，整流和限流重试也必须沿用此策略。
+    force_plaintext_compaction: bool,
     /// 这个请求走故障转移队列（故障转移开着）。Codex 换家时据此按目标家改模型名，见
     /// [`super::model_mapper::map_codex_failover_model`]。
     failover_chain: bool,
@@ -378,7 +384,7 @@ impl RequestForwarder {
         request: &Value,
         error: &ProxyError,
     ) -> Option<Value> {
-        if !Self::compaction_tool_choice_retry_applicable(
+        if !self.compaction_tool_choice_retry_applicable(
             app_type,
             provider,
             codex_upstream_format,
@@ -386,10 +392,23 @@ impl RequestForwarder {
         ) {
             return None;
         }
-        super::providers::codex_compaction::compaction_retry_without_tool_choice(request)
+        super::providers::codex_compaction::compaction_retry_without_tool_choice(request).or_else(
+            || {
+                // 一元接口在进入转发器前已经改成摘要请求，没有 trigger。
+                if !self.force_plaintext_compaction
+                    || request.get("tool_choice")?.as_str()? != "none"
+                {
+                    return None;
+                }
+                let mut retry = request.clone();
+                retry.as_object_mut()?.remove("tool_choice");
+                Some(retry)
+            },
+        )
     }
 
     fn compaction_tool_choice_retry_applicable(
+        &self,
         app_type: &AppType,
         provider: &Provider,
         codex_upstream_format: Option<CodexUpstreamFormat>,
@@ -397,7 +416,8 @@ impl RequestForwarder {
     ) -> bool {
         matches!(app_type, AppType::Codex)
             && codex_upstream_format == Some(CodexUpstreamFormat::NativeResponses)
-            && !super::providers::is_codex_official_provider(provider)
+            && (self.force_plaintext_compaction
+                || !super::providers::is_codex_official_provider(provider))
             && matches!(error, ProxyError::UpstreamError { status: 400, .. })
     }
 
@@ -446,6 +466,7 @@ impl RequestForwarder {
             ),
             max_attempts,
             stack_request: false,
+            force_plaintext_compaction: false,
             failover_chain: false,
             last_outbound_model: std::sync::Mutex::new(None),
             last_sent_api_key: std::sync::Mutex::new(None),
@@ -600,6 +621,11 @@ impl RequestForwarder {
     /// 标记为 Stack 模型的请求。
     pub fn stack_request(mut self, stack_request: bool) -> Self {
         self.stack_request = stack_request;
+        self
+    }
+
+    pub fn force_plaintext_compaction(mut self, enabled: bool) -> Self {
+        self.force_plaintext_compaction = enabled;
         self
     }
 
@@ -1222,7 +1248,7 @@ impl RequestForwarder {
 
                     // 压缩回合被原生 Responses 第三方拒绝：有的上游不收 `tool_choice: "none"`
                     // （见 `compaction_retry_without_tool_choice`），去掉它对同一家重试一次。
-                    let compaction_body = if Self::compaction_tool_choice_retry_applicable(
+                    let compaction_body = if self.compaction_tool_choice_retry_applicable(
                         app_type,
                         provider,
                         attempted_codex_upstream_format,
@@ -1867,6 +1893,12 @@ impl RequestForwarder {
         };
         // 使用适配器提取 base_url
         let mut base_url = adapter.extract_base_url(provider)?;
+        #[cfg(test)]
+        if base_url == super::providers::CHATGPT_CODEX_BASE_URL {
+            if let Some(port) = TEST_CODEX_OFFICIAL_PORT.get() {
+                base_url = format!("http://127.0.0.1:{port}/official");
+            }
+        }
 
         let is_full_url = provider
             .meta
@@ -2537,19 +2569,22 @@ impl RequestForwarder {
             && !codex_responses_to_chat
             && !codex_responses_to_anthropic
         {
-            if codex_official_auth_passthrough {
-                if super::providers::codex_compaction::scrub_ccswitch_state_for_official(
+            if codex_official_auth_passthrough
+                && super::providers::codex_compaction::scrub_ccswitch_state_for_official(
                     &mut request_body,
-                ) {
-                    privacy_dirty = true;
-                    log::debug!(
+                )
+            {
+                privacy_dirty = true;
+                log::debug!(
                         "[Codex] Scrubbed third-party turn state before the official upstream (provider={})",
                         provider.id
                     );
-                }
-            } else if super::providers::codex_compaction::prepare_native_third_party_request(
-                &mut request_body,
-            ) {
+            }
+            if (!codex_official_auth_passthrough || self.force_plaintext_compaction)
+                && super::providers::codex_compaction::prepare_native_third_party_request(
+                    &mut request_body,
+                )
+            {
                 privacy_dirty = true;
                 log::debug!(
                     "[Codex] Rewrote compaction items for a native Responses upstream (provider={})",

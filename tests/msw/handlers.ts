@@ -446,6 +446,9 @@ export const handlers = [
 
   http.post(`${TAURI_ENDPOINT}/set_proxy_stack_member`, () => success(null)),
 
+  http.post(`${TAURI_ENDPOINT}/codex_has_top_level_compact_limit`, () =>
+    HttpResponse.json(false),
+  ),
   http.post(`${TAURI_ENDPOINT}/codex_forces_multi_agent_v2`, () =>
     success(false),
   ),

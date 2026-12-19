@@ -6,6 +6,36 @@ use serial_test::serial;
 mod reasoning_overrides;
 
 #[test]
+fn stack_compact_threshold_overrides_limits_without_resizing_windows() {
+    let mut catalog = json!({"models": [
+        {"context_window":1000000, "max_context_window":1000000},
+        {"context_window":1000000, "auto_compact_token_limit":800000},
+        {"context_window":1000000, "auto_compact_token_limit":300000},
+        {"context_window":272000, "auto_compact_token_limit":244800},
+        {"context_window":128000},
+        {"context_window":500000, "auto_compact_token_limit":500000},
+        {"context_window":0}, {}, null,
+    ]});
+    let before = catalog.clone();
+    assert!(apply_codex_stack_compact_threshold(&mut catalog, 500_000));
+    assert!(!apply_codex_stack_compact_threshold(&mut catalog, 500_000));
+    for (i, expected) in [
+        500000, 500000, 500000, 244800, 115200, 450000, 500000, 500000,
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert_eq!(catalog["models"][i]["auto_compact_token_limit"], expected);
+        for key in ["context_window", "max_context_window"] {
+            assert_eq!(catalog["models"][i].get(key), before["models"][i].get(key));
+        }
+    }
+    assert!(apply_codex_stack_compact_threshold(&mut catalog, 200000));
+    assert_eq!(catalog["models"][3]["auto_compact_token_limit"], 200000);
+    assert!(catalog["models"][8].is_null());
+}
+
+#[test]
 fn preserving_codex_owned_mcp_keeps_the_live_entry_and_drops_stale_proposed_copy() {
     let live = r#"
 [mcp_servers.node_repl]

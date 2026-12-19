@@ -645,6 +645,12 @@ pub struct AppSettings {
     /// slug 还在合并目录里时写进目录行，规则同子 agent 模型。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codex_stack_auto_review_model: Option<String>,
+    /// 聚合模式的压缩模型，空值跟随会话。代理实时读取，不参与目录生成。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub codex_stack_compact_model: Option<String>,
+    /// 聚合目录的全局压缩阈值（token）。小窗口模型在写入时向下钳制。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub codex_stack_compact_threshold: Option<u64>,
     /// User has confirmed the failover toggle first-run notice
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub failover_confirmed: Option<bool>,
@@ -887,6 +893,8 @@ impl Default for AppSettings {
             codex_stack_subagent_model: None,
             codex_stack_subagent_reasoning_effort: None,
             codex_stack_auto_review_model: None,
+            codex_stack_compact_model: None,
+            codex_stack_compact_threshold: None,
             failover_confirmed: None,
             first_run_notice_confirmed: None,
             onboarding_tour_seen: None,
@@ -1624,6 +1632,21 @@ pub fn codex_stack_auto_review_model() -> Option<String> {
         .map(str::trim)
         .filter(|model| !model.is_empty())
         .map(str::to_string)
+}
+
+pub fn codex_stack_compact_model() -> Option<String> {
+    read_settings()
+        .codex_stack_compact_model
+        .as_deref()
+        .map(str::trim)
+        .filter(|model| !model.is_empty())
+        .map(str::to_string)
+}
+
+pub fn codex_stack_compact_threshold() -> Option<u64> {
+    read_settings()
+        .codex_stack_compact_threshold
+        .filter(|&v| v > 0)
 }
 
 // ===== 当前供应商管理函数 =====

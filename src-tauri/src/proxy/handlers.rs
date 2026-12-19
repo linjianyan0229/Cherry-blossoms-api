@@ -22,6 +22,7 @@ use super::{
     providers::{
         codex_chat_common::extract_reasoning_field_text,
         codex_chat_history::record_responses_sse_stream,
+        codex_compaction::{self, CodexCompactionKind},
         codex_responses_sse::stamp_sequence_numbers,
         get_adapter, get_claude_api_format,
         streaming::create_anthropic_sse_stream_with_reporter,
@@ -1293,6 +1294,110 @@ impl ResponsesEndpoint {
     }
 }
 
+/// 在解析会话模型之前尝试压缩目标，这样旧会话里的失效 id 不会挡住有效的压缩请求。
+/// 返回 None 表示沿用原请求。目标缺失时不能调用会把 StackMiss 转成 400 的常规入口。
+async fn compact_target(
+    state: &ProxyState,
+    body: &Value,
+    kind: CodexCompactionKind,
+) -> Option<crate::mode::stack::StackTarget> {
+    let configured = crate::settings::codex_stack_compact_model()?;
+    let original = body
+        .get("model")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    if configured == original {
+        return None;
+    }
+    // 默认路由的模型列表可能需要读取本地 Codex 目录或内置模型，避免阻塞异步线程。
+    let model = configured.clone();
+    let target = state
+        .db
+        .run_blocking(move |db| {
+            if !crate::mode::stack::stack_mode_now(&AppType::Codex) {
+                return Ok(None);
+            }
+            resolve_compact_target(db, &model)
+                .map(Some)
+                .map_err(crate::error::AppError::Message)
+        })
+        .await;
+    match target {
+        Ok(None) => None,
+        Ok(Some(target)) => {
+            log::info!("[Codex] Compaction redirected: {original} -> {configured} (kind={kind:?}, provider={})", target.provider.id);
+            Some(target)
+        }
+        Err(error) => {
+            log::warn!("[Codex] Configured compact model {configured} unavailable ({error}), falling back to session model {original}");
+            None
+        }
+    }
+}
+
+fn resolve_compact_target(
+    db: &crate::database::Database,
+    configured: &str,
+) -> Result<crate::mode::stack::StackTarget, String> {
+    use crate::mode::stack::{self, Decoded, Resolved, StackTarget};
+    let app = &AppType::Codex;
+    if matches!(stack::decode(app, configured), Decoded::Plain) {
+        let (provider, _) =
+            crate::mode::current::routing_providers(db, app, false).map_err(|e| e.to_string())?;
+        let provider = provider.ok_or("no default route")?;
+        if crate::mode::current::mode_state(app).proxy_route.as_deref() != Some(&provider.id) {
+            return Err("default route no longer active".into());
+        }
+        if super::providers::is_codex_official_provider(&provider)
+            && crate::settings::codex_proxy_without_official_login()
+        {
+            return Err("official login paused".into());
+        }
+        let options =
+            crate::services::provider::codex_direct::published_route_compact_choices(&provider);
+        if !options.iter().any(|choice| choice.id == configured) {
+            return Err("model no longer published by default route".into());
+        }
+        // 固定已验证的默认卡快照，避免并发切换路由时发错供应商或进入故障转移。
+        return Ok(StackTarget {
+            provider,
+            upstream_model: configured.to_owned(),
+            original_model: configured.to_owned(),
+        });
+    }
+    match stack::resolve(
+        db,
+        &crate::live::engine::DeviceStore::for_device(),
+        app,
+        configured,
+    )
+    .map_err(|e| e.to_string())?
+    {
+        Resolved::Hit(target) => {
+            // 普通 Stack 允许继续使用历史模型名，压缩设置只允许当前发布的模型。
+            let config = target
+                .provider
+                .settings_config
+                .get("config")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            let models = crate::codex_config::codex_published_models(
+                &target.provider.settings_config,
+                config,
+            );
+            if !models.contains(&target.upstream_model)
+                || crate::mode::current::mode_state(app).proxy_route.as_deref()
+                    == Some(&target.provider.id)
+            {
+                return Err("model no longer published by member".into());
+            }
+            Ok(*target)
+        }
+        Resolved::Miss(miss) => Err(format!("{miss:?}")),
+        Resolved::Plain => Err("invalid stack id".into()),
+    }
+}
+
 async fn handle_responses_for_app(
     state: ProxyState,
     request: axum::extract::Request,
@@ -1310,9 +1415,35 @@ async fn handle_responses_for_app(
     let body_bytes = decode_codex_request_body(&mut headers, body_bytes)?;
     let mut body: Value = serde_json::from_slice(&body_bytes)
         .map_err(|e| ProxyError::Internal(format!("Failed to parse request body: {e}")))?;
-    let stack = match resolve_stack_target(&state, &app_type, &mut body) {
-        Ok(stack) => stack,
-        Err(rejected) => return Ok(*rejected),
+    let redirect = if matches!(app_type, AppType::Codex) {
+        match codex_compaction::detect_codex_compaction_kind(
+            responses_endpoint == ResponsesEndpoint::Compact,
+            &body,
+        ) {
+            Some(kind) => compact_target(&state, &body, kind)
+                .await
+                .map(|target| (kind, target)),
+            None => None,
+        }
+    } else {
+        None
+    };
+    let redirected = redirect.as_ref().map(|(kind, _)| *kind);
+    let mut unary_users = None;
+    let mut body_bytes = body_bytes;
+    let stack = if let Some((kind, target)) = redirect {
+        body["model"] = json!(target.upstream_model);
+        unary_users = codex_compaction::prepare_redirect(&mut body, kind);
+        // ForwardBody 重试时会从字节重新解析。重定向改动不止 model，必须保存清洗后的版本。
+        body_bytes = Bytes::from(
+            serde_json::to_vec(&body).map_err(|e| ProxyError::Internal(e.to_string()))?,
+        );
+        Some(target)
+    } else {
+        match resolve_stack_target(&state, &app_type, &mut body) {
+            Ok(stack) => stack,
+            Err(rejected) => return Ok(*rejected),
+        }
     };
 
     let mut ctx = RequestContext::new(
@@ -1325,14 +1456,23 @@ async fn handle_responses_for_app(
         stack,
     )
     .await?;
-    let endpoint = endpoint_with_query(&uri, responses_endpoint.path());
+    ctx.force_plaintext_compaction = matches!(
+        redirected,
+        Some(CodexCompactionKind::ResponsesTrigger | CodexCompactionKind::UnaryCompactEndpoint)
+    );
+    let upstream_endpoint = if unary_users.is_some() {
+        ResponsesEndpoint::Responses
+    } else {
+        responses_endpoint
+    };
+    let endpoint = endpoint_with_query(&uri, upstream_endpoint.path());
 
     let is_stream = body
         .get("stream")
         .and_then(|v| v.as_bool())
         .unwrap_or(false);
     let codex_tool_context = transform_codex_chat::build_codex_tool_context_from_request(&body);
-    // V2 压缩回合走的是普通 `/responses`；`/responses/compact` 原样透传。
+    // 仅 V2 回合合成流式 compaction 条目。本地回合返回普通文本，一元接口单独组装。
     let compaction_request = responses_endpoint == ResponsesEndpoint::Responses
         && codex_tool_context.is_compaction_request();
     // Captured before forwarding: the flat-name →
@@ -1361,7 +1501,12 @@ async fn handle_responses_for_app(
             ctx.api_key_name = err.api_key_name.take();
             ctx.outbound_model = err.outbound_model.take();
             log_forward_error(&state, &ctx, is_stream, &err.error).await;
-            return build_codex_proxy_error_response(&ctx, &endpoint, &err.error, is_stream);
+            return build_codex_proxy_error_response(
+                &ctx,
+                &endpoint,
+                &err.error,
+                is_stream && unary_users.is_none(),
+            );
         }
     };
 
@@ -1373,36 +1518,66 @@ async fn handle_responses_for_app(
     ctx.provider = result.provider;
     let response = result.response;
 
-    if codex_upstream_format == Some(CodexUpstreamFormat::Anthropic) {
-        return handle_codex_anthropic_to_responses_transform(
-            response,
-            &ctx,
-            &state,
-            is_stream,
-            connection_guard,
-            codex_tool_context,
+    // 一元压缩复用标准 Responses 转换和用量归因，再聚合 SSE/JSON。V2 遇到忽略
+    // stream 的网关时也补齐摘要，不能把普通消息当成压缩结果交回客户端。
+    let buffer_summary = unary_users.is_some()
+        || (ctx.force_plaintext_compaction && !is_sse_response(&response, is_stream));
+    if buffer_summary
+        || matches!(
+            codex_upstream_format,
+            Some(CodexUpstreamFormat::Anthropic | CodexUpstreamFormat::ChatCompletions)
         )
-        .await;
+    {
+        let stream_conversion = is_stream && !buffer_summary;
+        let response = match codex_upstream_format {
+            Some(CodexUpstreamFormat::Anthropic) => {
+                handle_codex_anthropic_to_responses_transform(
+                    response,
+                    &ctx,
+                    &state,
+                    stream_conversion,
+                    connection_guard,
+                    codex_tool_context,
+                )
+                .await?
+            }
+            Some(CodexUpstreamFormat::ChatCompletions) => {
+                handle_codex_chat_to_responses_transform(
+                    response,
+                    &ctx,
+                    &state,
+                    stream_conversion,
+                    connection_guard,
+                    codex_tool_context,
+                )
+                .await?
+            }
+            _ => {
+                process_response(
+                    response,
+                    &ctx,
+                    &state,
+                    &CODEX_PARSER_CONFIG,
+                    is_stream,
+                    connection_guard,
+                )
+                .await?
+            }
+        };
+        return if buffer_summary {
+            compact_summary_response(response, unary_users, is_stream).await
+        } else {
+            Ok(response)
+        };
     }
 
-    if codex_upstream_format == Some(CodexUpstreamFormat::ChatCompletions) {
-        return handle_codex_chat_to_responses_transform(
-            response,
-            &ctx,
-            &state,
-            is_stream,
-            connection_guard,
-            codex_tool_context,
-        )
-        .await;
-    }
-
-    // 原生 Responses 第三方的压缩回合：上游只会回普通消息，补上 Codex 要的那个
+    // 第三方原生 Responses 或重定向到官方的压缩回合：上游回普通消息，补上 Codex 要的那个
     // compaction 条目（请求侧已在 forwarder 改成摘要回合，见 `codex_compaction`）。
     // 压缩回合不带工具，没有要还原的函数名，所以排在 xAI 改写之前。
     if compaction_request
         && matches!(app_type, AppType::Codex)
-        && !super::providers::is_codex_official_provider(&ctx.provider)
+        && (!super::providers::is_codex_official_provider(&ctx.provider)
+            || ctx.force_plaintext_compaction)
     {
         return handle_codex_native_compaction_response(response, &ctx, &state, connection_guard)
             .await;
@@ -1495,6 +1670,62 @@ fn codex_native_responses_stream(
     }
 }
 
+async fn compact_summary_response(
+    response: axum::response::Response,
+    unary_users: Option<Vec<Value>>,
+    stream: bool,
+) -> Result<axum::response::Response, ProxyError> {
+    if !response.status().is_success() {
+        return Ok(response);
+    }
+    let bytes = axum::body::to_bytes(
+        response.into_body(),
+        super::hyper_client::MAX_RESPONSE_BODY_BYTES,
+    )
+    .await
+    .map_err(|e| ProxyError::TransformError(format!("Reading compaction summary failed: {e}")))?;
+    let text = String::from_utf8_lossy(&bytes);
+    let mut result: Value = if body_looks_like_sse(&text) {
+        aggregate_responses_sse(&text, true)?
+    } else {
+        serde_json::from_slice(&bytes)
+            .map_err(|e| ProxyError::TransformError(format!("Invalid compaction response: {e}")))?
+    };
+    if result
+        .get("status")
+        .is_some_and(|status| status != "completed")
+        || !result["error"].is_null()
+    {
+        return Err(ProxyError::TransformError(
+            "Upstream did not complete the compaction summary".into(),
+        ));
+    }
+    let summary = codex_compaction::summary_from_output_items(
+        result["output"].as_array().into_iter().flatten(),
+    );
+    if summary.is_empty() {
+        return Err(ProxyError::TransformError(
+            "Upstream returned no compaction summary".into(),
+        ));
+    }
+    let item = codex_compaction::compaction_output_item(&summary);
+    if let Some(mut output) = unary_users {
+        output.push(item);
+        return Ok(Json(json!({
+            "id": format!("resp_{}", uuid::Uuid::new_v4().simple()),
+            "object": "response.compaction", "output": output, "usage": result.get("usage"),
+        }))
+        .into_response());
+    }
+    result["output"] = json!([item]);
+    if stream {
+        let done = json!({"type":"response.output_item.done", "output_index":0, "item":item});
+        let completed = json!({"type":"response.completed", "response":result});
+        return Ok(([(http::header::CONTENT_TYPE, "text/event-stream")], format!("event: response.output_item.done\ndata: {done}\n\nevent: response.completed\ndata: {completed}\n\n")).into_response());
+    }
+    Ok(Json(result).into_response())
+}
+
 async fn handle_codex_native_compaction_response(
     response: super::hyper_client::ProxyResponse,
     ctx: &RequestContext,
@@ -1503,7 +1734,7 @@ async fn handle_codex_native_compaction_response(
 ) -> Result<axum::response::Response, ProxyError> {
     let status = response.status();
     // 错误体和非流式响应照常透传：Codex 的压缩请求总是流式，错误交给它按原样重试。
-    if !status.is_success() || !response.is_sse() {
+    if !status.is_success() || !is_sse_response(&response, ctx.force_plaintext_compaction) {
         return process_response(
             response,
             ctx,
@@ -3288,6 +3519,10 @@ async fn responses_sse_stream_to_anthropic_message(
 /// `\n\n`、`\r\n\r\n`、`\n\r\n` 和 `\r\n\n` 四种分隔符；
 /// `strip_sse_field` 兼容带/不带空格的字段写法。
 pub(crate) fn responses_sse_to_response_value(body: &str) -> Result<Value, ProxyError> {
+    aggregate_responses_sse(body, false)
+}
+
+fn aggregate_responses_sse(body: &str, require_complete: bool) -> Result<Value, ProxyError> {
     let mut sse_blocks = SseBlocks::new(body.trim_start_matches('\u{feff}'));
     let mut completed_response: Option<Value> = None;
     let mut output_items = Vec::new();
@@ -3345,6 +3580,11 @@ pub(crate) fn responses_sse_to_response_value(body: &str) -> Result<Value, Proxy
                     output_items.push(item.clone());
                 }
             }
+            "response.incomplete" if require_complete => {
+                return Err(ProxyError::TransformError(
+                    "Incomplete compaction summary".into(),
+                ));
+            }
             "response.completed" | "response.incomplete" => {
                 completed_response = Some(data.get("response").cloned().unwrap_or(data));
             }
@@ -3374,7 +3614,11 @@ pub(crate) fn responses_sse_to_response_value(body: &str) -> Result<Value, Proxy
         )
     })?;
 
-    if !output_items.is_empty() {
+    // 有的上游只在 completed.output 中给出摘要，done 里只有推理条目。
+    if !output_items.is_empty()
+        && (!require_complete
+            || !codex_compaction::summary_from_output_items(&output_items).is_empty())
+    {
         if let Some(obj) = response.as_object_mut() {
             obj.insert("output".to_string(), Value::Array(output_items));
         } else {

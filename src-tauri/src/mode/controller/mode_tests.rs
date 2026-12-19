@@ -4968,6 +4968,65 @@ fn codex_catalog() -> Value {
     crate::config::read_json_file(&crate::codex_config::get_codex_model_catalog_path()).unwrap()
 }
 
+#[tokio::test]
+#[serial]
+async fn codex_config_compaction_is_scoped_to_stack_including_only_the_default() {
+    for stack in [false, true] {
+        let _home = Home::new();
+        seed_codex("approval_policy = \"on-request\"\n", None);
+        let state = state_with(AppType::Codex, &codex_stack_rows(), "a").await;
+        let set_limit = |threshold| {
+            crate::settings::update_settings(crate::settings::AppSettings {
+                codex_stack_compact_threshold: threshold,
+                ..crate::settings::get_settings()
+            })
+            .unwrap()
+        };
+        enter(&state, &AppType::Codex, stack).await.unwrap();
+        let original = codex_text();
+        assert!(crate::commands::codex_has_top_level_compact_limit()
+            .await
+            .unwrap());
+        set_limit(Some(100_000));
+        resync_codex_proxy(&state).await.unwrap();
+        if !stack {
+            assert_eq!(codex_text(), original);
+            assert!(!crate::codex_config::get_codex_model_catalog_path().exists());
+            continue;
+        }
+        assert!(!crate::commands::codex_has_top_level_compact_limit()
+            .await
+            .unwrap());
+        assert_eq!(
+            codex_catalog()["models"][0]["auto_compact_token_limit"],
+            100000
+        );
+        assert_eq!(codex_catalog()["models"][0]["context_window"], 200000);
+        set_limit(None);
+        resync_codex_stack_catalog(&state).await.unwrap();
+        assert_eq!(codex_text(), original);
+        set_codex_member(&state, "deepseek", true).await;
+        let path = crate::codex_config::get_codex_model_catalog_path();
+        let bytes = std::fs::read(&path).unwrap();
+        let choices = stack_views(&state, &AppType::Codex).unwrap().compact_models;
+        assert_eq!(
+            choices.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(),
+            ["gpt-a", "ccs-deepseek/deepseek-v4-pro"]
+        );
+        assert!(choices[0].display_name.ends_with("（A）"));
+        set_limit(Some(100_000));
+        resync_codex_stack_catalog(&state).await.unwrap();
+        assert!(codex_catalog()["models"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|row| row["auto_compact_token_limit"] == 100000));
+        set_limit(None);
+        resync_codex_stack_catalog(&state).await.unwrap();
+        assert_eq!(std::fs::read(path).unwrap(), bytes);
+    }
+}
+
 async fn check_codex_proxy_compaction_preference(name: &str, capability: Option<&str>) {
     for stack in [false, true] {
         let _home = Home::new();
@@ -6535,6 +6594,42 @@ async fn codex_stack_subagents_can_use_the_official_default_provider() {
     assert_eq!(
         codex_doc()["agents"]["default_subagent_reasoning_effort"].as_str(),
         Some(effort.as_str())
+    );
+}
+
+#[tokio::test]
+#[serial]
+async fn codex_config_compaction_single_official_route_preserves_user_override() {
+    let _home = Home::new();
+    seed_codex(
+        "model_auto_compact_token_limit = 123456\n",
+        Some(&chatgpt("ws", "alice")),
+    );
+    let _fake = fake_models(vec![official_list(&[])], CodexKeychainLogin::Missing, None);
+    let official = crate::database::CODEX_OFFICIAL_PROVIDER_ID;
+    let state = state_with(AppType::Codex, &[codex_official()], official).await;
+    crate::settings::update_settings(crate::settings::AppSettings {
+        codex_stack_compact_threshold: Some(100_000),
+        ..crate::settings::get_settings()
+    })
+    .unwrap();
+    enter(&state, &AppType::Codex, true).await.unwrap();
+    assert_eq!(catalog_slugs(), ["gpt-6-sol", "gpt-5.5"]);
+    assert_eq!(
+        codex_catalog()["models"][0]["auto_compact_token_limit"],
+        100000
+    );
+    assert_eq!(
+        codex_doc()["model_auto_compact_token_limit"].as_integer(),
+        Some(123456)
+    );
+    assert!(crate::commands::codex_has_top_level_compact_limit()
+        .await
+        .unwrap());
+    let choices = stack_views(&state, &AppType::Codex).unwrap().compact_models;
+    assert_eq!(
+        choices.iter().map(|m| m.id.as_str()).collect::<Vec<_>>(),
+        ["gpt-6-sol", "gpt-5.5"]
     );
 }
 

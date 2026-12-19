@@ -66,6 +66,65 @@ fn merge_settings_for_save(
     incoming
 }
 
+const MIN_CODEX_STACK_COMPACT_THRESHOLD: u64 = 10_000;
+
+fn normalize_stack_compaction(settings: &mut crate::settings::AppSettings) -> Result<(), String> {
+    settings.codex_stack_compact_model = settings
+        .codex_stack_compact_model
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    settings.codex_stack_compact_threshold =
+        settings.codex_stack_compact_threshold.filter(|&v| v != 0);
+    if settings
+        .codex_stack_compact_threshold
+        .is_some_and(|v| v < MIN_CODEX_STACK_COMPACT_THRESHOLD)
+    {
+        return Err("压缩阈值至少为 10,000 个 token（10K）。Compaction threshold must be at least 10,000 tokens (10K).".into());
+    }
+    Ok(())
+}
+
+// 压缩模型由代理实时读取，只有阈值和原有的目录设置需要重写客户端。
+fn stack_catalog_changed(
+    merged: &crate::settings::AppSettings,
+    existing: &crate::settings::AppSettings,
+) -> bool {
+    merged.codex_stack_classic_tools != existing.codex_stack_classic_tools
+        || merged.codex_stack_subagent_model != existing.codex_stack_subagent_model
+        || merged.codex_stack_subagent_reasoning_effort
+            != existing.codex_stack_subagent_reasoning_effort
+        || merged.codex_stack_auto_review_model != existing.codex_stack_auto_review_model
+        || merged.codex_stack_compact_threshold != existing.codex_stack_compact_threshold
+}
+
+async fn resync_stack_settings(
+    stack_settings_changed: bool,
+    existing: &crate::settings::AppSettings,
+    resync: impl std::future::Future<Output = Result<(), String>>,
+) -> Result<(), String> {
+    if stack_settings_changed {
+        if let Err(err) = resync.await {
+            log::warn!("Codex 聚合设置变更后重写客户端配置失败，回滚设置: {err}");
+            let mut rollback = crate::settings::get_settings();
+            rollback.codex_stack_classic_tools = existing.codex_stack_classic_tools;
+            rollback.codex_stack_subagent_model = existing.codex_stack_subagent_model.clone();
+            rollback.codex_stack_subagent_reasoning_effort =
+                existing.codex_stack_subagent_reasoning_effort.clone();
+            rollback.codex_stack_auto_review_model = existing.codex_stack_auto_review_model.clone();
+            rollback.codex_stack_compact_threshold = existing.codex_stack_compact_threshold;
+            if let Err(rollback_err) = crate::settings::update_settings(rollback) {
+                log::error!("回滚 Codex 聚合设置失败: {rollback_err}");
+            }
+            return Err(format!(
+                "聚合设置未生效（Codex 配置重写失败） (The aggregation setting did not take effect: rewriting the Codex config failed): {err}"
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// 尽力而为：某一项写不进去只记日志，下次开关或编辑时还会再写。
 fn reproject_qoder_edition(state: &crate::store::AppState) {
     if let Err(err) = crate::mcp::qoder::sync_enabled(state) {
@@ -114,18 +173,12 @@ pub async fn save_settings(
     settings: crate::settings::AppSettings,
 ) -> Result<bool, String> {
     let existing = crate::settings::get_settings();
-    let merged = merge_settings_for_save(settings, &existing);
+    let mut merged = merge_settings_for_save(settings, &existing);
+    normalize_stack_compaction(&mut merged)?;
     let unify_codex_changed =
         merged.unify_codex_session_history != existing.unify_codex_session_history;
     let unify_codex_enabled = merged.unify_codex_session_history;
-    // 经典子 agent 开关、聚合子 agent 模型/强度和聚合自动审批模型都只影响 Stack 模式下
-    // 写给 Codex 的内容。
-    let stack_settings_changed = merged.codex_stack_classic_tools
-        != existing.codex_stack_classic_tools
-        || merged.codex_stack_subagent_model != existing.codex_stack_subagent_model
-        || merged.codex_stack_subagent_reasoning_effort
-            != existing.codex_stack_subagent_reasoning_effort
-        || merged.codex_stack_auto_review_model != existing.codex_stack_auto_review_model;
+    let stack_settings_changed = stack_catalog_changed(&merged, &existing);
     let tray_style_changed = merged.native_tray_menu != existing.native_tray_menu;
     let visible_apps_changed = merged.visible_apps.clone().unwrap_or_default()
         != existing.visible_apps.clone().unwrap_or_default();
@@ -196,24 +249,12 @@ pub async fn save_settings(
         crate::app_update::discard_pending(&app);
     }
 
-    // 立即重写，失败时回滚设置，免得界面显示已改好、客户端还是旧的。
-    if stack_settings_changed {
-        if let Err(err) = crate::mode::controller::resync_codex_stack_catalog(state.inner()).await {
-            log::warn!("Codex 聚合设置变更后重写客户端配置失败，回滚设置: {err}");
-            let mut rollback = crate::settings::get_settings();
-            rollback.codex_stack_classic_tools = existing.codex_stack_classic_tools;
-            rollback.codex_stack_subagent_model = existing.codex_stack_subagent_model.clone();
-            rollback.codex_stack_subagent_reasoning_effort =
-                existing.codex_stack_subagent_reasoning_effort.clone();
-            rollback.codex_stack_auto_review_model = existing.codex_stack_auto_review_model.clone();
-            if let Err(rollback_err) = crate::settings::update_settings(rollback) {
-                log::error!("回滚 Codex 聚合设置失败: {rollback_err}");
-            }
-            return Err(format!(
-                "聚合设置未生效（Codex 配置重写失败） (The aggregation setting did not take effect: rewriting the Codex config failed): {err}"
-            ));
-        }
-    }
+    resync_stack_settings(
+        stack_settings_changed,
+        &existing,
+        crate::mode::controller::resync_codex_stack_catalog(state.inner()),
+    )
+    .await?;
 
     // 「暂停使用官方登录」只影响路由 / 聚合模式下写给 Codex 的内容：立即重写，失败回滚。
     if without_login_changed {
@@ -349,6 +390,16 @@ pub async fn codex_forces_multi_agent_v2() -> Result<bool, String> {
     Ok(crate::codex_config::codex_config_forces_multi_agent_v2(
         &text,
     ))
+}
+
+/// 顶层的手写阈值优先于目录。只提示，不修改用户配置。
+#[tauri::command]
+pub async fn codex_has_top_level_compact_limit() -> Result<bool, String> {
+    let text = crate::codex_config::read_codex_config_text()?;
+    Ok(
+        crate::codex_config::extract_codex_top_level_u64(&text, "model_auto_compact_token_limit")
+            .is_some(),
+    )
 }
 
 /// Codex 会话压缩开关（`[features] local_thread_store_compression`）当前是否开启。
@@ -604,6 +655,59 @@ mod tests {
         CodexThirdPartyHistoryProviderBucketMigration, LocalMigrations, S3SyncSettings,
         WebDavSyncSettings,
     };
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn codex_config_compaction_normalizes_validates_and_rolls_back_only_catalog_settings() {
+        let _home = crate::test_support::TestHome::new();
+        let mut settings = AppSettings {
+            codex_stack_compact_model: Some("  ".into()),
+            codex_stack_compact_threshold: Some(0),
+            ..AppSettings::default()
+        };
+        super::normalize_stack_compaction(&mut settings).unwrap();
+        assert!(settings.codex_stack_compact_threshold.is_none());
+        assert!(settings.codex_stack_compact_model.is_none());
+        settings.codex_stack_compact_threshold = Some(500);
+        assert!(super::normalize_stack_compaction(&mut settings)
+            .unwrap_err()
+            .contains("10K"));
+        settings.codex_stack_compact_threshold = Some(10_000);
+        super::normalize_stack_compaction(&mut settings).unwrap();
+        let existing = settings.clone();
+        settings.codex_stack_compact_model = Some("  ccs-a/small ".into());
+        super::normalize_stack_compaction(&mut settings).unwrap();
+        assert_eq!(
+            settings.codex_stack_compact_model.as_deref(),
+            Some("ccs-a/small")
+        );
+        super::resync_stack_settings(
+            super::stack_catalog_changed(&settings, &existing),
+            &existing,
+            async { panic!("model-only change must not resync") },
+        )
+        .await
+        .unwrap();
+        settings.codex_stack_compact_threshold = Some(500_000);
+        crate::settings::update_settings(settings.clone()).unwrap();
+        let err = super::resync_stack_settings(
+            super::stack_catalog_changed(&settings, &existing),
+            &existing,
+            async { Err("test resync failure".into()) },
+        )
+        .await
+        .unwrap_err();
+        assert!(err.contains("test resync failure"));
+        crate::settings::reload_settings().unwrap();
+        assert_eq!(
+            crate::settings::codex_stack_compact_threshold(),
+            Some(10_000)
+        );
+        assert_eq!(
+            crate::settings::codex_stack_compact_model().as_deref(),
+            Some("ccs-a/small")
+        );
+    }
 
     #[test]
     fn save_settings_preserves_backend_owned_fields_and_omitted_sync_configs() {

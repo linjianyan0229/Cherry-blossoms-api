@@ -1017,6 +1017,9 @@ pub struct StackView {
     /// Codex：聚合面板「子代理模型」下拉的选项，发布 Stack 模型的成员按名单顺序。
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub subagent_models: Vec<StackSubagentModel>,
+    /// 压缩选项使用默认供应商的原生 slug 和其他成员发布的模型 id。
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub compact_models: Vec<StackSubagentModel>,
 }
 
 pub fn member_views(app: &AppType, members: &[Member]) -> Vec<StackMemberView> {

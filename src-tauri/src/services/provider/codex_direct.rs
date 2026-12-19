@@ -19,8 +19,9 @@ use toml_edit::{Item, Table, Value as TomlValue};
 
 use crate::app_config::AppType;
 use crate::codex_config::{
-    apply_codex_auto_review_model, codex_bundled_models_loaded, codex_stack_third_party_rows,
-    plan_codex_stack_catalog, CodexCatalogRow, CodexStackCatalogMember, CodexStackRoute,
+    apply_codex_auto_review_model, apply_codex_stack_compact_threshold,
+    codex_bundled_models_loaded, codex_stack_third_party_rows, plan_codex_stack_catalog,
+    CodexCatalogRow, CodexStackCatalogMember, CodexStackRoute,
 };
 use crate::codex_config::{
     codex_auth_has_credential_login_material, codex_config_auth_store_mode,
@@ -112,11 +113,13 @@ pub(crate) enum Target<'a> {
     /// 直连：这个供应商（`None`：没有直连供应商，只清掉关键字段）。
     Direct(Option<&'a Provider>),
     /// 代理契约：路由供应商；`base_url` 是本地代理给 Codex 的地址（带 `/v1`）；`stack` 是
-    /// 发布的 Stack 供应商（不含路由那家），为空时和没有 Stack 模型逐字节一致。
+    /// 发布的 Stack 供应商（不含路由那家），仅有默认供应商时为空。
     Proxy {
         route: &'a Provider,
         base_url: &'a str,
         stack: &'a [Member],
+        /// 仅在聚合开启时传入，即使没有额外成员也需要目录。
+        stack_compact_threshold: Option<u64>,
     },
 }
 
@@ -218,10 +221,16 @@ pub(crate) async fn prepare_official_rows(
     target: &Target<'_>,
     prepared: &mut Prepared,
 ) -> Result<(), AppError> {
-    let Target::Proxy { route, stack, .. } = target else {
+    let Target::Proxy {
+        route,
+        stack,
+        stack_compact_threshold,
+        ..
+    } = target
+    else {
         return Ok(());
     };
-    if !needs_official_rows(route, stack) {
+    if !needs_official_rows(route, stack, *stack_compact_threshold) {
         return Ok(());
     }
     if matches!(
@@ -251,8 +260,12 @@ pub(crate) async fn off_runtime<T: Send + 'static>(
 }
 
 /// 官方做路由、发布了 Stack 模型：目录里要写全官方模型。
-pub(crate) fn needs_official_rows(route: &Provider, stack: &[Member]) -> bool {
-    !stack.is_empty() && is_official(route)
+pub(crate) fn needs_official_rows(
+    route: &Provider,
+    stack: &[Member],
+    threshold: Option<u64>,
+) -> bool {
+    (!stack.is_empty() || threshold.is_some()) && is_official(route)
 }
 
 /// 按未加锁读到的内容预测这次操作之后 Codex 会用的登录（能取官方列表的才是 `Ok`，否则带
@@ -759,27 +772,33 @@ pub(crate) fn plan(
         }
     };
 
-    let stack = match target {
-        Target::Proxy { stack, .. } => *stack,
-        Target::Direct(_) => &[],
+    let (stack, threshold): (&[Member], _) = match target {
+        Target::Proxy {
+            stack,
+            stack_compact_threshold,
+            ..
+        } => (*stack, *stack_compact_threshold),
+        Target::Direct(_) => (&[], None),
     };
     // 聚合模式下不写行里的子代理设置：行里是路由那家的模型名，主模型换成别家的 Stack 模型
     // 后，子代理会被悄悄发回路由那家。改用聚合面板的设备级设置（见 [`stack_subagent_nested`]）。
     if !stack.is_empty() {
         nested.retain(|(path, _)| !is_subagent_key(path));
     }
-    let mut stack_catalog = match (provider, &projection) {
-        (Some(provider), Some(projection)) => stack_catalog(provider, projection, stack, prepared)?,
+    let mut merged_catalog = match (provider, &projection) {
+        (Some(provider), Some(projection)) if !stack.is_empty() => {
+            stack_catalog(provider, projection, stack, prepared)?
+        }
         _ => None,
     };
-    if let Some(catalog) = stack_catalog.as_mut() {
+    if let Some(catalog) = merged_catalog.as_mut() {
         // 聚合下的自动审批模型用聚合设置里的（卡上的只在直连、路由下用），不在合并目录里就
         // 不写，用 Codex 的默认。
         if let Some(model) = crate::settings::codex_stack_auto_review_model() {
             apply_codex_auto_review_model(catalog, &model);
         }
     }
-    if let Some(catalog) = &stack_catalog {
+    if let Some(catalog) = &merged_catalog {
         let (model, effort) = crate::settings::codex_stack_subagent();
         // 原生 slug 只对应官方默认那家：默认换成第三方后，同名的第三方模型不能顶替。
         let model = model.filter(|m| m.starts_with("ccs-") || provider.is_some_and(is_official));
@@ -789,7 +808,7 @@ pub(crate) fn plan(
             effort.as_deref(),
         ));
     }
-    let catalog = match (stack_catalog, provider, &projection) {
+    let mut catalog = match (merged_catalog, provider, &projection) {
         (Some(catalog), _, _) => {
             // 窗口类全局键会覆盖目录里的每一行，改由各家写进自己的行。
             exclusive.retain(|(key, _)| !STACK_SUNK_WINDOW_KEYS.contains(&key.as_str()));
@@ -805,6 +824,24 @@ pub(crate) fn plan(
         }
         _ => None,
     };
+    if let (Some(limit), Some(provider), Some(projection)) = (threshold, provider, &projection) {
+        if row_catalog_pointer(&projection.top).is_some() {
+            log::warn!(
+                "Codex 路由供应商 {} 管理自己的目录，无法应用聚合压缩阈值",
+                provider.id
+            );
+        } else {
+            // 仅默认供应商时优先沿用普通目录（包括卡片审批设置）。无目录时用单家聚合行。
+            if catalog.is_none() && stack.is_empty() {
+                catalog = stack_catalog(provider, projection, &[], prepared)?
+                    .filter(|v| v["models"].as_array().is_some_and(|rows| !rows.is_empty()));
+            }
+            if let Some(rows) = catalog.as_mut() {
+                exclusive.retain(|(key, _)| key != "model_auto_compact_token_limit");
+                apply_codex_stack_compact_threshold(rows, limit);
+            }
+        }
+    }
     let catalog = catalog
         .map(|catalog| sorted_json_bytes(&catalog))
         .transpose()?;
@@ -940,41 +977,76 @@ fn stack_subagent_nested(
 pub(crate) fn stack_subagent_choices(
     members: &[Member],
 ) -> Vec<crate::mode::stack::StackSubagentModel> {
-    let mut choices = Vec::new();
-    for member in members {
-        let Ok(projection) = project(&member.provider) else {
-            continue;
-        };
-        let config_text = projection.catalog_input_text();
-        let row = CodexCatalogRow {
-            settings: &member.provider.settings_config,
-            config_text: &config_text,
-            profile: crate::proxy::providers::resolve_codex_catalog_tool_profile(&member.provider),
-        };
-        let Ok(entries) = codex_stack_third_party_rows(&row) else {
-            continue;
-        };
-        for entry in &entries {
-            let Some(model) = entry.get("slug").and_then(Value::as_str) else {
-                continue;
+    members
+        .iter()
+        .flat_map(|m| third_party_choices(&m.provider, Some(&m.key)))
+        .collect()
+}
+
+fn third_party_choices(
+    provider: &Provider,
+    key: Option<&str>,
+) -> Vec<crate::mode::stack::StackSubagentModel> {
+    let Ok(projection) = project(provider) else {
+        return Vec::new();
+    };
+    let config_text = projection.catalog_input_text();
+    let row = CodexCatalogRow {
+        settings: &provider.settings_config,
+        config_text: &config_text,
+        profile: crate::proxy::providers::resolve_codex_catalog_tool_profile(provider),
+    };
+    codex_stack_third_party_rows(&row)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|entry| {
+            let model = entry.get("slug")?.as_str()?;
+            let id = match key {
+                Some(key) => crate::mode::stack::encode(&AppType::Codex, key, model, false),
+                None if model.starts_with("ccs-") => return None,
+                None => model.to_owned(),
             };
-            let display = entry
-                .get("display_name")
-                .and_then(Value::as_str)
-                .unwrap_or(model);
-            choices.push(crate::mode::stack::StackSubagentModel {
-                id: crate::mode::stack::encode(&AppType::Codex, &member.key, model, false),
-                provider_id: member.provider.id.clone(),
-                display_name: crate::mode::stack::display_name(display, &member.provider.name),
-                efforts: catalog_entry_efforts(entry).map(str::to_string).collect(),
-                default_effort: entry
-                    .get("default_reasoning_level")
-                    .and_then(Value::as_str)
-                    .map(str::to_string),
-            });
-        }
+            Some(model_choice(provider, entry, model, id))
+        })
+        .collect()
+}
+
+fn model_choice(
+    provider: &Provider,
+    entry: &Value,
+    model: &str,
+    id: String,
+) -> crate::mode::stack::StackSubagentModel {
+    let display = entry
+        .get("display_name")
+        .and_then(Value::as_str)
+        .unwrap_or(model);
+    crate::mode::stack::StackSubagentModel {
+        id,
+        provider_id: provider.id.clone(),
+        display_name: crate::mode::stack::display_name(display, &provider.name),
+        efforts: catalog_entry_efforts(entry).map(str::to_string).collect(),
+        default_effort: entry
+            .get("default_reasoning_level")
+            .and_then(Value::as_str)
+            .map(str::to_string),
     }
-    choices
+}
+
+/// 压缩可用默认第三方的原生 slug，不扩展子代理和自动审批的可选范围。
+pub(crate) fn published_route_compact_choices(
+    provider: &Provider,
+) -> Vec<crate::mode::stack::StackSubagentModel> {
+    if !is_official(provider) {
+        return third_party_choices(provider, None);
+    }
+    let choices = published_official_subagent_choices(provider);
+    if !choices.is_empty() || route_owns_catalog(provider) {
+        return choices;
+    }
+    // 只有官方默认卡、尚未写入聚合目录时，Codex 使用内置列表。
+    let rows = crate::codex_config::codex_openai_official_models();
+    official_subagent_choices(&serde_json::json!({"models": rows}), provider)
 }
 
 /// Only the active official route may expose unprefixed catalog models.
@@ -1009,20 +1081,7 @@ fn official_subagent_choices(
             if model.starts_with("ccs-") {
                 return None;
             }
-            let display = entry
-                .get("display_name")
-                .and_then(Value::as_str)
-                .unwrap_or(model);
-            Some(crate::mode::stack::StackSubagentModel {
-                id: model.to_string(),
-                provider_id: provider.id.clone(),
-                display_name: crate::mode::stack::display_name(display, &provider.name),
-                efforts: catalog_entry_efforts(entry).map(str::to_string).collect(),
-                default_effort: entry
-                    .get("default_reasoning_level")
-                    .and_then(Value::as_str)
-                    .map(str::to_string),
-            })
+            Some(model_choice(provider, entry, model, model.to_owned()))
         })
         .collect()
 }
@@ -1045,9 +1104,6 @@ fn stack_catalog(
     stack: &[Member],
     prepared: &Prepared,
 ) -> Result<Option<serde_json::Value>, AppError> {
-    if stack.is_empty() {
-        return Ok(None);
-    }
     // 路由那家的行指定了自己管理的目录文件：Codex 只读那个文件，合并不进去（界面上
     // 由 `route_owns_catalog` 给出提示）。
     if row_catalog_pointer(&projection.top).is_some() {

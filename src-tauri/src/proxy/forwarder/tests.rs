@@ -245,6 +245,7 @@ fn test_forwarder(
         streaming_first_byte_timeout,
         max_attempts: 1,
         stack_request: false,
+        force_plaintext_compaction: false,
         failover_chain: false,
         last_outbound_model: std::sync::Mutex::new(None),
         last_sent_api_key: std::sync::Mutex::new(None),

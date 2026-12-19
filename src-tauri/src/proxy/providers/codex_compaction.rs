@@ -66,6 +66,96 @@ pub(crate) fn is_compaction_request(body: &Value) -> bool {
         .is_some_and(|items| items.iter().any(is_compaction_trigger))
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum CodexCompactionKind {
+    UnaryCompactEndpoint,
+    ResponsesTrigger,
+    ResponsesLocalPrompt,
+}
+
+const LOCAL_COMPACT_MARKER: &str = "You are performing a CONTEXT CHECKPOINT COMPACTION.";
+
+pub(crate) fn detect_codex_compaction_kind(
+    unary: bool,
+    body: &Value,
+) -> Option<CodexCompactionKind> {
+    use CodexCompactionKind::*;
+    if unary {
+        return Some(UnaryCompactEndpoint);
+    }
+    if is_compaction_request(body) {
+        return Some(ResponsesTrigger);
+    }
+    let last_user = body.get("input")?.as_array()?.iter().rev().find(|item| {
+        item.get("role").and_then(Value::as_str) == Some("user")
+            && item.get("type").is_none_or(|kind| kind == "message")
+    })?;
+    // 只检查最后一条用户消息。标志为 ASCII，直接在字节上匹配，不切割 UTF-8 字符串。
+    let contains_marker = |text: &str| {
+        let prefix = &text.as_bytes()[..text.len().min(2048)];
+        prefix
+            .windows(LOCAL_COMPACT_MARKER.len())
+            .any(|s| s == LOCAL_COMPACT_MARKER.as_bytes())
+    };
+    let found = match last_user.get("content")? {
+        Value::String(text) => contains_marker(text),
+        Value::Array(parts) => parts.iter().any(|part| {
+            matches!(
+                part.get("type").and_then(Value::as_str),
+                Some("input_text" | "text")
+            ) && part
+                .get("text")
+                .and_then(Value::as_str)
+                .is_some_and(contains_marker)
+        }),
+        _ => false,
+    };
+    found.then_some(ResponsesLocalPrompt)
+}
+
+/// 只在目标已解析成功后执行。保留原用户消息以组装一元接口的响应。
+pub(crate) fn prepare_redirect(body: &mut Value, kind: CodexCompactionKind) -> Option<Vec<Value>> {
+    let obj = body.as_object_mut()?;
+    for field in [
+        "service_tier",
+        "reasoning",
+        "reasoning_effort",
+        "previous_response_id",
+    ] {
+        obj.remove(field);
+    }
+    if kind == CodexCompactionKind::ResponsesLocalPrompt {
+        return None;
+    }
+    obj.insert("store".into(), json!(false));
+    if kind != CodexCompactionKind::UnaryCompactEndpoint {
+        return None;
+    }
+
+    let mut input = match obj.remove("input") {
+        Some(Value::Array(items)) => items,
+        Some(Value::String(text)) => vec![user_message_item(&text)],
+        _ => Vec::new(),
+    };
+    let users = input
+        .iter()
+        .filter(|item| item["type"] == "message" && item["role"] == "user")
+        .cloned()
+        .collect();
+    let mut has_trigger = false;
+    for item in input.iter_mut().filter(|item| is_compaction_trigger(item)) {
+        *item = compaction_prompt_item();
+        has_trigger = true;
+    }
+    if !has_trigger {
+        input.push(compaction_prompt_item());
+    }
+    obj.insert("input".into(), Value::Array(input));
+    obj.insert("stream".into(), json!(true));
+    shape_summary_turn_request(body);
+    Some(users)
+}
+
 pub(crate) fn encode_compaction_summary(summary: &str) -> String {
     format!(
         "{CCSWITCH_COMPACTION_PREFIX}{}",
@@ -487,6 +577,45 @@ fn response_event_with(event: &str, data: Value) -> Bytes {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn detect_codex_compaction_variants_and_last_user_only() {
+        use CodexCompactionKind::*;
+        let mut body = json!({"input": [compaction_prompt_item(), {"type":"compaction_trigger"}]});
+        assert_eq!(
+            detect_codex_compaction_kind(true, &body),
+            Some(UnaryCompactEndpoint)
+        );
+        assert_eq!(
+            detect_codex_compaction_kind(false, &body),
+            Some(ResponsesTrigger)
+        );
+        body["input"][1] = json!({"role":"assistant", "content":"answer"});
+        assert_eq!(
+            detect_codex_compaction_kind(false, &body),
+            Some(ResponsesLocalPrompt)
+        );
+        for content in [
+            json!(COMPACT_PROMPT),
+            json!([{"type":"text", "text": COMPACT_PROMPT}]),
+        ] {
+            body["input"][1] = json!({"role":"user", "content":content});
+            assert_eq!(
+                detect_codex_compaction_kind(false, &body),
+                Some(ResponsesLocalPrompt)
+            );
+        }
+        for content in [
+            json!("next question"),
+            json!([{"type":"output_text", "text":COMPACT_PROMPT}]),
+            json!(format!("{}{COMPACT_PROMPT}", "x".repeat(2048))),
+            json!(format!("{}{COMPACT_PROMPT}", "中".repeat(683))),
+            json!(format!("{}{COMPACT_PROMPT}", "x".repeat(2047))),
+        ] {
+            body["input"][1] = json!({"type":"message","role":"user","content":content});
+            assert_eq!(detect_codex_compaction_kind(false, &body), None);
+        }
+    }
 
     fn parse_events(output: &str) -> Vec<Value> {
         output

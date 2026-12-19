@@ -4,8 +4,8 @@ use super::*;
 
 /// Own the parsed request on its first attempt. Keep the already-read wire bytes
 /// for lazy reconstruction after an error instead of cloning the JSON tree on
-/// every successful request. Before forwarding, handlers only rewrite `model`
-/// (Stack resolution); remember that resolved value for retries as well.
+/// every successful request. Preserve the resolved Stack model on retries.
+/// Handlers that change other fields (compaction redirects) pass updated bytes.
 pub struct ForwardBody {
     first: Option<Value>,
     bytes: Bytes,

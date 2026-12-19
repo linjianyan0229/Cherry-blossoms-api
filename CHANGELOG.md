@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.75] - 2026-12-19
+
+### Added / 新增
+
+- Choose a dedicated context compaction model and set a token threshold in Codex Stack settings. Smaller context windows retain safe limits. A missing model falls back to the current session model.
+- Codex 聚合设置支持独立选择压缩模型和设置压缩阈值。小窗口自动适配，所选模型不可用时回退到当前会话模型。
+
+See [v4.0.75 release notes](docs/release-notes/v4.0.75-zh.md).
+
 ## [4.0.74] - 2026-12-19
 
 ### Fixed / 修复

@@ -74,6 +74,10 @@ export const settingsApi = {
     return await invoke("codex_forces_multi_agent_v2");
   },
 
+  async codexHasTopLevelCompactLimit(): Promise<boolean> {
+    return await invoke("codex_has_top_level_compact_limit");
+  },
+
   /** Codex 会话压缩开关（config.toml 的 [features] local_thread_store_compression） */
   async getCodexSessionCompression(): Promise<boolean> {
     return await invoke("get_codex_session_compression");

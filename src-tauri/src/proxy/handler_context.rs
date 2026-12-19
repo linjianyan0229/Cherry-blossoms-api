@@ -82,6 +82,7 @@ pub struct RequestContext {
     pub privacy_filter_config: PrivacyFilterConfig,
     /// Stack 模型的请求（`mode::stack`）：直达 Stack 里的那一家，不读也不写任何路由状态。
     pub is_stack: bool,
+    pub force_plaintext_compaction: bool,
     /// 用量记录用这个 ID，不按响应现算。Antigravity 的 genai 请求由 `labels` 拼出
     /// `agy:<会话>:<步骤>`，和会话日志导入的 ID 一样，两边才不会各记一份。
     pub usage_request_id: Option<String>,
@@ -270,6 +271,7 @@ impl RequestContext {
             copilot_optimizer_config,
             privacy_filter_config,
             is_stack,
+            force_plaintext_compaction: false,
             usage_request_id: None,
             usage_replica_count: 1,
         })
@@ -342,6 +344,7 @@ impl RequestContext {
             max_retries,
         )
         .stack_request(self.is_stack)
+        .force_plaintext_compaction(self.force_plaintext_compaction)
         .failover_chain(self.app_config.auto_failover_enabled)
         .route_revision(self.route_revision)
         .privacy_filter(self.privacy_filter_config.clone())

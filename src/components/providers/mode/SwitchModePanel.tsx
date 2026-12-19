@@ -719,6 +719,7 @@ export function SwitchModePanel({
         <StackSettingsSheet
           open={stackSettingsOpen}
           onOpenChange={setStackSettingsOpen}
+          compactModels={stack?.compactModels ?? []}
           // 官方默认供应商使用已发布的不带前缀的模型。
           models={(stack?.subagentModels ?? []).filter(
             (model) =>

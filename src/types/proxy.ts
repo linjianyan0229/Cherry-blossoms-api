@@ -142,6 +142,7 @@ export interface ProxyStack {
   staleRevision?: string;
   /** Codex：聚合设置里「子代理模型」下拉的选项，发布 Stack 模型的成员按名单顺序。 */
   subagentModels?: ProxyStackSubagentModel[];
+  compactModels?: ProxyStackSubagentModel[];
 }
 
 /** 重启 Codex 守护进程的结果：`notRunning` 表示它没在运行，什么都没做。 */

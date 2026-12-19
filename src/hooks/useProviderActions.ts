@@ -30,6 +30,7 @@ import {
   useSwitchProviderMutation,
 } from "@/lib/query";
 import { usageKeys } from "@/lib/query/usage";
+import { apiKeyPoolUsageKeys } from "@/lib/query/apiKeyPool";
 import { routeSwitchNotification } from "@/utils/routeSwitchNotification";
 import { extractErrorMessage } from "@/utils/errorUtils";
 import { openclawKeys } from "@/hooks/useOpenClaw";
@@ -384,6 +385,10 @@ export function useProviderActions(
         }
         await queryClient.invalidateQueries({
           queryKey: ["providers", activeApp],
+        });
+        // Discard the old script's results, even if a request was in flight.
+        void queryClient.resetQueries({
+          queryKey: apiKeyPoolUsageKeys.provider(provider.id, activeApp),
         });
         // 🔧 保存用量脚本后，也应该失效该 provider 的用量查询缓存
         // 这样主页列表会使用新配置重新查询，而不是使用测试时的缓存

@@ -1,0 +1,13 @@
+{
+  "version": "4.0.73",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.73",
+  "items": [
+    {
+      "type": "new",
+      "zh": "供应商卡片分别显示多 API Key 查询到的额度",
+      "zh-TW": "供應商卡片分別顯示多 API Key 查詢到的額度",
+      "en": "Provider cards show the queried quota for each API key",
+      "ja": "プロバイダーカードに各 API キーの照会済み利用枠を表示します"
+    }
+  ]
+}

@@ -125,6 +125,8 @@ export interface UsageResult {
 export interface ApiKeyPoolUsage {
   keyId: string;
   name?: string;
+  /** False when the saved usage configuration only supports provider-level queries. */
+  perKeySupported?: boolean;
   result: UsageResult;
 }
 

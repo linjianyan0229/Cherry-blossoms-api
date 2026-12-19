@@ -143,7 +143,8 @@
     "quotaUnavailable": "利用枠を取得できないため、代替方式を使用します。",
     "quotaInvalid": "利用枠がなくなったか無効です。このキーをスキップします。",
     "unlimited": "利用枠は無制限",
-    "remaining": "残り：{{value}} {{unit}}"
+    "remaining": "残り：{{value}} {{unit}}",
+    "cardQuota": "API キーの残量"
   },
   "apiKeyInput": {
     "placeholder": "API Key を入力",

@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { ProviderIconBox } from "@/components/ProviderIconBox";
 import { HoverTip } from "@/components/ui/hover-tip";
 import UsageFooter from "@/components/UsageFooter";
+import { ApiKeyPoolQuotaFooter } from "@/components/providers/ApiKeyPoolQuotaFooter";
 import SubscriptionQuotaFooter from "@/components/SubscriptionQuotaFooter";
 import CopilotCliQuotaFooter from "@/components/CopilotCliQuotaFooter";
 import CopilotQuotaFooter from "@/components/CopilotQuotaFooter";
@@ -51,6 +52,7 @@ import {
 } from "@/utils/providerCapabilities";
 import { useProviderHealth } from "@/lib/query/failover";
 import { useUsageQuery } from "@/lib/query/queries";
+import { useApiKeyPoolUsageQuery } from "@/lib/query/apiKeyPool";
 import { resolveProviderIcon } from "@/utils/providerIcon";
 import { isWorkBuddyOfficial } from "@/components/providers/workbuddyOfficial";
 import { WorkBuddyOfficialAccountLine } from "@/components/providers/WorkBuddyOfficialAccountLine";
@@ -424,10 +426,26 @@ export function ProviderCard({
   // 获取用量数据以判断是否有多套餐，按用户配置刷新，不依赖供应商启用状态。
   const autoQueryInterval = provider.meta?.usage_script?.autoQueryInterval ?? 0;
 
-  // Copilot 额度由专用 footer 查询；展开判定必须复用脚本查询谓词，
-  // 因为禁用的 React Query observer 仍会返回同 key 的旧缓存。
-  const scriptUsageActive =
+  const canQueryUsage =
     usageEnabled && !isOfficial && !isOfficialSubscriptionUsage && !isCopilot;
+  const pool = provider.meta?.apiKeyPool;
+  const queryPool =
+    canQueryUsage &&
+    !isCodexOauth &&
+    !isXaiOauth &&
+    (appHas(appId, "localProxy") || appId === "claude-desktop") &&
+    provider.meta?.authBinding?.source !== "managed_account" &&
+    pool?.enabled === true &&
+    (pool.keys?.length ?? 0) > 0;
+  const poolUsage = useApiKeyPoolUsageQuery(provider.id, appId, {
+    enabled: queryPool,
+    autoQueryInterval,
+  });
+  // 账户级模板沿用原来的整卡额度。单个 Key 查询失败时保留其他 Key 的结果。
+  const hasApiKeyPoolQuota =
+    queryPool && poolUsage.data?.[0]?.perKeySupported !== false;
+  // 禁用的 observer 仍会收到旧缓存，展开判定也要用同一条件。
+  const scriptUsageActive = canQueryUsage && !hasApiKeyPoolQuota;
   const { data: usage } = useUsageQuery(provider.id, appId, {
     enabled: scriptUsageActive,
     autoQueryInterval,
@@ -739,6 +757,8 @@ export function ProviderCard({
                     />
                   )
                 ) : null
+              ) : hasApiKeyPoolQuota ? (
+                <ApiKeyPoolQuotaFooter query={poolUsage} />
               ) : hasMultiplePlans ? (
                 <span className="text-caption text-fg-2">
                   {t("usage.multiplePlans", {

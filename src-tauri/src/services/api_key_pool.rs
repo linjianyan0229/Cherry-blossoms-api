@@ -33,6 +33,8 @@ pub struct ApiKeyPoolUsage {
     pub key_id: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// False for account-level queries. A failed request for one key still supports per-key usage.
+    pub per_key_supported: bool,
     pub result: UsageResult,
 }
 
@@ -518,6 +520,7 @@ pub(crate) async fn query_pool_usage(
                 ApiKeyPoolUsage {
                     key_id: candidate.id,
                     name,
+                    per_key_supported: query.is_ok(),
                     result,
                 }
             })
@@ -736,6 +739,7 @@ mod tests {
         ApiKeyPoolUsage {
             key_id: id.into(),
             name: None,
+            per_key_supported: true,
             result,
         }
     }
@@ -903,6 +907,29 @@ mod tests {
             .unwrap()
             .code = "({})".into();
         assert!(resolve_query(&AppType::Claude, &provider).is_err());
+    }
+
+    #[tokio::test]
+    async fn account_quota_is_identified_without_querying_each_key() {
+        let mut provider = provider();
+        let script = provider
+            .meta
+            .as_mut()
+            .unwrap()
+            .usage_script
+            .as_mut()
+            .unwrap();
+        script.template_type = Some("newapi".into());
+        let candidates = [candidate("primary", "key-a"), candidate("second", "key-b")];
+        let rows = query_pool_usage(&AppType::Claude, &provider, &candidates, true).await;
+        assert_eq!(rows.len(), 2);
+        assert!(rows
+            .iter()
+            .all(|row| !row.per_key_supported && !row.result.success));
+        assert_eq!(
+            serde_json::to_value(&rows[0]).unwrap()["perKeySupported"],
+            false
+        );
     }
 
     #[test]
@@ -1121,7 +1148,9 @@ mod tests {
         assert_eq!(calls.load(Ordering::SeqCst), 2);
         let refreshed = query_pool_usage(&AppType::Claude, &provider, &candidates, true).await;
         assert_eq!(refreshed.len(), 2);
-        assert!(refreshed.iter().all(|entry| entry.result.success));
+        assert!(refreshed
+            .iter()
+            .all(|entry| entry.per_key_supported && entry.result.success));
         assert_eq!(calls.load(Ordering::SeqCst), 4);
         server.abort();
         let _ = server.await;

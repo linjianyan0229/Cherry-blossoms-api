@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.73] - 2026-12-19
+
+### Added / 新增
+
+- Show each API key's queried quota in multi-key provider cards when usage queries are enabled.
+  开启用量查询后，多 Key 供应商卡片会分别展示各 API Key 查询到的额度。
+
+See [v4.0.73 release notes](docs/release-notes/v4.0.73-zh.md).
+
 ## [4.0.72] - 2026-12-18
 
 ### Added / 新增

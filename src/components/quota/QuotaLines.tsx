@@ -323,7 +323,17 @@ export function QuotaLines({
       >
         {row.length === 1 ? (
           <span className="flex min-w-0 items-center gap-1">
-            <span className="min-w-0 truncate text-fg-2">
+            {row[0].prefix && (
+              <span className="min-w-0 truncate text-fg-3">
+                {row[0].prefix}:
+              </span>
+            )}
+            <span
+              className={cn(
+                "min-w-0 truncate text-fg-2",
+                row[0].prefix && "shrink-0 max-w-full",
+              )}
+            >
               <TonedText text={row[0].text} line={row[0]} />
             </span>
             <QuotaPaceBadge pace={singlePace} />

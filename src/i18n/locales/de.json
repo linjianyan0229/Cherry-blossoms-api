@@ -143,7 +143,8 @@
     "quotaUnavailable": "Kontingent nicht verfügbar; die Ersatzstrategie gilt.",
     "quotaInvalid": "Kontingent aufgebraucht oder ungültig; dieser Schlüssel wird übersprungen.",
     "unlimited": "Unbegrenztes Kontingent",
-    "remaining": "Verbleibend: {{value}} {{unit}}"
+    "remaining": "Verbleibend: {{value}} {{unit}}",
+    "cardQuota": "API-Key-Kontingente"
   },
   "apiKeyInput": {
     "placeholder": "API-Schlüssel eingeben",

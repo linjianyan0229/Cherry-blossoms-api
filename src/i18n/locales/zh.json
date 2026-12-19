@@ -143,7 +143,8 @@
     "quotaUnavailable": "无法获取可用额度，使用备选调度策略。",
     "quotaInvalid": "额度已耗尽或失效，调度时跳过此 Key。",
     "unlimited": "无限额度",
-    "remaining": "剩余：{{value}} {{unit}}"
+    "remaining": "剩余：{{value}} {{unit}}",
+    "cardQuota": "各 API Key 额度"
   },
   "apiKeyInput": {
     "placeholder": "请输入API Key",

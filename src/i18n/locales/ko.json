@@ -143,7 +143,8 @@
     "quotaUnavailable": "할당량을 조회할 수 없어 대체 전략을 사용합니다.",
     "quotaInvalid": "할당량이 소진되었거나 유효하지 않아 이 키를 건너뜁니다.",
     "unlimited": "무제한 할당량",
-    "remaining": "남은 할당량: {{value}} {{unit}}"
+    "remaining": "남은 할당량: {{value}} {{unit}}",
+    "cardQuota": "API 키 할당량"
   },
   "apiKeyInput": {
     "placeholder": "API 키를 입력하세요",

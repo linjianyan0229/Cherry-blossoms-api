@@ -3,6 +3,7 @@ import { renderHook, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useProviderActions } from "@/hooks/useProviderActions";
+import { apiKeyPoolUsageKeys } from "@/lib/query/apiKeyPool";
 import type { Provider, UsageScript } from "@/types";
 
 const toastSuccessMock = vi.fn();
@@ -824,9 +825,12 @@ describe("useProviderActions", () => {
       wrapper,
     });
 
+    const poolKey = apiKeyPoolUsageKeys.provider(provider.id, "claude");
+    queryClient.setQueryData(poolKey, [{ keyId: "old-key" }]);
     await act(async () => {
       await result.current.saveUsageScript(provider, script);
     });
+    expect(queryClient.getQueryData(poolKey)).toBeUndefined();
 
     expect(providersApiUpdateMock).toHaveBeenCalledWith(
       {

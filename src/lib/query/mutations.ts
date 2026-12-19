@@ -19,6 +19,7 @@ import { invalidateZcodeProviderCaches } from "@/hooks/useZcode";
 import { proxyKeys } from "@/lib/query/proxy";
 import { CLAUDE_DESKTOP_STATUS_QUERY_KEY } from "@/lib/query/queries";
 import { usageKeys } from "@/lib/query/usage";
+import { apiKeyPoolUsageKeys } from "@/lib/query/apiKeyPool";
 import { sessionKeys } from "@/lib/query/sessions";
 import { invalidatePiProviderCaches } from "@/lib/query/pi";
 import {
@@ -235,12 +236,20 @@ export const useUpdateProviderMutation = (appId: AppId) => {
     },
     onSuccess: async (provider, variables) => {
       await queryClient.invalidateQueries({ queryKey: ["providers", appId] });
+      // A saved key may have changed without changing its ID. Drop its old
+      // balance immediately and let the card refresh outside the save flow.
+      void queryClient.resetQueries({
+        queryKey: apiKeyPoolUsageKeys.provider(provider.id, appId),
+      });
       await queryClient.invalidateQueries({
         queryKey: usageKeys.script(provider.id, appId),
       });
       if (variables.originalId && variables.originalId !== provider.id) {
         await queryClient.invalidateQueries({
           queryKey: usageKeys.script(variables.originalId, appId),
+        });
+        queryClient.removeQueries({
+          queryKey: apiKeyPoolUsageKeys.provider(variables.originalId, appId),
         });
       }
       if (appId === "openclaw") {
@@ -315,8 +324,11 @@ export const useDeleteProviderMutation = (appId: AppId) => {
     mutationFn: async (providerId: string) => {
       await providersApi.delete(providerId, appId);
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, providerId) => {
       await queryClient.invalidateQueries({ queryKey: ["providers", appId] });
+      queryClient.removeQueries({
+        queryKey: apiKeyPoolUsageKeys.provider(providerId, appId),
+      });
 
       if (appId === "opencode") {
         await queryClient.invalidateQueries({

@@ -54,6 +54,8 @@ export type QuotaLineLive =
 
 export interface QuotaLine {
   key: string;
+  /** Optional name before the amount. Truncate long names before the amount. */
+  prefix?: string;
   /** 原始档位标识（调用方覆写 React `key` 时仍保留给时间进度计算使用） */
   tierName?: string;
   paceWindow?: QuotaTier["paceWindow"];

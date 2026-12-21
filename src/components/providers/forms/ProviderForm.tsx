@@ -618,6 +618,7 @@ function ProviderFormFull({
       },
     );
     setBillingMultiplier(initialData?.meta?.billingMultiplier ?? "");
+    setPeakPricing(initialData?.meta?.peakPricing);
     setLocalProxyHeadersOverride(
       formatRequestOverrideObject(
         initialData?.meta?.localProxyRequestOverrides?.headers,
@@ -901,6 +902,9 @@ function ProviderFormFull({
   const [billingMultiplier, setBillingMultiplier] = useState(
     initialData?.meta?.billingMultiplier ?? "",
   );
+  const [peakPricing, setPeakPricing] = useState(
+    initialData?.meta?.peakPricing,
+  );
   // 只有走本地路由的应用记得到按供应商的花费；官方卡的花费跟单价无关，不显示。
   const supportsBillingMultiplier =
     appHas(appId, "localProxy") && category !== "official";
@@ -999,15 +1003,17 @@ function ProviderFormFull({
         ? "openai_chat"
         : initialData?.meta?.apiFormat === "anthropic"
           ? "anthropic"
-          : initialData?.meta?.apiFormat === "openai_responses"
-            ? "openai_responses"
-            : (codexApiFormatFromWireApi(
-                extractCodexWireApi(
-                  typeof initialData?.settingsConfig?.config === "string"
-                    ? initialData.settingsConfig.config
-                    : "",
-                ),
-              ) ?? "openai_responses");
+          : initialData?.meta?.apiFormat === "gemini_native"
+            ? "gemini_native"
+            : initialData?.meta?.apiFormat === "openai_responses"
+              ? "openai_responses"
+              : (codexApiFormatFromWireApi(
+                  extractCodexWireApi(
+                    typeof initialData?.settingsConfig?.config === "string"
+                      ? initialData.settingsConfig.config
+                      : "",
+                  ),
+                ) ?? "openai_responses");
 
   const initialCodexCopilotApiFormat =
     initialData?.meta?.codexCopilotApiFormat ?? "auto";
@@ -1843,6 +1849,11 @@ function ProviderFormFull({
         )
       : [];
 
+  const agyRequiresEndpoint =
+    appId === "agy" &&
+    category !== "official" &&
+    agyGateway.wireProtocol === "openai";
+
   const appIssues = (): FormIssue[] => {
     const billingMultiplierIssues = (
       field: string,
@@ -1882,8 +1893,14 @@ function ProviderFormFull({
             ? [{ field: "geminiConfig", message: "" }]
             : []),
         ];
-      case "agy":
+      case "agy": {
+        // 空行保存时会忽略；同一 ID 的选项只能存一份，不能悄悄丢掉后面那行。
+        const rows =
+          category === "official"
+            ? []
+            : agyGateway.models.filter((row) => row.id.trim());
         return [
+          ...listedModelIssues(rows, (index) => rows[index].rowId),
           // agy 收到不合要求的上下文 / 输出上限时每次对话都报错
           ...(category === "official" ? [] : agyRowsWithIssue(agyGateway)).map(
             (row) => ({
@@ -1899,6 +1916,7 @@ function ProviderFormFull({
             ? [{ field: "agyConfigJson", message: "" }]
             : []),
         ];
+      }
       case "opencode": {
         if (!isAnyOmoCategory) return opencodeDefinitionIssues();
         const message = omoOtherFieldsError();
@@ -1942,6 +1960,14 @@ function ProviderFormFull({
         })
       : []),
     ...nameIssues(t, isNameEmpty ? "" : "-"),
+    ...(agyRequiresEndpoint && !geminiBaseUrl.trim()
+      ? [
+          {
+            field: "baseUrl",
+            message: t("providerForm.validation.urlRequired"),
+          },
+        ]
+      : []),
     ...appIssues(),
     ...(supportsSessionIdRotation && !requestConcurrency.valid
       ? [{ field: `${appId}-request-concurrency-count`, message: "" }]
@@ -2145,8 +2171,7 @@ function ProviderFormFull({
         if (!isCopilotProvider && !isXaiOauthProvider)
           askIfMissing(codexBaseUrl, codexApiKey);
       } else if (usesGeminiStyleForm(appId)) {
-        // agy 只填 Key 不填地址是合法用法（走 Google 默认 API）；不填 Key 的登录模式就是
-        // 官方卡，不该再存一张非官方的。
+        // agy 的 genai 可用 Google 默认地址，OpenAI 缺地址已在表单校验时拦下。
         askIfMissing(appId === "agy" ? undefined : geminiBaseUrl, geminiApiKey);
       }
       // Stack 布局：一个模型都没有的供应商加进 Stack 后不会出现在模型选择器里。
@@ -2632,6 +2657,8 @@ function ProviderFormFull({
       )
         nextMeta.billingMultiplier = billingMultiplier.trim();
       else delete nextMeta.billingMultiplier;
+      if (peakPricing === undefined) delete nextMeta.peakPricing;
+      else nextMeta.peakPricing = peakPricing;
     }
     payload.meta = nextMeta;
 
@@ -3132,6 +3159,10 @@ function ProviderFormFull({
               onBillingMultiplierChange={
                 supportsBillingMultiplier ? setBillingMultiplier : undefined
               }
+              peakPricing={peakPricing}
+              onPeakPricingChange={
+                supportsBillingMultiplier ? setPeakPricing : undefined
+              }
               localProxyHeadersOverride={localProxyHeadersOverride}
               onLocalProxyHeadersOverrideChange={setLocalProxyHeadersOverride}
               localProxyBodyOverride={localProxyBodyOverride}
@@ -3232,6 +3263,10 @@ function ProviderFormFull({
                 onBillingMultiplierChange={
                   supportsBillingMultiplier ? setBillingMultiplier : undefined
                 }
+                peakPricing={peakPricing}
+                onPeakPricingChange={
+                  supportsBillingMultiplier ? setPeakPricing : undefined
+                }
                 localProxyHeadersOverride={localProxyHeadersOverride}
                 onLocalProxyHeadersOverrideChange={setLocalProxyHeadersOverride}
                 localProxyBodyOverride={localProxyBodyOverride}
@@ -3270,7 +3305,9 @@ function ProviderFormFull({
               websiteUrl={geminiWebsiteUrl}
               isPartner={isGeminiPartner}
               partnerPromotionKey={geminiPartnerPromotionKey}
-              shouldShowSpeedTest={shouldShowSpeedTest}
+              shouldShowSpeedTest={shouldShowSpeedTest || agyRequiresEndpoint}
+              endpointRequired={appId !== "agy" || agyRequiresEndpoint}
+              endpointError={errorFor("baseUrl")}
               baseUrl={geminiBaseUrl}
               onBaseUrlChange={handleGeminiBaseUrlChange}
               isEndpointModalOpen={isEndpointModalOpen}
@@ -3390,6 +3427,7 @@ function ProviderFormFull({
           {appId === "agy" && category !== "official" && (
             <AgyGatewayFields
               actionsRef={agyActions}
+              errorFor={errorFor}
               value={agyGateway}
               onChange={setAgyGateway}
               apiKey={geminiApiKey}
@@ -3397,6 +3435,10 @@ function ProviderFormFull({
               billingMultiplier={billingMultiplier}
               onBillingMultiplierChange={
                 supportsBillingMultiplier ? setBillingMultiplier : undefined
+              }
+              peakPricing={peakPricing}
+              onPeakPricingChange={
+                supportsBillingMultiplier ? setPeakPricing : undefined
               }
             />
           )}

@@ -277,6 +277,10 @@ pub enum CodexCatalogToolProfile {
     /// (the transform drops it), so it is always disabled — see
     /// `codex_disables_web_search`.
     Anthropic,
+    /// Codex talks (through cc-switch's proxy) to a Gemini Native
+    /// `generateContent` gateway. Same tool surface constraints as `Anthropic`:
+    /// suppress freeform custom tools and disable Codex's hosted `web_search`.
+    GeminiNative,
 }
 
 impl CodexCatalogToolProfile {
@@ -289,6 +293,7 @@ impl CodexCatalogToolProfile {
     pub fn from_api_format(api_format: Option<&str>) -> Self {
         match api_format {
             Some("anthropic") => CodexCatalogToolProfile::Anthropic,
+            Some("gemini_native") => CodexCatalogToolProfile::GeminiNative,
             // Native (direct) Responses gateways reject Codex's freeform custom
             // tools (apply_patch, etc.); strip them via the NativeResponses profile.
             Some("openai_responses") => CodexCatalogToolProfile::NativeResponses,
@@ -1147,12 +1152,25 @@ pub const ANTHROPIC_WIRE_APIS: &[&str] = &[
     "claude",
 ];
 
+/// `wire_api` values that mean Gemini Native (`generateContent`), matched like [`CHAT_WIRE_APIS`].
+pub const GEMINI_NATIVE_WIRE_APIS: &[&str] = &[
+    "gemini_native",
+    "gemini-native",
+    "gemini",
+    "google_generative_ai",
+    "google-generative-ai",
+];
+
 pub fn is_chat_wire_api(value: &str) -> bool {
     CHAT_WIRE_APIS.contains(&value.trim().to_ascii_lowercase().as_str())
 }
 
 pub fn is_anthropic_wire_api(value: &str) -> bool {
     ANTHROPIC_WIRE_APIS.contains(&value.trim().to_ascii_lowercase().as_str())
+}
+
+pub fn is_gemini_native_wire_api(value: &str) -> bool {
+    GEMINI_NATIVE_WIRE_APIS.contains(&value.trim().to_ascii_lowercase().as_str())
 }
 
 pub fn codex_auth_has_login_material(auth: &Value) -> bool {
@@ -1810,12 +1828,12 @@ const CODEX_CLI_FIXED_CANDIDATES: &[&str] = &[
 
 /// macOS 桌面版的 bundle 名，新的在前：改名前叫 Codex.app，改名迁移有时会两份都留着
 /// （openai/codex#48052），这时 ChatGPT.app 是新的那份。
-const CODEX_DESKTOP_APP_BUNDLES: &[&str] = &["ChatGPT.app", "Codex.app"];
+pub(crate) const CODEX_DESKTOP_APP_BUNDLES: &[&str] = &["ChatGPT.app", "Codex.app"];
 
 /// bundle 里自带的 Codex CLI，新结构在前：`codex-cli/bin/codex` 是指向同目录 `CodexCLI.app`
 /// 的垫片脚本，更早的版本直接放在 `Resources/codex`。只装了桌面版的人 PATH 上没有 `codex`，
 /// 取 Codex 自带的模型列表只能靠它（#8087）。
-const CODEX_DESKTOP_CLI_IN_BUNDLE: &[&str] = &[
+pub(crate) const CODEX_DESKTOP_CLI_IN_BUNDLE: &[&str] = &[
     "Contents/Resources/codex-cli/bin/codex",
     "Contents/Resources/codex",
 ];
@@ -1826,7 +1844,8 @@ const CODEX_DESKTOP_CLI_IN_BUNDLE: &[&str] = &[
 const CODEX_DESKTOP_CLI_LINUX: &[&str] = &["usr/lib/chatgpt/resources/codex"];
 
 /// 新结构的 bundle 里，自带 CLI 的包描述（`version` 字段就是它的版本）。旧结构没有。
-const CODEX_DESKTOP_CLI_PACKAGE_IN_BUNDLE: &str = "Contents/Resources/codex-cli/codex-package.json";
+pub(crate) const CODEX_DESKTOP_CLI_PACKAGE_IN_BUNDLE: &str =
+    "Contents/Resources/codex-cli/codex-package.json";
 
 #[derive(serde::Serialize)]
 pub(crate) struct CodexDesktopInstallation {
@@ -2745,11 +2764,8 @@ fn load_codex_native_responses_template() -> Value {
 /// rejection bug.
 const CODEX_DEEPSEEK_OFFICIAL_CATALOG_HOSTS: &[&str] = &["deepseek.com"];
 
-/// Bundled copy of DeepSeek's official Codex models.json — the exact file
-/// their one-click integration script writes (api-docs.deepseek.com →
-/// quick_start/agent_integrations/codex): freeform apply_patch, GPT-5 harness
-/// base_instructions, low/high/max reasoning levels, web_search supported,
-/// 1m context. Declares `minimal_client_version` 0.144.0.
+/// Catalog from DeepSeek's official Codex setup script v1.7.0
+/// (api-docs.deepseek.com/quick_start/agent_integrations/codex).
 fn load_codex_deepseek_official_catalog_models() -> Vec<Value> {
     let text = include_str!("resources/codex_deepseek_catalog_template.json");
     let catalog: Value =
@@ -3385,19 +3401,21 @@ fn codex_catalog_from_specs_for_row(
     // ProxyChat and Copilot clone the bundled classic tool template so their
     // proxy paths retain custom<->function tool support.
     let template = match profile {
-        CodexCatalogToolProfile::NativeResponses | CodexCatalogToolProfile::Anthropic => {
-            load_codex_native_responses_template()
-        }
+        CodexCatalogToolProfile::NativeResponses
+        | CodexCatalogToolProfile::Anthropic
+        | CodexCatalogToolProfile::GeminiNative => load_codex_native_responses_template(),
         CodexCatalogToolProfile::ProxyChat | CodexCatalogToolProfile::Copilot => {
             load_codex_classic_tool_template()
         }
     };
     // 命中 OpenAI 官方条目的行照搬官方（写了目录之后 Codex 只认文件里的条目，通用模板
-    // 会顶掉 GPT 自己的提示词），其余行照旧按模板生成。Responses→Anthropic 的转换会丢掉
-    // 官方条目里的 custom 工具，这条路不照搬。Copilot 仍按自身的目录配置生成，
+    // 会顶掉 GPT 自己的提示词），其余行照旧按模板生成。Responses→Anthropic / Gemini Native
+    // 的转换会丢掉官方条目里的 custom 工具，这两条路不照搬。Copilot 仍按自身的目录配置生成，
     // 保留账号模型的上下文窗口和并行工具能力，而不是套用官方 GPT 的能力。
     let official = match profile {
-        CodexCatalogToolProfile::Anthropic | CodexCatalogToolProfile::Copilot => Vec::new(),
+        CodexCatalogToolProfile::Anthropic
+        | CodexCatalogToolProfile::GeminiNative
+        | CodexCatalogToolProfile::Copilot => Vec::new(),
         CodexCatalogToolProfile::NativeResponses | CodexCatalogToolProfile::ProxyChat => {
             codex_openai_official_models()
         }
@@ -3488,7 +3506,9 @@ pub(crate) fn codex_disables_web_search(
     profile: CodexCatalogToolProfile,
 ) -> bool {
     match profile {
-        CodexCatalogToolProfile::Anthropic | CodexCatalogToolProfile::Copilot => true,
+        CodexCatalogToolProfile::Anthropic
+        | CodexCatalogToolProfile::GeminiNative
+        | CodexCatalogToolProfile::Copilot => true,
         CodexCatalogToolProfile::NativeResponses => {
             !codex_catalog_model_specs(settings).is_empty()
                 && codex_native_gateway_rejects_web_search(config_text)

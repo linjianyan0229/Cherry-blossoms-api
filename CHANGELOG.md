@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.76] - 2026-12-21
+
+### Upstream integration / 上游同步
+
+- Merge 77 official CC Switch commits after `94ce2d697` through `411687cdb`, including upstream v4.0.57–v4.0.59. Add Gemini Native support for Codex, desktop restart prompts and quota pace settings.
+- 同步官方上游 77 个提交，涵盖 v4.0.57 至 v4.0.59 和后续主线更新。Codex 支持 Gemini 原生协议，新增桌面应用重启提示和额度消耗节奏开关。
+
+### Compatibility / 兼容适配
+
+- Preserve native compaction results on the original route and use portable summaries for redirected Codex Stack requests. Record API key labels, reasoning effort and pricing tiers together. Keep provider prices and concurrent request multipliers.
+- 普通路由保留原生压缩结果，聚合跨模型压缩继续生成可回放的摘要。请求日志同时记录 Key 备注、推理强度和计价档位，保留供应商自定义价格及并发倍率。
+
+See [v4.0.76 release notes](docs/release-notes/v4.0.76-zh.md).
+
 ## [4.0.75] - 2026-12-19
 
 ### Added / 新增
@@ -74,6 +88,110 @@ See [v4.0.71 release notes](docs/release-notes/v4.0.71-zh.md).
 
 The following entries retain the official upstream changelog content and dates. Their version numbers are independent of this fork's release history below.
 以下保留官方上游日志原文及日期，版本号与后续 fork 历史相互独立。
+
+#### Upstream [4.0.59] - 2026-12-19
+
+DeepSeek V4+ Flash and Pro requests are priced by peak and off-peak hours, on by default for the providers known to charge that way. Presets move to GLM-5.4, Step 5, Qwen4 Max, GPT-6.2 Sol and GPT-6.3 Astra, and several Claude Code and Claude Desktop presets declare their 1M context window. StepFun retired `step-5-preview` from Step Plan on 2026-12-18; saved providers are not changed and need `step-5` set by hand. Codex compaction works through native Responses relays that return their own compaction item. In-app RPM updates work on Fedora 45, but v4.0.58 and earlier need one manual install first. Other changes add the OpenDesign and Vercel Token Pass presets, price Gemini Helium, and hide DeepSeek Harness subagent sessions from the session list.
+
+**Stats**: 14 commits | 91 files changed | +3928 insertions | -379 deletions
+
+##### Added
+
+- **DeepSeek Peak Pricing** (refs #5296; 212616944, 11ea746c7): DeepSeek V4+ Flash / Pro requests are costed by the hour they started, for routed requests and session imports. A "DeepSeek peak pricing" switch in the advanced options of Claude Code, Claude Desktop, Codex, Grok Build and Antigravity providers controls it. It is on by default, by address, for DeepSeek, Alibaba Cloud Model Studio, MiniMax, ClinePass, Ollama Cloud, Command Code and OpenCode Go; a choice made by hand wins. Providers known to use other hours follow their own. The tier is stored in the existing `pricing_tier` column, so the schema is unchanged, and past requests are not recalculated. The request log marks the tier with a clock icon.
+- **OpenDesign Presets** (refs #8637; b04fbe30b): Added for Claude Code, Claude Desktop, Codex, OpenCode, OpenClaw, Hermes, Pi (and the apps derived from Pi), ZCode and CodeBuddy, listing only models included in the entry Go plan. Not verified with a real key.
+- **Vercel Token Pass Presets** (c3598f121): A second plan of the Vercel AI Gateway preset for Claude Code, Claude Desktop, Codex, Hermes, OpenClaw and Pi (and the apps derived from Pi), listing only models the pass covers. Not verified with a real key.
+- **Gemini Helium Price** (#10737; 0b7e5cba5): 1.50 input, 7.50 output and 0.075 cache read per million tokens. agy's `gemini-helium-tiered-*` IDs fall back to this price and are grouped with it in the model statistics.
+
+##### Changed
+
+- **1M Context and Default Models** (#9215; 2e40ec83d): The Kimi, Volcengine Doubao, Gemini Native, StepFun and Novita AI presets declare the 1M context window in Claude Code and Claude Desktop, and AtlasCloud does in Claude Code. In both apps StepFun defaults to `step-5`, Zhipu GLM to `glm-5.4` with `glm-5.3-flash` for the Haiku tier, and Gemini Native to `gemini-4-hydrogen`. OpenAI and Codex presets default to `gpt-6.2-sol` and add `gpt-6.3-astra`. The NewAPI default models are refreshed.
+- **GLM-5.4, Step 5 and Qwen4 Max** (#10749; 57faa2102): Zhipu GLM presets in the other apps default to or list `glm-5.4` first and keep `glm-5.3`. `step-5` replaces `step-5-preview` as the StepFun default, with its reasoning effort passed through in chat conversion. `qwen4-max` is added to the Token Plan presets only, as their default.
+- **Long-Context Icon** (19b4ae51f): The "Long context" tag in the request log is now a small icon after the cost, and the surcharges are listed line by line in a hover tip. Both pricing icons come from a shared `PricingMark` component.
+- **Docs**: The manual covers DeepSeek peak pricing, the one-time manual install on Fedora 45, subagent sessions and the CLI needed for CodeBuddy sign-in.
+
+##### Fixed
+
+- **Codex Compaction Through Native Responses Relays** (#10747, fixes #10746; 8b57c574d): A compaction item with encrypted content returned by the upstream is forwarded unchanged instead of being reported as `compaction_summary_empty`. Tools declared inside the input items are detected when the summary turn sets `tool_choice` to none, and it is no longer sent for empty tool lists.
+- **RPM Updates on Fedora 45** (#10755, fixes #10754; e44e00220): After the updater verifies the minisign signature, the package is installed with `rpm -U --nosignature`; digest checks stay on. rpm's own errors are reported directly, and the graphical sudo fallback runs only when pkexec cannot authorize.
+- **Linux Terminal Detection** (#10736; 783cf7dce): PATH is scanned directly for an executable file, so terminals are found on systems without the `which` command.
+- **CLI Upgrades in Unusual Paths** (#10735; 7f8215ee7): On macOS and Linux, install paths are quoted unless they only use safe characters; only paths with spaces were quoted before.
+- **DeepSeek Harness Subagent Sessions** (refs #10740; ac78878b1): Sessions whose header has `origin: "subagent"` or a `delegationDepth` above 0 are left out of the session list. Their usage is still imported.
+- **CodeBuddy Sign-In Without the CLI** (refs #10653; 96a8a8b61): When the terminal cannot find `codebuddy` either, it explains that CodeBuddy CLI has to be installed from the Apps page instead of only showing "command not found".
+
+#### Upstream [4.0.58] - 2026-12-18
+
+Codex and Grok Build can use a Gemini Native (generateContent) upstream in routing and aggregation modes. The request log records each request's reasoning effort and marks Codex Fast and long-context pricing. Claude Code's `/model` works again on GitHub Copilot providers, Skills synced to Antigravity are copied on every platform because agy 1.5.29 no longer reads outside links, and multi-source version checks on the Apps page no longer stall on restricted networks. Other changes make quota pace badges easier to read, let DeepSeek Harness pre-releases update in one click, default the LongCat presets to LongCat-2.5, price Mistral Small 4 and LongCat, and fix fresh Oh My Pi installs, valid TOML with smart quotes, duplicate CLI rows under NVM for Windows 2.x and SQL export cancellation.
+
+**Stats**: 21 commits | 111 files changed | +9283 insertions | -743 deletions
+
+##### Added
+
+- **Gemini Native Upstream for Codex and Grok Build** (#10368, closes #10300; 2f4b9abbe): Gemini Native (generateContent / streamGenerateContent) is available as an upstream protocol in routing and aggregation modes, with Responses ↔ Gemini conversion, thoughtSignature replay, usage and cache accounting, and standalone compaction.
+- **Per-Request Reasoning Effort** (#8220, refs #8206; ae62da59a): The reasoning effort of each request is recorded from routed traffic and session logs (Codex, Claude, Grok Build, Kimi, OpenCode, Pi) and shown on hover over the model name and in the request details. Retained session rows are backfilled once. The new nullable columns do not bump the schema version.
+- **Codex Fast and Long-Context Labels** (c38262344): A nullable `proxy_request_logs.pricing_tier` column (fast / long_context) is written by routed requests, Codex session imports and the legacy repricing pass. Fast is stacked onto the provider multiplier inside `log_with_calculation`. The request log shows a lightning bolt after the model name for Fast requests and a long-context tag next to the cost, and the detail panel splits the cost into long-context rates, Fast ×2 and the provider multiplier. Older session rows get labels at query time; older routed rows stay unlabelled.
+
+##### Changed
+
+- **Quota Pace Badges** (f1b8f3f6a): Roomy and on-pace badges show the word alone; fast and rapid badges show when the quota runs out at the window's average burn rate ("Out in ~40m"), counted from the query time. Untouched tiers without a reset time count as roomy and draw no pace marker. The card's quota column lays its rows out as one aligned table.
+- **DeepSeek Codex Catalog** (#10687; e2bb4567a): The bundled catalog follows DeepSeek's official Codex setup script v1.7.0; DeepSeek V4 Flash uses the new instructions template and native tool search again.
+- **LongCat Presets** (9f8bed5d2): Claude Code, Claude Desktop, Codex, Hermes, OpenCode, OpenClaw, Pi (and the apps derived from Pi) default to `LongCat-2.5` instead of `LongCat-2.0`, and CodeBuddy instead of `LongCat-2.5-Preview`. Image input and a 262144 output limit are declared where the app needs it; OpenClaw's cost block matches the official price. Saved providers are unchanged.
+- **Built-in Prices** (60eb38811, refs #10574): Added `mistral-small-2603`, `longcat-2.5` and `longcat-2.0` (0.30/1.20/0.006), and corrected `mistral-small-4` to 0.15/0.60 with cache read at 0.015; a repair entry updates rows still on the old values.
+- **Usage Help Tooltips** (#10728; 0629b22c8): The speed and first-token help cards on the Usage page give a one-line definition plus separate "Routed" and "≈ Estimated" rows in all eight locales, keeping every threshold and caveat.
+- **Docs** (#10639; 217361c76): The contributing guides state that CI runs Rust tests with cargo-nextest while local development uses cargo test. The manual covers the Gemini Native upstream for Codex, the Fast and long-context labels, the pace badges and Antigravity Skills sync.
+
+##### Fixed
+
+- **Claude Code `/model` on Copilot** (fixes #10726; d4e8b7cf6): The Copilot optimizer treated Claude Code's one-token "Hi" model validation probe as warmup and rewrote it to the retired `gpt-5-mini`, so every switch failed with "model not changed". Only the "." startup probe is still treated as warmup; the validation probe goes to the selected model at the cost of one premium request per switch.
+- **Non-String Tool Enums on Gemini** (refs #10706; 1822a96fe): `enum` counts as a simple keyword only when all values are strings; other tool declarations are sent through `parametersJsonSchema`, so tools with integer or boolean enums no longer make Gemini reject every turn. String-only enums produce the same request bytes as before.
+- **Antigravity Skills** (b82ef6082): agy 1.5.29 blocks Skills in `~/.gemini/config/skills` that link outside it. Skills are now copied into Antigravity on every platform, and the startup repair converts links left by earlier versions into copies everywhere. Links pointing anywhere other than the managed copy are left alone.
+- **Version Checks** (#10695, #10713, #10721, fixes #10692; 4b7132360, 23b86b1d6, 1e39b90f1): CLIs with a fallback source give the official source a 2 s head start, then query the fallback within a 15 s overall cap. OpenCode npm and Hermes prefer the primary result whenever it arrives within the cap, with the fallback prefetched after 2 s.
+- **Windows Installs** (#10695, #10713, #10721): Silent installs pass `ssl-revoke-best-effort` to curl.exe through a per-run `CURL_HOME`, honour the user's curlrc in the locations curl reads (including Scoop shims), and the CLIXML cleaner keeps plain-text errors outside the `<Objs>` block.
+- **NVM for Windows 2.x Duplicates** (refs #10710; 71f10f083): A launcher byte-identical to the nvm root's `proxy.exe` is resolved to the single installed version it forwards to before deduplication, so claude, codex, opencode, dsh and copilot are no longer listed twice with an uninstallable "Unknown source" row.
+- **npm Pre-Release Updates** (fc43d2b0d): An npm pre-release copy may update when the plan pins an exact pre-release version, so DeepSeek Harness (rc-only) gets one-click updates. Unpinned plans, stable targets and Volta stay manual. "Update guide" is renamed "Update manually" in all eight locales.
+- **Stale Codex Model Notice** (#10679; 1ec76c073): Dismissal is remembered outside the mode panel and keyed by `staleRevision`, so switching apps no longer brings the notice back while a real catalog round trip or account change still does.
+- **Fresh Oh My Pi Installs** (#10699, fixes #10696; c85273670): A `providers: {}` header in models.yml is treated like a null header, so enabling the first provider no longer fails with "cannot safely edit".
+- **TOML Smart Quotes** (#10636, refs #8559; 348e90d86): Documents that already parse as valid TOML are returned unchanged, and a single-line ASCII-quoted string starting with smart quotes is no longer mistaken for a triple-quoted delimiter.
+- **SQL Export Cancellation** (#10640; 74b260e0e): Cancelling the save dialog ends the export quietly; dialog and write failures are still reported.
+
+#### Upstream [4.0.57] - 2026-12-17
+
+Kimi presets move to K3.1 Pro before Kimi For Coding drops `k3` and `k3-256k` from its plan on 2026-12-18 20:00 (UTC+8); saved providers are not changed. Codex Persistent Mode no longer breaks the upstream prompt cache on Chat and Anthropic conversions. The Apps page updates CLIs in custom npm directories in place and detects DeepSeek Harness Desktop with its bundled CLI. Model prices and metadata can come from modelinfo.dev instead of models.dev, and the quota pace indicators can be turned off. Other changes remove two obsolete Claude Code toggles, add the ModelGo and OpenKodo presets, correct built-in Qwen and StepFun prices, read loosely typed usage numbers from Chat upstreams, stop replaying POST requests that may already have been delivered, and let long menus and dialogs scroll.
+
+**Stats**: 36 commits | 163 files changed | +9588 insertions | -1709 deletions
+
+##### Added
+
+- **modelinfo.dev as a Pricing Source** (#10623; 8ffd326c0, cef2d73a7): A Pricing source selector on the Pricing tab switches manual import, automatic sync and model metadata completion between models.dev (default) and modelinfo.dev. Only the selected source is downloaded, and each keeps its own model selection. Models excluded from automatic sync stay excluded after switching, and cache prices modelinfo.dev does not publish keep the stored value instead of becoming 0.
+- **DeepSeek Harness Desktop** (#10598, fixes #10567; 90266a60a): The Apps page shows the desktop app's version and install path, and links to its download page. The `dsh` CLI bundled with it is recognized and no longer offered an npm upgrade or uninstall.
+- **Quota Pace Setting** (#10677, closes #10674; 7761fd228, c425ebb13): Settings → General → Appearance → Quota pace shows the pace badges and time markers everywhere (default), in the tray only, in the app only, or nowhere.
+- **ModelGo Presets** (89102015a, 193ac16b4, 56723a5f6): Added as a sponsor for every app except Gemini CLI. Antigravity uses the OpenAI wire protocol, because the Gemini models are served over Chat Completions only; this preset has not been verified with a real key.
+- **OpenKodo Presets and Plan Usage** (4af4b48d9, a40a62c92): Presets list only the models included in every plan, and provider cards can show the 5-hour, 7-day and monthly usage.
+
+##### Changed
+
+- **Kimi Presets** (b69c327f7): Codex presets for Kimi For Coding replace `k3` and `k3-256k` with `k3.1-pro` and `k3.1-pro-highspeed`; `kimi-for-coding` stays the default. Codex presets for the open platform default to `kimi-k3.1-pro`, add the HighSpeed model and keep `kimi-k3`. Open platform presets in the other apps drop the K2 models that Kimi retires at the end of December. MiniMax Code gains the Kimi K3 models.
+- **Claude Code Toggles Removed** (209cfa552, 40ada7228, refs #9442): The Tool Search and Artifact toggles no longer change anything useful, because Claude Code loads MCP tools on demand since 2.1.304 and fixed the Artifact schema in 2.1.268. Existing values are kept and stay provider-specific. The auto mode toggle now says that Claude Code's local check ends by February 16, 2027.
+- **DMXAPI Sponsorship Removed** (bd448f2ff): The README entries, promotion copy and partner flag are gone; the presets and saved providers are unchanged.
+- **Built-in Prices** (2926565cf): New rows for `mistral-large-4`, `deepseek-v4.1-flash-1214`, `minimax-m4-highspeed` and `step-5`. Several Qwen and StepFun rows are corrected to the official list prices. Prices edited by users are kept.
+- **Docs** (#10662; 15eeacc03): CONTRIBUTING lists `pnpm knip` among the pre-submit checks and the current Node version, and the Chinese manual describes where third-party Codex keys are stored correctly. The manual covers the Pricing source and Quota pace settings.
+- **Tests** (b19e77be5): The install command tests no longer depend on machine speed.
+
+##### Fixed
+
+- **Prompt Cache in Codex Persistent Mode** (#10650, fixes #10649; b29d60af5): The `<current_time_reminder>` message Codex adds before nearly every request was merged into the system prompt on Chat and Anthropic conversions, which invalidated the cached prefix each time. It now stays where it appeared. Measured cache hit rate after the first request went from 35% to 95% on DeepSeek V4 Pro and from 56% to 94% on Kimi K3.
+- **Codex Replies Failing with "null"** (a6bae867c): Chat Completions chunks that carry `"error": null` are no longer treated as an upstream failure.
+- **Zero Usage from Chat Upstreams** (#10673, fixes #8791; aa8d9da17): Streamed usage written as strings, floats or null is parsed when converting Chat Completions to the Anthropic format instead of dropping the whole chunk, and an all-zero trailing chunk no longer replaces earlier usage.
+- **Tool Search in Aggregation Mode** (98567666f, refs #9442): `ENABLE_TOOL_SEARCH` set to `"false"` on any aggregated provider now turns Tool Search off for the whole list; it used to be dropped.
+- **Leftover Empty Claude Environment Variables** (f22d739bc, refs #10625): Removing the keys blanked by a switch is retried after 2, 10, 60 and 300 seconds when `settings.json` cannot be replaced, which happens on Windows while the file is in use.
+- **CLI Updates on the Apps Page** (#10630, fixes #10626; 94ce2d697, 901a45bc8, 5f62d5ee4): CLIs in custom npm prefixes and Yarn global installs are updated in place instead of getting a second copy in the default prefix. GitHub Copilot CLI pre-release versions, the official MSI and native installs are recognized, with a WinGet pre-release channel; MSI copies show the Update guide instead of an Update button. Hermes' launcher and Windows directory are recognized, mise shims are resolved, and OpenClaw installed with Homebrew shows new versions.
+- **Automatic Sync Skipped Common GPT Models** (70b2b0b65): `-healthcare` and `-legal` editions no longer take up the six slots per model family. They still sync when selected explicitly.
+- **Antigravity Quota Opened a Browser** (#10246, refs #10066; 1442f297c): When agy cannot refresh its sign-in, the background quota query no longer opens a browser or waits for the 30-second timeout; it reports the sign-in as expired.
+- **Repeated POST Requests** (#10642; 17aca2bed): On direct upstream connections, a POST that may already have been delivered is no longer sent again at the transport level. Provider failover is unchanged.
+- **Stalled Upstream Error Bodies** (#10641; 334d06ff2): Reading an upstream error body is limited to 10 seconds, so a stalled body no longer blocks failover.
+- **Status Codes from Local Routing** (#10661; eb04ad7d5): Request bodies that are not valid JSON return 400 instead of 500, and logged statuses for oversized bodies match the actual response.
+- **Universal Provider Sync Failures** (#10664; 815d27005, 0cefa5d9d): When duplicating or editing a universal provider saves but fails to sync, a warning is shown and the list is refreshed, instead of reporting that the whole action failed.
+- **Database Restore** (#10643; 792a5afbe, ea7bd2f57): A restore that succeeds but cannot sync to the app configs shows a warning with the safety backup ID, and toasts keep their line breaks.
+- **Long Menus and Dialogs** (a66f88621, c0ec2d700, refs #10631, #10652): Dropdown menus taller than the window scroll, and the prompt copy and session delete dialogs keep their buttons visible in short windows.
 
 #### Upstream [4.0.56] - 2026-12-15
 

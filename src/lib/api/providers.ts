@@ -39,6 +39,10 @@ export interface SwitchResult {
   codexHistorySplit?: CodexHistorySplitHint;
 }
 
+export interface ProviderMutationResult {
+  clientConfigChanged: boolean;
+}
+
 export interface OpenTerminalOptions {
   cwd?: string;
   /** 启动时跳过权限确认：Claude Code 与 agy 加 `--dangerously-skip-permissions`，Codex 加 `--dangerously-bypass-approvals-and-sandbox` */
@@ -122,7 +126,7 @@ export const providersApi = {
     appId: AppId,
     addToLive?: boolean,
     editorSave?: ProviderEditorSave,
-  ): Promise<boolean> {
+  ): Promise<ProviderMutationResult> {
     return await invoke("add_provider", {
       provider,
       app: appId,
@@ -136,7 +140,7 @@ export const providersApi = {
     appId: AppId,
     originalId?: string,
     editorSave?: ProviderEditorSave,
-  ): Promise<boolean> {
+  ): Promise<ProviderMutationResult> {
     return await invoke("update_provider", {
       provider,
       app: appId,
@@ -165,7 +169,7 @@ export const providersApi = {
     });
   },
 
-  async delete(id: string, appId: AppId): Promise<boolean> {
+  async delete(id: string, appId: AppId): Promise<ProviderMutationResult> {
     return await invoke("delete_provider", { id, app: appId });
   },
 

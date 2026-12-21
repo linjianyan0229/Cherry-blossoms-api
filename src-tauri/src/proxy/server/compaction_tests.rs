@@ -19,6 +19,13 @@ fn sse(events: Vec<Value>) -> axum::response::Response {
 }
 
 fn reply(path: &str, body: &Value) -> axum::response::Response {
+    if path.ends_with(":streamGenerateContent") {
+        let response = json!({"candidates":[{"content":{"role":"model","parts":[{"text":"summary"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":9,"candidatesTokenCount":3}});
+        if body.to_string().contains("buffered reply") {
+            return Json(response).into_response();
+        }
+        return sse(vec![response]);
+    }
     if path.ends_with("/chat/completions") {
         return sse(vec![
             json!({"id":"chat1","choices":[{"index":0,"delta":{"content":"summary"},"finish_reason":"stop"}]}),
@@ -119,6 +126,7 @@ async fn codex_compaction_stack_end_to_end() {
         ("native", "openai_responses"),
         ("chat", "openai_chat"),
         ("anth", "anthropic"),
+        ("gemini", "gemini_native"),
         ("route", "openai_responses"),
     ] {
         let provider = Provider::with_id(
@@ -149,7 +157,7 @@ async fn codex_compaction_stack_end_to_end() {
         codex.mode = Some(Mode::Proxy);
         codex.proxy_route = Some("route".into());
         codex.stack.enabled = true;
-        for id in ["session", "native", "chat", "anth"] {
+        for id in ["session", "native", "chat", "anth", "gemini"] {
             codex.stack.members.push(id.into());
             codex.stack.keys.insert(id.into(), id.into());
         }
@@ -200,12 +208,30 @@ async fn codex_compaction_stack_end_to_end() {
         assert_one_summary(&text);
     }
 
+    configure(Some("ccs-gemini/gemini-model"));
+    let gemini_path = "/gemini/v1beta/models/gemini-model:streamGenerateContent?alt=sse";
+    for instructions in ["streamed reply", "buffered reply"] {
+        let mut request = trigger.clone();
+        request["instructions"] = json!(instructions);
+        let text = send("", &request).await.unwrap().text().await.unwrap();
+        let (url, body) = seen.lock().await.pop().unwrap_or_else(|| panic!("{text}"));
+        assert_eq!(url, gemini_path, "{text}");
+        assert!(body.to_string().contains("CONTEXT CHECKPOINT COMPACTION"));
+        assert!(body.to_string().contains(instructions));
+        assert_one_summary(&text);
+    }
+
     configure(Some("ccs-native/native-model"));
     let mut local = trigger.clone();
     local["input"][1] = json!({"role":"user","content":COMPACT_PROMPT});
+    local["tools"] = json!([]);
+    local["tool_choice"] = json!("auto");
+    local["parallel_tool_calls"] = json!(false);
     let text = send("", &local).await.unwrap().text().await.unwrap();
     assert!(text.contains("summary") && !text.contains("ccswitch-compaction"));
-    assert_eq!(seen.lock().await.pop().unwrap().0, "/native/v1/responses");
+    let (url, body) = seen.lock().await.pop().unwrap();
+    assert_eq!(url, "/native/v1/responses");
+    assert!(body.get("tool_choice").is_none() && body.get("parallel_tool_calls").is_none());
     let normal = json!({"model":"ccs-session/session-model","input":[user]});
     send("", &normal).await.unwrap().text().await.unwrap();
     assert_eq!(seen.lock().await.pop().unwrap().0, "/session/v1/responses");
@@ -217,7 +243,7 @@ async fn codex_compaction_stack_end_to_end() {
         let value: Value = response.json().await.unwrap();
         let (url, body) = seen.lock().await.pop().unwrap();
         assert_eq!(url, "/native/v1/responses?x=1");
-        assert_eq!(body["tool_choice"], "none");
+        assert!(body.get("tool_choice").is_none());
         assert!(body.pointer("/text/format").is_none());
         assert_eq!(body["input"][2], codex_compaction::compaction_prompt_item());
         assert_eq!(value["object"], "response.compaction", "{value}");
@@ -233,6 +259,7 @@ async fn codex_compaction_stack_end_to_end() {
     for (model, path) in [
         ("ccs-chat/chat-model", "/chat/v1/chat/completions"),
         ("ccs-anth/anth-model", "/anth/v1/messages"),
+        ("ccs-gemini/gemini-model", gemini_path),
     ] {
         configure(Some(model));
         let value: Value = send("/compact", &trigger)
@@ -322,7 +349,7 @@ async fn codex_compaction_stack_end_to_end() {
     configure(Some("gpt-official"));
     let mut request = trigger.clone();
     request["instructions"] = json!("reject choice");
-    request["tools"] = json!([]);
+    request["tools"] = json!([{"type":"function","name":"shell"}]);
     let text = send("", &request).await.unwrap().text().await.unwrap();
     assert_one_summary(&text);
     let requests = std::mem::take(&mut *seen.lock().await);

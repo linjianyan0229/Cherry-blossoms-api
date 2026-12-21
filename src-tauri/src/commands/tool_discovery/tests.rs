@@ -607,6 +607,25 @@ mod anchored_upgrade {
             infer_install_source_for_install("hermes", &nix_profile, &nix_profile),
             "nix"
         );
+        // npm may use `~/.openclaw` as its prefix; npm still owns that copy.
+        let prefix = home.canonicalize().unwrap().join(".openclaw");
+        let package = prefix.join("lib/node_modules/openclaw");
+        std::fs::create_dir_all(&package).unwrap();
+        std::fs::create_dir_all(prefix.join("bin")).unwrap();
+        std::fs::write(
+            package.join("package.json"),
+            r#"{"name":"openclaw","version":"2026.12.1","bin":{"openclaw":"openclaw.mjs"}}"#,
+        )
+        .unwrap();
+        let openclaw_real = package.join("openclaw.mjs");
+        std::fs::write(&openclaw_real, "").unwrap();
+        let openclaw = prefix.join("bin/openclaw");
+        std::os::unix::fs::symlink(&openclaw_real, &openclaw).unwrap();
+        assert_eq!(
+            infer_install_source_for_install("openclaw", &openclaw, &openclaw_real),
+            "npm"
+        );
+
         let other = home.join("other/bin/hermes");
         assert_eq!(
             infer_install_source_for_install("hermes", &other, &other),
@@ -2045,6 +2064,58 @@ fn run_windows_tool_version_command_accepts_canonicalized_cmd_path() {
     );
 }
 
+/// #10567：桌面版自带的 `dsh` 不能走 npm 升级，否则会另装一份。
+#[test]
+fn dsh_desktop_cli_is_recognized_and_never_upgraded_here() {
+    let dir = tempfile::tempdir().unwrap();
+    for (cli, name) in [
+        ("DeepSeek Harness.app/Contents/Resources/runtime/cli", "dsh"),
+        ("DeepSeek Harness/resources/runtime/cli", "dsh.cmd"),
+    ] {
+        let cli = dir.path().join(cli);
+        let real = cli.join("bin").join(name);
+        std::fs::create_dir_all(real.parent().unwrap()).unwrap();
+        std::fs::write(&real, "#!/bin/sh\n").unwrap();
+        let launcher = dir.path().join("usr/local/bin/dsh");
+        assert_ne!(
+            infer_install_source_for_tool("dsh", &launcher, &real),
+            "desktop"
+        );
+
+        std::fs::write(cli.join("command-manager.js"), "").unwrap();
+        assert_eq!(
+            infer_install_source_for_tool("dsh", &launcher, &real),
+            "desktop"
+        );
+        assert_ne!(
+            infer_install_source_for_tool("codex", &launcher, &real),
+            "desktop"
+        );
+        assert!(
+            !super::super::tool_version::installation_supports_update_check(
+                "dsh",
+                &launcher,
+                &real,
+                Some("0.2.2-rc.5"),
+            )
+        );
+        let install = ToolInstallation {
+            path: launcher.to_string_lossy().into_owned(),
+            version: Some("0.2.2-rc.5".into()),
+            runnable: true,
+            error: None,
+            exited_with_error: false,
+            source: "desktop".into(),
+            is_path_default: true,
+            real,
+        };
+        assert_eq!(
+            super::super::tool_lifecycle_command::resolve_update_command("dsh", &[install]),
+            super::super::tool_lifecycle_command::UpdateCommand::Unmanaged
+        );
+    }
+}
+
 #[test]
 fn opencode_desktop_sidecar_needs_the_gui_layout() {
     let dir = tempfile::tempdir().unwrap();
@@ -2822,5 +2893,80 @@ fn copilot_windows_msi_is_classified_as_msi() {
     assert_eq!(
         infer_install_source_for_install("copilot", &msi_exe, &real),
         "msi"
+    );
+}
+
+#[test]
+fn nvm_windows_proxy_resolves_to_its_single_install() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let root = temp.path().canonicalize().expect("canonical tempdir");
+    let shim = root.join(".shim");
+    let version = root.join("installs").join("v26.13.1");
+    std::fs::create_dir_all(&shim).expect("shim dir");
+    std::fs::create_dir_all(&version).expect("version dir");
+    std::fs::write(root.join("proxy.exe"), b"nvm proxy").expect("proxy");
+    let proxy = shim.join("opencode.exe");
+    std::fs::write(&proxy, b"nvm proxy").expect("proxy copy");
+    let npm = tool_executable_candidates("opencode", &version).remove(0);
+    std::fs::write(&npm, b"@echo off").expect("npm shim");
+    let search_paths = vec![shim.clone(), version.clone()];
+
+    // The only install belongs to a Node version that is not in use.
+    assert_eq!(
+        nvm_windows_proxy_target("opencode", &proxy, &proxy, std::slice::from_ref(&shim)),
+        None
+    );
+
+    let mut path_default = Some(proxy.clone());
+    let (path, real) = resolve_nvm_windows_proxy_install(
+        "opencode",
+        proxy.clone(),
+        proxy.clone(),
+        &search_paths,
+        &mut path_default,
+    );
+    assert_eq!(path, npm);
+    assert_eq!(real, npm);
+    assert_eq!(path_default, Some(npm.clone()));
+
+    // Another tool installed only in some other place keeps its proxy.
+    assert_eq!(
+        nvm_windows_proxy_target("codex", &proxy, &proxy, &search_paths),
+        None
+    );
+
+    // Two Node versions with the tool: which one the proxy runs is unknown.
+    let other = root.join("installs").join("v24.0.0");
+    std::fs::create_dir_all(&other).expect("other version");
+    let other_npm = tool_executable_candidates("opencode", &other).remove(0);
+    std::fs::write(&other_npm, b"@echo off").expect("other npm shim");
+    let mut path_default = Some(proxy.clone());
+    let (path, _) = resolve_nvm_windows_proxy_install(
+        "opencode",
+        proxy.clone(),
+        proxy.clone(),
+        &search_paths,
+        &mut path_default,
+    );
+    assert_eq!(path, proxy);
+    assert_eq!(path_default, Some(proxy.clone()));
+    std::fs::remove_file(&other_npm).expect("remove other npm shim");
+
+    // A real binary that merely sits next to an nvm root is not a proxy.
+    std::fs::write(&proxy, b"real opencode").expect("real binary");
+    assert_eq!(
+        nvm_windows_proxy_target("opencode", &proxy, &proxy, &search_paths),
+        None
+    );
+    std::fs::write(&proxy, b"nvm proxy").expect("proxy copy");
+    let launcher = shim.join("opencode.cmd");
+    std::fs::write(&launcher, b"nvm proxy").expect("non-exe copy");
+    assert_eq!(
+        nvm_windows_proxy_target("opencode", &launcher, &launcher, &search_paths),
+        None
+    );
+    assert_eq!(
+        nvm_windows_proxy_target("opencode", &proxy, &proxy, &search_paths),
+        Some(npm)
     );
 }

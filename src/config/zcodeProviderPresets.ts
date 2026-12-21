@@ -57,6 +57,7 @@ export const zcodeProviderPresets: ZCodeProviderPreset[] = [
         apiKey: "",
       },
       models: {
+        "GLM-5.4": { name: "GLM-5.4" },
         "GLM-5.3": { name: "GLM-5.3" },
         "GLM-5.3-Flash": { name: "GLM-5.3 Flash" },
       },
@@ -86,6 +87,7 @@ export const zcodeProviderPresets: ZCodeProviderPreset[] = [
         apiKey: "",
       },
       models: {
+        "GLM-5.4": { name: "GLM-5.4" },
         "GLM-5.3": { name: "GLM-5.3" },
         "GLM-5.3-Flash": { name: "GLM-5.3 Flash" },
       },
@@ -324,6 +326,86 @@ export const zcodeProviderPresets: ZCodeProviderPreset[] = [
     isPartner: true,
     partnerPromotionKey: "modelgo",
     icon: "modelgo",
+    templateValues: {
+      apiKey: {
+        label: "API Key",
+        placeholder: "",
+        editorValue: "",
+      },
+    },
+  },
+  {
+    // https://openkodo.ai/docs/api (Chat Completions, base URL ends in /v1).
+    // Only models every plan includes; limits from api.openkodo.ai/api/public/models.
+    name: "OpenKodo",
+    websiteUrl: "https://openkodo.ai",
+    apiKeyUrl: "https://openkodo.ai/dashboard/keys",
+    settingsConfig: {
+      name: "OpenKodo",
+      kind: "openai-compatible",
+      enabled: true,
+      source: "custom",
+      options: {
+        baseURL: "https://api.openkodo.ai/v1",
+        apiKey: "",
+      },
+      models: {
+        "deepseek-v4.1-flash-1214": {
+          name: "DeepSeek V4.1 Flash",
+          limit: { context: 1000000, output: 65536 },
+        },
+        "glm-5.3": {
+          name: "GLM-5.3",
+          limit: { context: 1000000, output: 131072 },
+        },
+        "glm-5.3-flash": {
+          name: "GLM-5.3 Flash",
+          limit: { context: 1000000, output: 131072 },
+        },
+      },
+    },
+    category: "third_party",
+    icon: "openkodo",
+    templateValues: {
+      apiKey: {
+        label: "API Key",
+        placeholder: "ok_live_...",
+        editorValue: "",
+      },
+    },
+  },
+  {
+    // https://router.open-design.ai/models/ (Chat Completions, base URL ends in /v1).
+    // Only models the entry Go plan includes; limits from each model page.
+    name: "OpenDesign",
+    websiteUrl: "https://open-design.ai",
+    apiKeyUrl: "https://open-design.ai/cloud/api-keys",
+    settingsConfig: {
+      name: "OpenDesign",
+      kind: "openai-compatible",
+      enabled: true,
+      source: "custom",
+      options: {
+        baseURL: "https://amr-link.open-design.ai/v1",
+        apiKey: "",
+      },
+      models: {
+        "deepseek-v4.1-flash": {
+          name: "DeepSeek V4.1 Flash",
+          limit: { context: 1000000, output: 393216 },
+        },
+        "glm-5.3-flash": {
+          name: "GLM-5.3 Flash",
+          limit: { context: 1000000, output: 131072 },
+        },
+        "minimax-m4": {
+          name: "MiniMax M4",
+          limit: { context: 1000000, output: 32000 },
+        },
+      },
+    },
+    category: "third_party",
+    icon: "opendesign",
     templateValues: {
       apiKey: {
         label: "API Key",

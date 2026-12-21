@@ -53,6 +53,8 @@ pub struct RequestContext {
     pub(crate) route_revision: u64,
     /// 请求中的模型名称
     pub request_model: String,
+    /// 客户端显式请求的思考强度；缺省时不推断。
+    pub reasoning_effort: Option<String>,
     /// 实际发往上游的模型名（路由接管/模型映射后的真值，forward 成功后回填）。
     ///
     /// usage 归因的兜底顺序：上游响应回显 → outbound_model → request_model。
@@ -257,6 +259,7 @@ impl RequestContext {
             current_provider_id,
             route_revision,
             request_model,
+            reasoning_effort: super::usage::reasoning::reasoning_effort(body),
             outbound_model: None,
             api_key_name: None,
             requested_fast: app_type_str == "codex"
@@ -366,8 +369,8 @@ impl RequestContext {
 
     /// Provider billing multiplier combined with upstream request fanout.
     #[inline]
-    pub fn usage_billing_multiplier(&self) -> rust_decimal::Decimal {
-        usage_billing_multiplier(&self.provider, self.usage_replica_count)
+    pub fn usage_billing_rates(&self) -> crate::provider::BillingRates {
+        usage_billing_rates(&self.provider, self.usage_replica_count)
     }
 
     /// 获取流式超时配置
@@ -393,12 +396,13 @@ impl RequestContext {
     }
 }
 
-pub(crate) fn usage_billing_multiplier(
+pub(crate) fn usage_billing_rates(
     provider: &Provider,
     replica_count: u32,
-) -> rust_decimal::Decimal {
-    crate::provider::billing_multiplier(provider)
-        * rust_decimal::Decimal::from(replica_count.max(1))
+) -> crate::provider::BillingRates {
+    let mut rates = crate::provider::billing_rates(provider);
+    rates.multiplier *= rust_decimal::Decimal::from(replica_count.max(1));
+    rates
 }
 
 /// Pull the Gemini model name out of an API path.
@@ -421,12 +425,12 @@ pub(crate) fn extract_gemini_model_from_path(endpoint: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{extract_gemini_model_from_path, usage_billing_multiplier};
+    use super::{extract_gemini_model_from_path, usage_billing_rates};
     use crate::provider::{Provider, ProviderMeta};
     use rust_decimal::Decimal;
 
     #[test]
-    fn usage_billing_multiplier_scales_only_by_effective_replica_count() {
+    fn usage_billing_rates_scales_only_by_effective_replica_count() {
         let mut provider = Provider::with_id(
             "billing-test".into(),
             "Billing test".into(),
@@ -435,12 +439,23 @@ mod tests {
         );
         provider.meta = Some(ProviderMeta {
             billing_multiplier: Some("0.5".into()),
+            peak_pricing: Some(true),
             ..Default::default()
         });
 
-        assert_eq!(usage_billing_multiplier(&provider, 1), Decimal::new(5, 1));
-        assert_eq!(usage_billing_multiplier(&provider, 4), Decimal::from(2));
-        assert_eq!(usage_billing_multiplier(&provider, 0), Decimal::new(5, 1));
+        assert!(usage_billing_rates(&provider, 4).peak.is_some());
+        assert_eq!(
+            usage_billing_rates(&provider, 1).multiplier,
+            Decimal::new(5, 1)
+        );
+        assert_eq!(
+            usage_billing_rates(&provider, 4).multiplier,
+            Decimal::from(2)
+        );
+        assert_eq!(
+            usage_billing_rates(&provider, 0).multiplier,
+            Decimal::new(5, 1)
+        );
     }
 
     #[test]

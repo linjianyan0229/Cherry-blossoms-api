@@ -15,16 +15,6 @@ fn write_skill(dir: &std::path::Path, name: &str) {
     .expect("write SKILL.md");
 }
 
-#[cfg(unix)]
-fn symlink_dir(src: &std::path::Path, dest: &std::path::Path) {
-    std::os::unix::fs::symlink(src, dest).expect("create symlink");
-}
-
-#[cfg(windows)]
-fn symlink_dir(src: &std::path::Path, dest: &std::path::Path) {
-    std::os::windows::fs::symlink_dir(src, dest).expect("create symlink");
-}
-
 #[test]
 fn import_from_apps_respects_explicit_app_selection() {
     let _guard = test_mutex().lock().unwrap_or_else(|e| e.into_inner());
@@ -130,9 +120,16 @@ fn sync_to_app_removes_disabled_and_orphaned_ssot_symlinks() {
     write_skill(&orphan_skill, "Orphan");
 
     let opencode_skills_dir = home.join(".config").join("opencode").join("skills");
-    fs::create_dir_all(&opencode_skills_dir).expect("create opencode skills dir");
-    symlink_dir(&disabled_skill, &opencode_skills_dir.join("disabled-skill"));
-    symlink_dir(&orphan_skill, &opencode_skills_dir.join("orphan-skill"));
+    // Use the same managed links as the app, including junctions on Windows without symlink privileges.
+    for directory in ["disabled-skill", "orphan-skill"] {
+        SkillService::sync_to_app_dir(directory, &AppType::OpenCode).expect("link skill");
+        let link = opencode_skills_dir.join(directory);
+        assert!(link.is_symlink(), "expected a managed link at {link:?}");
+        assert_eq!(
+            link.canonicalize().unwrap(),
+            ssot_dir.join(directory).canonicalize().unwrap()
+        );
+    }
 
     let state = create_test_state().expect("create test state");
     state
@@ -164,6 +161,8 @@ fn sync_to_app_removes_disabled_and_orphaned_ssot_symlinks() {
         !opencode_skills_dir.join("orphan-skill").exists(),
         "orphaned symlink into SSOT should be cleaned up"
     );
+    assert!(disabled_skill.join("SKILL.md").is_file());
+    assert!(orphan_skill.join("SKILL.md").is_file());
 }
 
 #[test]

@@ -1,0 +1,34 @@
+{
+  "version": "4.0.76",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.76",
+  "items": [
+    {
+      "type": "new",
+      "zh": "Codex 支持 Gemini 原生协议，聚合压缩也可选用这类模型",
+      "zh-TW": "Codex 支援 Gemini 原生協定，聚合壓縮也可選用這類模型",
+      "en": "Use Gemini Native models for Codex conversations and Stack summaries",
+      "ja": "Codex の会話や集約モードの要約に Gemini ネイティブモデルを使えます"
+    },
+    {
+      "type": "new",
+      "zh": "请求日志新增推理强度、快速模式、长上下文和峰谷计价标记",
+      "zh-TW": "請求記錄新增推理強度、快速模式、長上下文和尖離峰計價標記",
+      "en": "Request logs show reasoning effort, Fast mode, long context and peak pricing",
+      "ja": "リクエスト履歴に推論強度、高速モード、長文脈、ピーク料金を表示します"
+    },
+    {
+      "type": "improve",
+      "zh": "更改配置后可从提示中重启受支持的桌面应用",
+      "zh-TW": "變更設定後可從提示中重新啟動支援的桌面應用程式",
+      "en": "Restart supported desktop apps directly from the prompt after a configuration change",
+      "ja": "設定変更後の通知から対応するデスクトップアプリを再起動できます"
+    },
+    {
+      "type": "fix",
+      "zh": "修复无工具时部分网关拒绝 Codex 压缩请求的问题",
+      "zh-TW": "修正沒有工具時部分閘道拒絕 Codex 壓縮請求的問題",
+      "en": "Fix Codex compaction failures on gateways that reject tool selection without tools",
+      "ja": "ツールがない場合に一部のゲートウェイで Codex の圧縮が失敗する問題を修正しました"
+    }
+  ]
+}

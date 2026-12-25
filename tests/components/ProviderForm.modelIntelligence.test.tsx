@@ -69,7 +69,7 @@ describe("Codex provider intelligence-test configuration", () => {
       },
     });
     expect(
-      await screen.findByRole("switch", { name: "模型智商测试" }),
+      await screen.findByRole("switch", { name: "模型指纹检测" }),
     ).not.toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "save-provider" }));
     await waitFor(() => expect(submit).toHaveBeenCalledOnce());
@@ -103,7 +103,7 @@ describe("Codex provider intelligence-test configuration", () => {
         },
       });
       expect(
-        await screen.findByRole("switch", { name: "模型智商测试" }),
+        await screen.findByRole("switch", { name: "模型指纹检测" }),
       ).not.toBeChecked();
       fireEvent.click(screen.getByRole("button", { name: "save-provider" }));
       await waitFor(() => expect(submit).toHaveBeenCalledOnce());
@@ -117,7 +117,7 @@ describe("Codex provider intelligence-test configuration", () => {
     const submit = renderForm({
       initialData: { ...relayInitialData, meta: { apiKeyPool: pool } },
     });
-    const toggle = await screen.findByRole("switch", { name: "模型智商测试" });
+    const toggle = await screen.findByRole("switch", { name: "模型指纹检测" });
     fireEvent.click(toggle);
     fireEvent.change(await screen.findByLabelText("测试间隔（小时）"), {
       target: { value: "2.5" },
@@ -155,7 +155,7 @@ describe("Codex provider intelligence-test configuration", () => {
   it("disables scheduled tests while retaining the selected models", async () => {
     const submit = renderForm();
     fireEvent.click(
-      await screen.findByRole("switch", { name: "模型智商测试" }),
+      await screen.findByRole("switch", { name: "模型指纹检测" }),
     );
     expect(screen.queryByLabelText("测试间隔（小时）")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "save-provider" }));
@@ -182,7 +182,7 @@ describe("Codex provider intelligence-test configuration", () => {
     });
     await screen.findByRole("button", { name: "save-provider" });
     expect(
-      screen.queryByRole("switch", { name: "模型智商测试" }),
+      screen.queryByRole("switch", { name: "模型指纹检测" }),
     ).not.toBeInTheDocument();
   });
 });

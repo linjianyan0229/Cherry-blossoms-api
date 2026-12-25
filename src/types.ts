@@ -271,7 +271,7 @@ export interface ProviderMeta {
   rateLimitRetries?: number;
   // Local proxy only. The existing native API key remains the primary key.
   apiKeyPool?: ApiKeyPool;
-  // Opt-in Codex candy tests run locally against the provider's Responses endpoint.
+  // Opt-in Dubias model fingerprint checks run locally against the provider's Responses endpoint.
   modelIntelligenceTest?: ModelIntelligenceTestConfig;
   // Upstream streaming for the local proxy; the proxy restores the client's own shape.
   upstreamStreamMode?: UpstreamStreamMode;
@@ -320,6 +320,24 @@ export interface ModelIntelligenceTestConfig {
   reasoningEffort?: ModelIntelligenceReasoningEffort;
 }
 
+export interface ModelFingerprint {
+  decision: "scored" | "partial" | "unscorable" | "not_model";
+  referenceBuiltAt: string;
+  usedSamples: number;
+  candidates: Array<{
+    model: string;
+    displayName: string;
+    score: number;
+    probability: number | null;
+  }>;
+  samples: Array<{
+    expectedCount: number;
+    parsedCount: number;
+    accepted: boolean;
+    error: string | null;
+  }>;
+}
+
 /** One enabled key and one model; never contains the API key value. */
 export interface ModelIntelligenceModelResult {
   keyId: string;
@@ -330,6 +348,7 @@ export interface ModelIntelligenceModelResult {
   responseTimeMs?: number;
   testedAt: number;
   answer?: string;
+  fingerprint?: ModelFingerprint;
   error?: string;
   inputTokens?: number;
   outputTokens?: number;

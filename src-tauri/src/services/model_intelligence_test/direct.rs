@@ -1,4 +1,4 @@
-//! Local, single-attempt Codex Responses transport for the candy benchmark.
+//! Local, single-attempt Codex Responses transport for Dubias challenges.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -16,8 +16,6 @@ use crate::proxy::forwarder::headers::{
 use crate::proxy::providers::codex_oauth_auth::CODEX_OAUTH_CLIENT_VERSION;
 use crate::proxy::providers::{AuthInfo, AuthStrategy, CodexAdapter, ProviderAdapter};
 use crate::proxy::sse::{split_sse_lines, strip_sse_field, SseBuffer};
-
-const CANDY_QUESTION: &str = "在一个黑色的袋子里放有三种口味的糖果，每种糖果有两种不同的形状（圆形和五角星形，不同的形状靠手感可以分辨）。现已知不同口味的糖和不同形状的数量统计如下表。参赛者需要在活动前决定摸出的糖果数目，那么，最少取出多少个糖果才能保证手中同时拥有不同形状的苹果味和桃子味的糖？（同时手中有圆形苹果味匹配五角星桃子味糖果，或者有圆形桃子味匹配五角星苹果味糖果都满足要求）\n\n| 形状 | 苹果味 | 桃子味 | 西瓜味 |\n| --- | --- | --- | --- |\n| 圆形 | 7 | 9 | 8 |\n| 五角星形 | 7 | 6 | 4 |\n\n请独立求解。最终回复只输出最少糖果数的十进制整数，不要附加解释、单位或 Markdown。";
 
 pub(super) fn provider_headers(provider: &Provider) -> Result<HeaderMap, String> {
     let mut headers = HeaderMap::new();
@@ -92,7 +90,7 @@ pub(super) fn provider_headers(provider: &Provider) -> Result<HeaderMap, String>
             false,
         );
     }
-    // The benchmark's transport, framing and per-key authorization are fixed.
+    // The fingerprint check's transport, framing and per-key authorization are fixed.
     headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
     headers.insert(ACCEPT, HeaderValue::from_static("text/event-stream"));
     headers.insert(ACCEPT_ENCODING, HeaderValue::from_static("identity"));
@@ -143,7 +141,7 @@ impl ApiClient {
                     .no_zstd(),
                 url,
             )
-            .map_err(|_| "无法创建糖果测试连接".to_string())?,
+            .map_err(|_| "无法创建模型指纹检测连接".to_string())?,
             request_timeout: Duration::from_secs(10 * 60),
         })
     }
@@ -153,8 +151,9 @@ impl ApiClient {
         snapshot: &TestSnapshot,
         index: usize,
         session: &str,
+        prompt: &str,
     ) -> Result<Answer, String> {
-        let outcome = self.test_once(snapshot, index, session).await;
+        let outcome = self.test_once(snapshot, index, session, prompt).await;
         outcome.map_err(|error| {
             crate::redact_known_secrets_strict(&error, &snapshot.secrets)
                 .chars()
@@ -168,12 +167,13 @@ impl ApiClient {
         snapshot: &TestSnapshot,
         index: usize,
         session: &str,
+        prompt: &str,
     ) -> Result<Answer, String> {
         for (address, port) in crate::proxy::http_client::active_proxy_listeners() {
             crate::proxy::upstream_guard::reject_self_forwarding(&snapshot.url, &address, port)
                 .await
                 .map_err(|_| {
-                    "糖果测试地址指向 CC Switch 自身代理，请使用供应商上游地址".to_string()
+                    "模型指纹检测地址指向 CC Switch 自身代理，请使用供应商上游地址".to_string()
                 })?;
         }
         let key_count = snapshot.keys.len();
@@ -229,8 +229,8 @@ impl ApiClient {
         );
         let mut body = json!({
             "model": model,
-            "instructions": "You are Codex, an AI assistant. Solve the user's task accurately and follow the requested final-answer format.",
-            "input": [{"type":"message", "role":"user", "content":[{"type":"input_text", "text":CANDY_QUESTION}]}],
+            "instructions": "You are Codex, an AI assistant. Follow the requested final-answer format.",
+            "input": [{"type":"message", "role":"user", "content":[{"type":"input_text", "text":prompt}]}],
             "stream": true, "store": false, "tools": [], "tool_choice": "auto",
             "parallel_tool_calls": true, "include": ["reasoning.encrypted_content"],
             "prompt_cache_key": session
@@ -246,7 +246,7 @@ impl ApiClient {
             .timeout(self.request_timeout)
             .send()
             .await
-            .map_err(|_| "糖果测试请求失败或超时".to_string())?;
+            .map_err(|_| "模型指纹检测请求失败或超时".to_string())?;
         let status = response.status();
         let mut stream = response.bytes_stream();
         let mut bytes = Vec::new();
@@ -254,9 +254,9 @@ impl ApiClient {
         let mut framer = SseBuffer::with_max_pending_bytes(MAX_RESPONSE_BYTES);
         let mut collector = Collector::default();
         while let Some(chunk) = stream.next().await {
-            let chunk = chunk.map_err(|_| "读取糖果测试响应失败或超时".to_string())?;
+            let chunk = chunk.map_err(|_| "读取模型指纹检测响应失败或超时".to_string())?;
             if bytes.len().saturating_add(chunk.len()) > MAX_RESPONSE_BYTES {
-                return Err("糖果测试响应过大".into());
+                return Err("模型指纹检测响应过大".into());
             }
             bytes.extend_from_slice(&chunk);
             if !status.is_success() {
@@ -276,12 +276,12 @@ impl ApiClient {
                 if is_sse {
                     framer
                         .try_push_bytes(&bytes)
-                        .map_err(|_| "糖果测试响应过大".to_string())?;
+                        .map_err(|_| "模型指纹检测响应过大".to_string())?;
                 }
             } else if mode == Some(true) {
                 framer
                     .try_push_bytes(&chunk)
-                    .map_err(|_| "糖果测试响应过大".to_string())?;
+                    .map_err(|_| "模型指纹检测响应过大".to_string())?;
             }
             if mode == Some(true) {
                 while let Some(block) = framer.next_block() {
@@ -297,7 +297,7 @@ impl ApiClient {
                 .and_then(|value| error_message(&value).map(str::to_owned));
             return Err(match detail {
                 Some(detail) => format!("上游 HTTP {}：{detail}", status.as_u16()),
-                None => format!("上游 HTTP {}：糖果测试请求未成功", status.as_u16()),
+                None => format!("上游 HTTP {}：模型指纹检测请求未成功", status.as_u16()),
             });
         }
         if mode == Some(true) {
@@ -381,7 +381,7 @@ impl Collector {
         match kind {
             "error" | "response.failed" | "response.incomplete" => {
                 return Err(error_message(&value)
-                    .unwrap_or("上游未完成糖果测试响应")
+                    .unwrap_or("上游未完成模型指纹检测响应")
                     .to_string());
             }
             "response.completed" => {

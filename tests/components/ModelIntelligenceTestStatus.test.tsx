@@ -21,31 +21,64 @@ const result: ModelIntelligenceTestResult = {
       keyName: "github",
       model: "model-a",
       success: true,
-      status: "passed",
+      status: "scored",
       responseTimeMs: 123,
       testedAt: 1_700_000_000_000,
-      answer: "21",
+      fingerprint: {
+        decision: "scored",
+        referenceBuiltAt: "2026-12-25",
+        usedSamples: 3,
+        candidates: [
+          {
+            model: "model-a",
+            displayName: "Model A",
+            score: 1,
+            probability: 0.9,
+          },
+        ],
+        samples: [
+          { expectedCount: 300, parsedCount: 300, accepted: true, error: null },
+          { expectedCount: 300, parsedCount: 300, accepted: true, error: null },
+          { expectedCount: 300, parsedCount: 300, accepted: true, error: null },
+        ],
+      },
     },
     {
       keyId: "second",
       keyName: "linuxdo",
       model: "model-a",
       success: false,
-      status: "incorrect",
+      status: "unscorable",
       responseTimeMs: 400,
       testedAt: 1_700_000_000_000,
-      answer: "22",
-      error: "Wrong answer",
+      error: "有效样本不足",
     },
     {
       keyId: "second",
       keyName: "linuxdo",
       model: "model-b",
       success: true,
-      status: "passed",
+      status: "scored",
       responseTimeMs: 250,
       testedAt: 1_700_000_000_000,
-      answer: "21",
+      fingerprint: {
+        decision: "scored",
+        referenceBuiltAt: "2026-12-25",
+        usedSamples: 3,
+        candidates: [
+          {
+            model: "model-b",
+            displayName: "Model B",
+            score: 1,
+            probability: 0.8,
+          },
+        ],
+        samples: [
+          { expectedCount: 300, parsedCount: 300, accepted: true, error: null },
+          { expectedCount: 300, parsedCount: 300, accepted: true, error: null },
+          { expectedCount: 300, parsedCount: 300, accepted: true, error: null },
+        ],
+      },
     },
   ],
 };
@@ -59,31 +92,26 @@ describe("ModelIntelligenceTestStatus", () => {
         result={result}
       />,
     );
-    expect(screen.getByText("成功 2")).toHaveClass("text-success-text");
-    expect(screen.getByText("失败 1")).toHaveClass("text-danger-text");
-    expect(screen.queryByText("成功，123ms")).not.toBeInTheDocument();
+    expect(screen.getByText("无排名 1")).toHaveClass("text-danger-text");
+    expect(screen.getByText("已排名 2")).toHaveClass("text-fg-1");
     fireEvent.click(screen.getByRole("button", { name: "查看模型测试结果" }));
     expect(
       screen.getByRole("dialog", { name: "查看模型测试结果" }),
     ).toBeInTheDocument();
     expect(screen.getByText("github")).toBeInTheDocument();
     expect(screen.getAllByText("linuxdo")).toHaveLength(2);
-    expect(screen.getByText("成功，123ms").parentElement).toHaveClass(
-      "text-success-text",
+    expect(screen.getAllByText("已排名")).toHaveLength(2);
+    expect(screen.getAllByText("已排名")[0].parentElement).toHaveClass(
+      "text-fg-1",
     );
-    expect(screen.getByText("失败").parentElement).toHaveClass(
+    expect(screen.getAllByText("有效样本不足")[0].parentElement).toHaveClass(
       "text-danger-text",
     );
-    expect(screen.getByText("失败").parentElement?.title).toContain(
-      "模型回答：22",
-    );
-    expect(screen.getByText("失败").parentElement?.title).toContain(
-      "失败原因：Wrong answer",
-    );
-    expect(screen.getByText("失败").parentElement?.title).toContain(
-      "Acme-linuxdo · model-a",
-    );
-    expect(screen.getByText("成功，250ms")).toBeInTheDocument();
+    expect(
+      screen.getAllByText("有效样本不足")[0].getAttribute("title"),
+    ).toContain("测试时间");
+    expect(screen.getByText(/Model A/)).toBeInTheDocument();
+    expect(screen.getByText(/Model B/)).toBeInTheDocument();
   });
 
   it("hides previous green verdicts and manual execution when disabled", () => {
@@ -117,7 +145,7 @@ describe("ModelIntelligenceTestStatus", () => {
       />,
     );
     expect(screen.getByText("测试中")).toBeInTheDocument();
-    expect(screen.getByText("成功 2")).toBeInTheDocument();
+    expect(screen.getByText("无排名 1")).toBeInTheDocument();
     const run = screen.getByRole("button", { name: "立即测试" });
     expect(run).toBeDisabled();
     fireEvent.click(run);
@@ -173,11 +201,9 @@ describe("ModelIntelligenceTestStatus", () => {
         }}
       />,
     );
-    expect(screen.getByText("成功 1")).toBeInTheDocument();
+    expect(screen.getByText("已排名 1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "查看模型测试结果" }));
-    expect(screen.getByText("成功").parentElement).toHaveClass(
-      "text-success-text",
-    );
+    expect(screen.getByText("已排名").parentElement).toHaveClass("text-fg-1");
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
   });
 });

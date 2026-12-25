@@ -1,6 +1,6 @@
 [package]
 name = "cc-switch"
-version = "4.0.78"
+version = "4.0.79"
 description = "All-in-One Assistant for Claude Code, Codex, Gemini CLI & more AI coding tools"
 authors = ["Jason Young"]
 license = "MIT"
@@ -98,6 +98,7 @@ ring = "0.17"
 json5 = "0.4"
 json-five = "0.3.1"
 sys-locale = "0.3"
+lmfpd = "0.4.0"
 
 [target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
 tauri-plugin-single-instance = "2"

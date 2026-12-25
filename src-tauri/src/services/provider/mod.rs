@@ -9537,7 +9537,7 @@ impl ProviderService {
             {
                 if *app_type != AppType::Codex {
                     return Err(AppError::InvalidInput(
-                        "模型智商测试仅支持 Codex 供应商".into(),
+                        "模型指纹检测仅支持 Codex 供应商".into(),
                     ));
                 }
                 test.validate().map_err(AppError::InvalidInput)?;

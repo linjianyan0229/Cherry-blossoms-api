@@ -123,7 +123,7 @@ export function useModelIntelligenceResults(
       } catch (error) {
         toast.error(
           t("modelIntelligence.testError", {
-            defaultValue: "模型智商测试失败：{{error}}",
+            defaultValue: "模型指纹检测失败：{{error}}",
             error: String(error),
           }),
         );

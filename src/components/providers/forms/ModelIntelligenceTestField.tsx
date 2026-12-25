@@ -144,7 +144,7 @@ export function ModelIntelligenceTestField({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
         <Label htmlFor="model-intelligence-enabled">
-          {t("modelIntelligence.title", { defaultValue: "模型智商测试" })}
+          {t("modelIntelligence.title", { defaultValue: "模型指纹检测" })}
         </Label>
         <Switch
           id="model-intelligence-enabled"
@@ -269,9 +269,9 @@ export function ModelIntelligenceTestField({
             </Select>
           </div>
           <p className="text-xs text-muted-foreground">
-            {t("modelIntelligence.standardQuestion", {
+            {t("modelIntelligence.samplingNotice", {
               defaultValue:
-                "糖果题答案为 21，由本机根据模型回答判断是否通过。保存后开始定时测试，默认每 1 小时一次，也可在供应商卡片手动测试。",
+                "每轮对每个模型和 Key 组合发送三条 Dubias 挑战。首次运行需要下载公开参考数据。保存后开始定时检测，默认每小时一次，也可从供应商卡片手动检测。",
             })}
           </p>
         </div>

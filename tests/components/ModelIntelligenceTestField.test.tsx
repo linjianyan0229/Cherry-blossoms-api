@@ -61,7 +61,7 @@ describe("ModelIntelligenceTestField", () => {
     expect(screen.getByLabelText("测试间隔（小时）")).toHaveValue(1);
   });
 
-  it("fetches from current edited credentials without starting a candy test", async () => {
+  it("fetches from current edited credentials without starting a fingerprint test", async () => {
     const requests: unknown[] = [];
     server.use(
       http.post(
@@ -193,7 +193,7 @@ describe("ModelIntelligenceTestField", () => {
         settingsConfig={settingsConfig}
       />,
     );
-    expect(screen.queryByText("模型智商测试")).not.toBeInTheDocument();
+    expect(screen.queryByText("模型指纹检测")).not.toBeInTheDocument();
   });
 
   it("validates the enabled configuration and allows fractional intervals", () => {

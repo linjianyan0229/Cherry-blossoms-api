@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.79] - 2026-12-25
+
+### Improved / 改进
+
+- Use the Dubias fingerprint algorithm for Codex provider model checks. Score three numeric challenges locally with public reference data and show candidate rankings, valid sample counts and calibrated confidence when available.
+- Codex 供应商的模型检测改用 Dubias 指纹算法。使用公开参考数据在本机评分三条数字挑战，并显示候选排名、有效样本数和可用的校准置信度。
+
+See [v4.0.79 release notes](docs/release-notes/v4.0.79-zh.md).
+
 ## [4.0.78] - 2026-12-25
 
 ### Added / 新增

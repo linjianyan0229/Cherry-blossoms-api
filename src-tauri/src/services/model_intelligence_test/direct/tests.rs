@@ -169,7 +169,7 @@ async fn refuses_to_send_benchmark_back_to_own_proxy_listener() {
         crate::proxy::http_client::register_active_proxy_listener("127.0.0.1", port);
     let error = ApiClient::production(&url)
         .unwrap()
-        .test(&snapshot(url), 0, "s")
+        .test(&snapshot(url), 0, "s", "challenge")
         .await
         .unwrap_err();
     handle.abort();
@@ -274,7 +274,12 @@ async fn wire_request_uses_selected_key_and_codex_body_without_answer_leak() {
     );
     let answer = ApiClient::production(&url)
         .unwrap()
-        .test(&snapshot, 0, "test-session-1")
+        .test(
+            &snapshot,
+            0,
+            "test-session-1",
+            "independent Dubias challenge",
+        )
         .await
         .unwrap();
     handle.abort();
@@ -307,9 +312,7 @@ async fn wire_request_uses_selected_key_and_codex_body_without_answer_leak() {
     assert_eq!(body["prompt_cache_key"], "test-session-1");
     assert_eq!(body["include"], json!(["reasoning.encrypted_content"]));
     let question = body["input"][0]["content"][0]["text"].as_str().unwrap();
-    assert!(question.contains("| 圆形 | 7 | 9 | 8 |"));
-    assert!(question.contains("| 五角星形 | 7 | 6 | 4 |"));
-    assert!(!question.contains("21"));
+    assert_eq!(question, "independent Dubias challenge");
     assert!(!body.to_string().contains("candy-secret"));
 }
 
@@ -330,7 +333,7 @@ async fn split_utf8_sse_deduplicates_text_and_prefers_final_answer() {
     let (url, handle) = serve(server).await;
     let answer = ApiClient::production(&url)
         .unwrap()
-        .test(&snapshot(url), 0, "s")
+        .test(&snapshot(url), 0, "s", "challenge")
         .await
         .unwrap();
     handle.abort();
@@ -346,7 +349,7 @@ async fn accepts_completed_json_and_omits_unconfigured_reasoning() {
     snapshot.config.reasoning_effort = None;
     let answer = ApiClient::production(&url)
         .unwrap()
-        .test(&snapshot, 0, "s")
+        .test(&snapshot, 0, "s", "challenge")
         .await
         .unwrap();
     handle.abort();
@@ -377,7 +380,7 @@ async fn errors_and_incomplete_streams_never_accept_partial_correct_text_or_retr
         let (url, handle) = serve(server).await;
         let error = ApiClient::production(&url)
             .unwrap()
-            .test(&snapshot(url), 0, "s")
+            .test(&snapshot(url), 0, "s", "challenge")
             .await
             .unwrap_err();
         handle.abort();
@@ -394,7 +397,10 @@ async fn response_timeout_limits_body_reads_without_retry() {
     let (url, handle) = serve(server).await;
     let mut api = ApiClient::production(&url).unwrap();
     api.request_timeout = Duration::from_millis(30);
-    let error = api.test(&snapshot(url), 0, "s").await.unwrap_err();
+    let error = api
+        .test(&snapshot(url), 0, "s", "challenge")
+        .await
+        .unwrap_err();
     handle.abort();
     assert!(error.contains("超时"));
     assert_eq!(seen.lock().unwrap().len(), 1);
@@ -412,7 +418,7 @@ async fn redirects_are_not_followed_and_error_body_is_redacted() {
     let (url, handle) = serve(source).await;
     let error = ApiClient::production(&url)
         .unwrap()
-        .test(&snapshot(url), 0, "s")
+        .test(&snapshot(url), 0, "s", "challenge")
         .await
         .unwrap_err();
     handle.abort();
@@ -433,7 +439,7 @@ async fn rejects_oversized_responses_and_reasoning_only_completion() {
         let (url, handle) = serve(Server::body(body)).await;
         assert!(ApiClient::production(&url)
             .unwrap()
-            .test(&snapshot(url), 0, "s")
+            .test(&snapshot(url), 0, "s", "challenge")
             .await
             .is_err());
         handle.abort();

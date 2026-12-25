@@ -1,0 +1,20 @@
+{
+  "version": "4.0.79",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.79",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "Codex 模型检测改用 Dubias 指纹算法",
+      "zh-TW": "Codex 模型檢測改用 Dubias 指紋演算法",
+      "en": "Use Dubias fingerprinting for Codex model checks",
+      "ja": "Codex のモデル検出に Dubias 指紋アルゴリズムを使用"
+    },
+    {
+      "type": "new",
+      "zh": "显示参考库候选排名和有效样本数",
+      "zh-TW": "顯示參考庫候選排名與有效樣本數",
+      "en": "Show reference candidates and valid sample counts",
+      "ja": "参照データの候補順位と有効サンプル数を表示"
+    }
+  ]
+}

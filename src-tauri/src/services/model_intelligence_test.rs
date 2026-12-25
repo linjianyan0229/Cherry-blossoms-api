@@ -1,9 +1,11 @@
-//! Opt-in candy benchmarks sent locally to each Codex provider key.
+//! Opt-in Dubias fingerprint detection sent locally to each Codex provider key.
 //! Credentials never leave the configured provider transport; saved jobs contain no keys.
 
 mod direct;
+mod fingerprint;
 
-use direct::{Answer, ApiClient};
+use direct::ApiClient;
+use fingerprint::{Fingerprint, Round};
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -26,7 +28,7 @@ use crate::store::AppState;
 
 const MAX_RESPONSE_BYTES: usize = 1024 * 1024;
 const JOB_DEADLINE_MS: i64 = 10 * 60 * 1000;
-const TRANSPORT_REVISION: &str = "local-codex-responses-candy-v1";
+const TRANSPORT_REVISION: &str = "local-codex-responses-dubias-sdk-0.4-v1";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -48,6 +50,8 @@ pub struct ModelIntelligenceModelResult {
     pub input_tokens: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub output_tokens: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fingerprint: Option<Fingerprint>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -129,7 +133,7 @@ fn snapshot(provider: &Provider) -> Result<TestSnapshot, String> {
         .as_ref()
         .and_then(|m| m.model_intelligence_test.as_ref())
         .filter(|c| c.enabled)
-        .ok_or_else(|| "请先启用并保存模型智商测试".to_string())?
+        .ok_or_else(|| "请先启用并保存模型指纹检测".to_string())?
         .clone();
     config.validate()?;
     let adapter = CodexAdapter::new();
@@ -139,10 +143,10 @@ fn snapshot(provider: &Provider) -> Result<TestSnapshot, String> {
             "/responses",
         )
     {
-        return Err("糖果测试仅支持 Codex Responses 接口".into());
+        return Err("模型指纹检测仅支持 Codex Responses 接口".into());
     }
     let primary_key = crate::services::api_key_pool::primary_api_key(&AppType::Codex, provider)
-        .ok_or_else(|| "糖果测试需要供应商的静态 API Key".to_string())?;
+        .ok_or_else(|| "模型指纹检测需要供应商的静态 API Key".to_string())?;
     let pool = provider.meta.as_ref().and_then(|m| m.api_key_pool.as_ref());
     let keys = if let Some(pool) = pool.filter(|pool| pool.enabled) {
         pool.candidates(&primary_key)
@@ -165,7 +169,7 @@ fn snapshot(provider: &Provider) -> Result<TestSnapshot, String> {
         .extract_base_url(provider)
         .map_err(|_| "供应商缺少有效的 Codex Base URL".to_string())?;
     let parsed = url::Url::parse(configured_url.trim())
-        .map_err(|_| "糖果测试需要有效的 HTTP 或 HTTPS Base URL".to_string())?;
+        .map_err(|_| "模型指纹检测需要有效的 HTTP 或 HTTPS Base URL".to_string())?;
     if !matches!(parsed.scheme(), "http" | "https")
         || parsed.host_str().is_none()
         || !parsed.username().is_empty()
@@ -173,7 +177,7 @@ fn snapshot(provider: &Provider) -> Result<TestSnapshot, String> {
         || parsed.query().is_some()
         || parsed.fragment().is_some()
     {
-        return Err("糖果测试需要不含用户名、密码或查询参数的 HTTP/HTTPS Base URL".into());
+        return Err("模型指纹检测需要不含用户名、密码或查询参数的 HTTP/HTTPS Base URL".into());
     }
     let full_url = if parsed.path().trim_end_matches('/').ends_with("/responses") {
         configured_url.trim().trim_end_matches('/').to_string()
@@ -422,7 +426,7 @@ impl ModelIntelligenceTestService {
                 .is_err()
             {
                 // Never log server messages, URLs, keys, or raw response bodies.
-                log::warn!("保存模型智商测试进度失败");
+                log::warn!("保存模型指纹检测进度失败");
             }
         });
         Ok(result)
@@ -482,7 +486,7 @@ impl ModelIntelligenceTestService {
         batch: Arc<AsyncMutex<StoredBatch>>,
         index: usize,
         app: Option<&tauri::AppHandle>,
-    ) -> (usize, Result<Answer, String>) {
+    ) -> (usize, Result<Round, String>) {
         let result = match tokio::time::timeout(
             Duration::from_millis(JOB_DEADLINE_MS as u64),
             self.run_task_inner(api, snapshot, batch, index, app),
@@ -490,7 +494,7 @@ impl ModelIntelligenceTestService {
         .await
         {
             Ok(result) => result,
-            Err(_) => Err("糖果测试超过 10 分钟，已停止请求".into()),
+            Err(_) => Err("模型指纹检测超过 10 分钟，已停止请求".into()),
         };
         (index, result)
     }
@@ -502,7 +506,7 @@ impl ModelIntelligenceTestService {
         batch: Arc<AsyncMutex<StoredBatch>>,
         index: usize,
         app: Option<&tauri::AppHandle>,
-    ) -> Result<Answer, String> {
+    ) -> Result<Round, String> {
         let (provider_id, mut task) = {
             let batch = batch.lock().await;
             (batch.result.provider_id.clone(), batch.tasks[index].clone())
@@ -512,6 +516,10 @@ impl ModelIntelligenceTestService {
         if task.submission_started {
             return Err("上次测试请求被中断，未重复发送；请手动重试或等待下次定时测试".into());
         }
+        let detector = fingerprint::load(api).await?;
+        let challenges = fingerprint::challenges()?;
+        self.check_revision(&provider_id, &snapshot.fingerprint)
+            .await?;
         task.submission_started = true;
         task.started_at = chrono::Utc::now().timestamp_millis();
         {
@@ -520,7 +528,8 @@ impl ModelIntelligenceTestService {
             batch.result.models[index].tested_at = task.started_at;
             self.save(&batch, app).await?;
         }
-        let request = api.test(snapshot, index, &task.session_id);
+        let request =
+            fingerprint::run(api, snapshot, index, detector, challenges, &task.session_id);
         tokio::pin!(request);
         let mut revision_check = tokio::time::interval(Duration::from_secs(1));
         revision_check.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -558,6 +567,7 @@ fn new_batch(provider_id: &str, snapshot: &TestSnapshot, now: i64) -> StoredBatc
                 error: None,
                 input_tokens: None,
                 output_tokens: None,
+                fingerprint: None,
             });
         }
     }
@@ -583,12 +593,13 @@ fn new_batch(provider_id: &str, snapshot: &TestSnapshot, now: i64) -> StoredBatc
 
 fn apply_outcome(
     result: &mut ModelIntelligenceModelResult,
-    outcome: Result<Answer, String>,
+    outcome: Result<Round, String>,
     secrets: &[String],
 ) {
     let now = chrono::Utc::now().timestamp_millis();
     result.success = false;
     result.answer = None;
+    result.fingerprint = None;
     result.error = None;
     result.input_tokens = None;
     result.output_tokens = None;
@@ -599,22 +610,25 @@ fn apply_outcome(
             result.status = "error".into();
             result.error = Some(clean_text(&error, secrets));
         }
-        Ok(answer) => {
-            // The prompt asks for a single final integer. Never match a number
-            // appearing inside reasoning, a longer number, or multiple answers.
-            result.success = answer.text.trim().parse::<u64>().ok() == Some(21);
-            result.status = if result.success {
-                "passed"
-            } else {
-                "incorrect"
+        Ok(mut round) => {
+            let decision = round.fingerprint.decision;
+            result.success = decision == lmfpd::Decision::Scored;
+            result.status = match decision {
+                lmfpd::Decision::Scored => "scored",
+                lmfpd::Decision::Partial => "partial",
+                lmfpd::Decision::Unscorable => "unscorable",
+                lmfpd::Decision::NotModel => "not_model",
             }
             .into();
-            result.answer = Some(clean_text(&answer.text, secrets));
-            result.input_tokens = answer.input_tokens;
-            result.output_tokens = answer.output_tokens;
-            if !result.success {
-                result.error = Some("糖果测试最终答案不符（应为 21）".into());
+            for sample in &mut round.fingerprint.samples {
+                sample.error = sample
+                    .error
+                    .as_deref()
+                    .map(|error| clean_text(error, secrets));
             }
+            result.input_tokens = round.input_tokens;
+            result.output_tokens = round.output_tokens;
+            result.fingerprint = Some(round.fingerprint);
         }
     }
 }

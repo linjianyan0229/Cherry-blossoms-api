@@ -139,48 +139,26 @@ fn native_responses_url_and_effective_key_pool_are_preserved() {
 }
 
 #[test]
-fn grades_only_a_single_final_integer_and_redacts_results() {
+fn never_treats_old_candy_answers_as_success_and_redacts_errors() {
     let current = snapshot(&provider(&["m1"], true)).unwrap();
     let mut batch = new_batch("p", &current, 1);
-    for (text, expected) in [
-        ("21", true),
-        (" 21\n", true),
-        ("121", false),
-        ("21 or 22", false),
-        ("22", false),
-        ("reasoning 21 final 22", false),
+    for error in [
+        "secret-primary-candy failed",
+        "secret-secondary-candy failed",
     ] {
         apply_outcome(
             &mut batch.result.models[0],
-            Ok(Answer {
-                text: text.into(),
-                input_tokens: Some(10),
-                output_tokens: Some(20),
-            }),
+            Err(error.into()),
             &current.secrets,
         );
-        assert_eq!(batch.result.models[0].success, expected, "{text}");
-        assert_eq!(batch.result.models[0].output_tokens, Some(20));
+        let encoded = serde_json::to_string(&batch).unwrap();
+        assert!(!encoded.contains("secret-primary-candy"));
+        assert!(!encoded.contains("secret-secondary-candy"));
+        assert!(encoded.contains("[REDACTED]"));
     }
-    apply_outcome(
-        &mut batch.result.models[0],
-        Ok(Answer {
-            text: "secret-secondary-candy 21".into(),
-            input_tokens: None,
-            output_tokens: None,
-        }),
-        &current.secrets,
-    );
-    apply_outcome(
-        &mut batch.result.models[1],
-        Err("secret-primary-candy failed".into()),
-        &current.secrets,
-    );
-    let encoded = serde_json::to_string(&batch).unwrap();
-    assert!(!encoded.contains("secret-primary-candy"));
-    assert!(!encoded.contains("secret-secondary-candy"));
-    assert!(encoded.contains("[REDACTED]"));
-    assert_eq!(batch.result.models[1].status, "error");
+    assert!(!batch.result.models[0].success);
+    assert!(batch.result.models[0].fingerprint.is_none());
+    assert_ne!(TRANSPORT_REVISION, "local-codex-responses-candy-v1");
 }
 
 #[test]
@@ -252,8 +230,9 @@ async fn respond(
             Json(json!({"error":{"message":"upstream unavailable"}})),
         );
     }
+    let fixture_numbers = fingerprint::tests::numbers();
     let answer = if headers["authorization"] == "Bearer secret-primary-candy" {
-        "21"
+        fixture_numbers.as_str()
     } else {
         "22"
     };
@@ -327,9 +306,9 @@ async fn every_model_tests_all_keys_concurrently_and_reports_them_separately() {
     assert_eq!(batch.result.models[0].key_name.as_deref(), Some("github"));
     assert_eq!(batch.result.models[1].key_name.as_deref(), Some("linuxdo"));
     let requests = requests.lock().unwrap();
-    assert_eq!(requests.len(), 4);
-    assert!(requests[..2].iter().all(|(_, body)| body["model"] == "m1"));
-    assert!(requests[2..].iter().all(|(_, body)| body["model"] == "m2"));
+    assert_eq!(requests.len(), 12);
+    assert!(requests[..6].iter().all(|(_, body)| body["model"] == "m1"));
+    assert!(requests[6..].iter().all(|(_, body)| body["model"] == "m2"));
     let mut sessions = HashSet::new();
     for (headers, body) in requests.iter() {
         let session = headers["session_id"].to_str().unwrap();
@@ -349,7 +328,7 @@ async fn interrupted_request_is_not_resent_and_unsent_keys_can_continue() {
     let state = FakeServer::default();
     let requests = state.requests.clone();
     let (_, batch) = run_fixture(provider(&["m1"], true), state, true).await;
-    assert_eq!(requests.lock().unwrap().len(), 1);
+    assert_eq!(requests.lock().unwrap().len(), 3);
     assert_eq!(
         requests.lock().unwrap()[0].0["authorization"],
         "Bearer secret-secondary-candy"
@@ -371,12 +350,12 @@ async fn upstream_failure_does_not_retry_or_hide_other_key_results() {
     };
     let requests = state.requests.clone();
     let (_, batch) = run_fixture(provider(&["m1"], true), state, false).await;
-    assert_eq!(requests.lock().unwrap().len(), 2);
+    assert_eq!(requests.lock().unwrap().len(), 6);
     assert!(batch
         .result
         .models
         .iter()
-        .all(|result| result.status == "error" && !result.success));
+        .all(|result| result.status == "unscorable" && !result.success));
 }
 
 #[tokio::test]
@@ -389,7 +368,9 @@ async fn configuration_change_stops_next_calls_and_hides_old_results() {
     };
     let requests = state.requests.clone();
     let (service, batch) = run_fixture(p, state, false).await;
-    assert_eq!(requests.lock().unwrap().len(), 1);
+    let requests = requests.lock().unwrap();
+    assert!(!requests.is_empty() && requests.len() <= 3);
+    assert!(requests.iter().all(|(_, body)| body["model"] == "m1"));
     assert!(!batch.result.models[0].success);
     assert!(service.get_results().unwrap().is_empty());
 }

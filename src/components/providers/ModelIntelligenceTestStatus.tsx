@@ -1,6 +1,7 @@
 import { ChevronDown, Loader2, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type {
+  ModelIntelligenceModelResult,
   ModelIntelligenceTestConfig,
   ModelIntelligenceTestResult,
 } from "@/types";
@@ -40,26 +41,34 @@ export function ModelIntelligenceTestStatus({
   const pendingCount = results.filter((row) =>
     ["pending", "queued", "running"].includes(row.status),
   ).length;
-  const passedCount = results.filter(
-    (row) => row.success && row.status === "passed",
-  ).length;
-  const failedCount = results.length - pendingCount - passedCount;
+  const rankedCount = results.filter((row) => row.status === "scored").length;
+  const partialCount = results.filter((row) => row.status === "partial").length;
+  const failedCount =
+    results.length - pendingCount - rankedCount - partialCount;
   const summary = [
     {
       count: failedCount,
       label: t("modelIntelligence.failedCount", {
-        defaultValue: "失败 {{count}}",
+        defaultValue: "无排名 {{count}}",
         count: failedCount,
       }),
       className: "text-danger-text",
     },
     {
-      count: passedCount,
-      label: t("modelIntelligence.passedCount", {
-        defaultValue: "成功 {{count}}",
-        count: passedCount,
+      count: rankedCount,
+      label: t("modelIntelligence.rankedCount", {
+        defaultValue: "已排名 {{count}}",
+        count: rankedCount,
       }),
-      className: "text-success-text",
+      className: "text-fg-1",
+    },
+    {
+      count: partialCount,
+      label: t("modelIntelligence.partialCount", {
+        defaultValue: "部分样本 {{count}}",
+        count: partialCount,
+      }),
+      className: "text-fg-2",
     },
     {
       count: pendingCount,
@@ -81,9 +90,9 @@ export function ModelIntelligenceTestStatus({
     >
       <span
         className="min-w-0 max-w-[40%] truncate"
-        title={t("modelIntelligence.title", { defaultValue: "模型智商测试" })}
+        title={t("modelIntelligence.title", { defaultValue: "模型指纹检测" })}
       >
-        {t("modelIntelligence.title", { defaultValue: "模型智商测试" })}
+        {t("modelIntelligence.title", { defaultValue: "模型指纹检测" })}
       </span>
       {running && enabled ? (
         <span className="inline-flex shrink-0 items-center gap-1">
@@ -130,85 +139,20 @@ export function ModelIntelligenceTestStatus({
               title={providerName}
             >
               {providerName} ·{" "}
-              {t("modelIntelligence.title", { defaultValue: "模型智商测试" })}
+              {t("modelIntelligence.title", { defaultValue: "模型指纹检测" })}
             </div>
-            <div className="space-y-1">
-              {results.map((row) => {
-                const pending = ["pending", "queued", "running"].includes(
-                  row.status,
-                );
-                const passed = row.success && row.status === "passed";
-                const keyName =
-                  row.keyName ||
-                  (row.keyId === "primary"
-                    ? t("modelIntelligence.primaryKey", {
-                        defaultValue: "主 Key",
-                      })
-                    : row.keyId);
-                const detail = [
-                  `${providerName}-${keyName} · ${row.model}`,
-                  t("modelIntelligence.testedAt", {
-                    defaultValue: "测试时间：{{time}}",
-                    time: formatTestTime(row.testedAt),
-                  }),
-                  row.answer &&
-                    t("modelIntelligence.answer", {
-                      defaultValue: "模型回答：{{answer}}",
-                      answer: row.answer,
-                    }),
-                  row.error &&
-                    t("modelIntelligence.error", {
-                      defaultValue: "失败原因：{{error}}",
-                      error: row.error,
-                    }),
-                ]
-                  .filter(Boolean)
-                  .join("\n");
-                return (
-                  <div
-                    key={`${row.keyId}:${row.model}`}
-                    className={cn(
-                      "flex min-w-0 items-center gap-2 whitespace-nowrap py-1",
-                      pending
-                        ? "text-fg-3"
-                        : passed
-                          ? "text-success-text"
-                          : "text-danger-text",
-                    )}
-                    title={detail}
-                  >
-                    <span className="w-24 shrink-0 truncate" title={keyName}>
-                      {keyName}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate" title={row.model}>
-                      {row.model}
-                    </span>
-                    <span className="shrink-0 tabular-nums">
-                      {pending
-                        ? row.status === "running"
-                          ? t("modelIntelligence.testing", {
-                              defaultValue: "测试中",
-                            })
-                          : t("modelIntelligence.notTested", {
-                              defaultValue: "待测试",
-                            })
-                        : passed
-                          ? row.responseTimeMs === undefined
-                            ? t("modelIntelligence.successWithoutDuration", {
-                                defaultValue: "成功",
-                              })
-                            : t("modelIntelligence.success", {
-                                defaultValue: "成功，{{time}}ms",
-                                time: Math.round(row.responseTimeMs),
-                              })
-                          : t("modelIntelligence.failed", {
-                              defaultValue: "失败",
-                            })}
-                    </span>
-                  </div>
-                );
+            <p className="mb-2 text-fg-3">
+              {t("modelIntelligence.referenceNotice", {
+                defaultValue:
+                  "置信度仅表示库内候选的相对可能性，不能证明模型身份或衡量推理能力。",
               })}
-            </div>
+            </p>
+            {results.map((row) => (
+              <ResultRow
+                key={JSON.stringify([row.keyId, row.model])}
+                row={row}
+              />
+            ))}
           </PopoverContent>
         </Popover>
       )}
@@ -234,6 +178,120 @@ export function ModelIntelligenceTestStatus({
           </button>
         </HoverTip>
       )}
+    </div>
+  );
+}
+
+function ResultRow({ row }: { row: ModelIntelligenceModelResult }) {
+  const { t, i18n } = useTranslation();
+  const keyName =
+    row.keyName ||
+    (row.keyId === "primary"
+      ? t("modelIntelligence.primaryKey", { defaultValue: "主 Key" })
+      : row.keyId);
+  const pending = ["pending", "queued", "running"].includes(row.status);
+  const labels: Record<string, string> = {
+    running: t("modelIntelligence.testing", { defaultValue: "测试中" }),
+    scored: t("modelIntelligence.ranked", { defaultValue: "已排名" }),
+    partial: t("modelIntelligence.partial", { defaultValue: "部分样本" }),
+    not_model: t("modelIntelligence.notModel", {
+      defaultValue: "数列形态异常",
+    }),
+    unscorable: t("modelIntelligence.unscorable", {
+      defaultValue: "有效样本不足",
+    }),
+  };
+  const report = row.fingerprint;
+  const probability = report?.candidates[0]?.probability;
+  const percent = new Intl.NumberFormat(i18n.language, {
+    style: "percent",
+    maximumFractionDigits: 1,
+  });
+  return (
+    <div className="border-t border-border py-1.5">
+      <div
+        className={cn(
+          "flex min-w-0 items-center gap-2 whitespace-nowrap",
+          pending
+            ? "text-fg-3"
+            : row.status === "partial"
+              ? "text-fg-2"
+              : row.success
+                ? "text-fg-1"
+                : "text-danger-text",
+        )}
+      >
+        <span className="w-24 shrink-0 truncate" title={keyName}>
+          {keyName}
+        </span>
+        <span className="min-w-0 flex-1 truncate" title={row.model}>
+          {row.model}
+        </span>
+        <span
+          className="shrink-0"
+          title={t("modelIntelligence.testedAt", {
+            defaultValue: "测试时间：{{time}}",
+            time: formatTestTime(row.testedAt),
+          })}
+        >
+          {labels[row.status] ??
+            (pending
+              ? t("modelIntelligence.notTested", { defaultValue: "待测试" })
+              : t("modelIntelligence.failed", { defaultValue: "失败" }))}
+        </span>
+      </div>
+      {report && (
+        <div className="mt-1 space-y-1 whitespace-normal text-fg-2">
+          <p title={report.referenceBuiltAt}>
+            {t("modelIntelligence.validSamples", {
+              defaultValue: "有效样本 {{used}} / {{total}}",
+              used: report.usedSamples,
+              total: report.samples.length,
+            })}
+            {probability != null && probability < 0.75 && (
+              <>
+                {" "}
+                ·{" "}
+                {t("modelIntelligence.lowConfidence", {
+                  defaultValue: "置信度不足",
+                })}
+              </>
+            )}
+          </p>
+          {report.candidates.length > 0 && (
+            <ol className="space-y-0.5">
+              {report.candidates.map((candidate, index) => (
+                <li
+                  key={candidate.model}
+                  className="flex justify-between gap-2"
+                >
+                  <span className="min-w-0 truncate" title={candidate.model}>
+                    {index + 1}. {candidate.displayName}
+                  </span>
+                  {candidate.probability != null && (
+                    <span className="shrink-0 tabular-nums">
+                      {percent.format(candidate.probability)}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+          {report.samples.map(
+            (sample, index) =>
+              sample.error && (
+                <p key={index} className="break-all text-danger-text">
+                  {t("modelIntelligence.sampleError", {
+                    defaultValue: "样本 {{number}} 请求失败：{{error}}",
+                    number: index + 1,
+                    error: sample.error,
+                  })}
+                </p>
+              ),
+          )}
+        </div>
+      )}
+      {row.error && <p className="break-all text-danger-text">{row.error}</p>}
     </div>
   );
 }

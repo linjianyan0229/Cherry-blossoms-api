@@ -309,7 +309,11 @@ async fn local_notes_separate_workspace_changes_and_trace_powershell_exit_codes(
     let f = Fixture::new();
     let rollout = f.home.join(format!("sessions/rollout-test-{}.jsonl", f.id));
     let mut log = fs::OpenOptions::new().append(true).open(rollout).unwrap();
-    let cwd = url::Url::from_directory_path(&f.root).unwrap();
+    // Simulate a shell in the verified directory. The runner's temp path may
+    // use /var instead of /private/var or a Windows 8.3 user directory.
+    let canonical = f.root.canonicalize().unwrap();
+    let root = dunce::simplified(&canonical);
+    let cwd = url::Url::from_directory_path(root).unwrap();
     let command = |script: &str, code: i32, output: &str| {
         json!({"type":"event_msg","payload":{"type":"item_completed","item":{
             "type":"CommandExecution", "command":["pwsh.exe", "-Command", script],
@@ -319,7 +323,7 @@ async fn local_notes_separate_workspace_changes_and_trace_powershell_exit_codes(
     use std::io::Write;
     for event in [
         json!({"type":"event_msg","payload":{"type":"patch_apply_end","success":true,
-            "changes":{(f.root.join("src").join("view.ts").to_str().unwrap()):{"type":"update"}}}}),
+            "changes":{(root.join("src").join("view.ts").to_str().unwrap()):{"type":"update"}}}}),
         command("Get-Content build.log; git status --short --branch --untracked-files=all", 0,
             " M unrelated.txt\n## main...origin/main\r\n M src/old.rs\r\n?? src/view.ts\r\n?? tests/added.ts\r\n"),
         command("Set-Location ../other; git status --short --branch", 0, "## main\n M foreign.rs\n"),

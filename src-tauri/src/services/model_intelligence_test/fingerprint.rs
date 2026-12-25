@@ -178,22 +178,30 @@ fn score(
                 } else {
                     Decision::Unscorable
                 },
-                prediction: complete.then(|| "fixture-model".into()).unwrap_or_default(),
-                prediction_name: complete.then(|| "Fixture model".into()).unwrap_or_default(),
+                prediction: if complete {
+                    "fixture-model".into()
+                } else {
+                    String::new()
+                },
+                prediction_name: if complete {
+                    "Fixture model".into()
+                } else {
+                    String::new()
+                },
                 family_prediction: String::new(),
                 family_prediction_name: String::new(),
-                results: complete
-                    .then(|| {
-                        vec![lmfpd::AnalysisResult {
-                            model: "fixture-model".into(),
-                            display_name: "Fixture model".into(),
-                            family: "fixture".into(),
-                            family_name: "Fixture".into(),
-                            score: 1.0,
-                            probability: Some(1.0),
-                        }]
-                    })
-                    .unwrap_or_default(),
+                results: if complete {
+                    vec![lmfpd::AnalysisResult {
+                        model: "fixture-model".into(),
+                        display_name: "Fixture model".into(),
+                        family: "fixture".into(),
+                        family_name: "Fixture".into(),
+                        score: 1.0,
+                        probability: Some(1.0),
+                    }]
+                } else {
+                    Vec::new()
+                },
                 ranking_score: complete.then_some(1.0),
                 probability: complete.then_some(1.0),
                 probability_status: lmfpd::ProbabilityStatus::Unavailable,

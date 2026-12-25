@@ -211,8 +211,10 @@
     "stackReselectHint": "Wählen Sie das aggregierte Modell im Modellwähler erneut aus, sobald CC Switch die Client-Konfiguration neu schreibt",
     "stackPartial": "Teilweise geschrieben; wird bei der nächsten Änderung oder beim Neustart von CC Switch abgeschlossen",
     "stackFailed": "Aggregierte Modelle konnten nicht gespeichert werden: {{error}}",
+    "roleBindingsSaved": "Modellzuordnungen gespeichert",
+    "roleBindingsFailed": "Modellzuordnungen konnten nicht gespeichert werden: {{error}}",
     "stackDefaultCannotRemove": "Der Standardanbieter kann nicht entfernt werden; legen Sie zuerst einen anderen Anbieter als Standard fest",
-    "stackDefaultHint": "Dies ist der Standardanbieter: Das erste Modell in seiner Liste übernimmt den Start und die Hintergrundaufgaben von Claude Code",
+    "stackDefaultHint": "Dies ist der Standardanbieter: Claude Code startet mit dem ersten Modell in seiner Liste",
     "officialModelsBundled": "Die offizielle Modellliste ist noch nicht verfügbar, daher wird vorerst die integrierte Liste von Codex verwendet; kontospezifische Modelle fehlen möglicherweise",
     "officialModelsUnavailable": "Aggregierte Modelle sind derzeit nicht verfügbar: Die Codex-Modellliste kann nicht gelesen werden",
     "officialModelsOutdated": "Codex auf diesem Computer ist zu alt, um die vollständige offizielle Modellliste abzurufen: Aktualisieren Sie Codex (einschließlich der CLI) auf die neueste Version",
@@ -607,13 +609,13 @@
     "tabAdvanced": "Erweitert",
     "tabProxy": "Routing",
     "authCenter": {
-      "description": "Nutzen Sie GitHub-Copilot-, ChatGPT- und xAI-Abonnements als Anbieter. Der Routing-Dienst fügt deren Zugangsdaten ein, daher laufen diese Anbieter im Routing-Modus (außer bei der Bindung an die offizielle Codex-Anmeldung). Antigravity-Konten wechseln die offizielle Anmeldung von agy. Qoder-Konten wechseln die offizielle Anmeldung von Qoder CLI für die auf der Seite „Apps“ gewählte Edition.",
+      "description": "Verwalten Sie OAuth-Abonnements, deren Zugangsdaten vom Routing-Dienst eingefügt werden (GitHub Copilot, ChatGPT und xAI – als Anbieter im Routing-Modus genutzt, außer bei der Bindung an die offizielle Codex-Anmeldung), den offiziellen Multi-Konten-Wechsel für Claude, Kimi Code, Antigravity, WorkBuddy, CodeBuddy und Qoder (für die auf der Seite „Apps“ gewählte Edition) sowie die offizielle Anmeldung für DeepSeek Harness (Einzelkonto).",
       "beta": "Beta"
     },
     "advanced": {
       "configDir": {
         "title": "Konfigurationsverzeichnis",
-        "description": "Speicherpfade für die Konfigurationen von Claude, Codex und Gemini verwalten"
+        "description": "Speicherpfade für die Konfigurationen unterstützter Apps verwalten"
       },
       "proxy": {
         "title": "Lokales Routing",
@@ -2135,7 +2137,7 @@
     "addStackModel": "Manuell hinzufügen",
     "stackModelDefaultHelp": "Diese Modelle erscheinen im /model-Menü von Claude Code, und die Auswahl eines Modells sendet Anfragen direkt an diesen Anbieter. Die erste Zeile ist das Standardmodell und wird auch als ANTHROPIC_MODEL dieser Karte geschrieben.",
     "stackModelsEmpty": "Keine Modelle konfiguriert: Dieser Anbieter erscheint nach dem Hinzufügen zur Aggregation nicht in der Modellauswahl",
-    "stackModelPlaceholder": "z. B. deepseek-v4-pro",
+    "stackModelPlaceholder": "z. B. deepseek-flash",
     "stackModelDefault": "Standardmodell",
     "stackLayout": {
       "noModels": "Die Modellliste ist leer: Dieser Anbieter erscheint nach dem Hinzufügen zur Aggregation nicht in der Modellauswahl"
@@ -2147,7 +2149,7 @@
     "modelRoleHaiku": "Haiku",
     "modelRoleSubagent": "Subagent",
     "modelDisplayNameLabel": "Anzeigename",
-    "modelDisplayNamePlaceholder": "z. B. DeepSeek V4 Pro",
+    "modelDisplayNamePlaceholder": "z. B. DeepSeek V4.1 Flash",
     "modelNoDisplayName": "Nicht in /model angezeigt",
     "requestModelLabel": "Angefordertes Modell",
     "modelOneMHeader": "1M angeben",
@@ -2449,7 +2451,7 @@
     "autoCompactLimit": "Limit für automatische Komprimierung",
     "autoCompactLimitPlaceholder": "z. B. 90000",
     "defaultModelLabel": "Standardmodell",
-    "defaultModelPlaceholder": "z. B. gpt-5.6-sol",
+    "defaultModelPlaceholder": "z. B. gpt-6.2-sol",
     "defaultModelHint": "Das Modell, das Codex standardmäßig anfordert. Sobald Sie eine Modellliste hinzufügen, ist deren erste Zeile das Standardmodell.",
     "subagentModelLabel": "Subagent-Modell",
     "subagentModelPlaceholder": "Leer lassen, um dem Hauptmodell zu folgen",
@@ -2486,8 +2488,8 @@
     "defaultModelNotInList": "Das Standardmodell {{model}} steht nicht in der Liste: Codex fordert es weiterhin standardmäßig an, aber /model zeigt es nicht an.",
     "addToModelList": "Zur Liste hinzufügen",
     "modelListEmpty": "Keine Modelle konfiguriert: Im Aggregationsmodus wird nur das Standardmodell unten veröffentlicht.",
-    "catalogDisplayNamePlaceholder": "z. B. DeepSeek V4 Flash",
-    "catalogModelPlaceholder": "z. B. deepseek-v4-flash",
+    "catalogDisplayNamePlaceholder": "z. B. DeepSeek V4.1 Flash",
+    "catalogModelPlaceholder": "z. B. deepseek-flash",
     "catalogColumnDisplay": "Anzeigename im Menü",
     "catalogColumnModel": "Tatsächlich angefragtes Modell",
     "catalogColumnReasoning": "Reasoning-Stufen",
@@ -2824,7 +2826,7 @@
     "multiplePlans": "{{count}} Tarife",
     "expand": "Erweitern",
     "collapse": "Einklappen",
-    "modelIdPlaceholder": "z. B. claude-3-5-sonnet-20241022",
+    "modelIdPlaceholder": "z. B. claude-sonnet-5-5",
     "displayNamePlaceholder": "z. B. Claude 3.5 Sonnet",
     "appType": "App-Typ",
     "statusCode": "Statuscode",
@@ -3095,10 +3097,13 @@
       "scanTitle": "Sitzungsprotokolle automatisch scannen",
       "scanHelpTitle": "Was sind Sitzungsprotokolle?",
       "scanHelp": "Die Konversationsaufzeichnungen, die jede App auf diesem Computer schreibt. CC Switch liest die Nutzung daraus, sodass Sie auch ohne Routing Daten erhalten.",
-      "coverage": "Deckt {{total}} Apps ab: {{apps}}",
-      "cadenceOn": "Scannt beim Start und alle 10 Minuten im Hintergrund; beim Öffnen der Seite „Nutzung“ wird sofort gescannt, danach im gewählten Intervall",
-      "cadenceOff": "Automatischer Scan ist aus; Protokolle werden nur gescannt, wenn Sie auf „Jetzt synchronisieren“ klicken",
-      "unsupported": "Hermes und OpenClaw unterstützen die Nutzungsstatistik noch nicht",
+      "coverageSummary": "Deckt {{total}} Apps ab",
+      "cadenceTitle": "Scan-Intervall",
+      "cadenceBackground": "Hintergrund: beim Start, danach alle 10 Minuten",
+      "cadenceForeground": "Nutzungsseite: beim Öffnen sofort, danach im gewählten Intervall",
+      "cadenceOff": "Nur manuelle Synchronisierung",
+      "supportedLabel": "Unterstützt ({{total}}): ",
+      "unsupportedLabel": "Noch nicht unterstützt: ",
       "loggingHelpTitle": "Was bewirkt das Aufzeichnen der Anfragenutzung?",
       "loggingHelp": "Jede Anfrage über den Routing-Dienst wird mit Statuscode, Dauer und Zeit bis zum ersten Token aufgezeichnet.",
       "on": "Ein",
@@ -3283,7 +3288,7 @@
   "errors": {
     "usage_query_failed": "Nutzungsabfrage fehlgeschlagen",
     "configLoadFailedTitle": "Konfiguration konnte nicht geladen werden",
-    "configLoadFailedMessage": "Konfigurationsdatei konnte nicht gelesen werden:\n{{path}}\n\nFehlerdetails:\n{{detail}}\n\nBitte prüfen Sie, ob das JSON gültig ist, oder stellen Sie eine Sicherungsdatei (z. B. config.json.bak) im selben Verzeichnis wieder her.\n\nDie App wird beendet, damit Sie das beheben können.",
+    "configLoadFailedMessage": "Konfigurationsdatei konnte nicht gelesen werden:\n{{path}}\n\nFehlerdetails:\n{{detail}}\n\nBitte prüfen Sie die Datei und die Berechtigungen oder stellen Sie eine Sicherung aus dem Ordner „backups“ im selben Verzeichnis wieder her.\n\nDie App wird beendet, damit Sie das beheben können.",
     "frontendCrashTitle": "In der Oberfläche ist etwas schiefgelaufen",
     "frontendCrashMessage": "Es wurde versucht, den Fehler in das Diagnoseprotokoll der Anwendung zu schreiben. Laden Sie die Oberfläche neu und hängen Sie das Protokoll an, wenn Sie ein Issue eröffnen und das Problem weiterbesteht.",
     "reloadInterface": "Oberfläche neu laden"
@@ -3635,7 +3640,7 @@
     "addModel": "Modell hinzufügen",
     "selectDefaultModel": "Standardmodell auswählen",
     "modelId": "Modell-ID",
-    "modelIdPlaceholder": "claude-3-sonnet",
+    "modelIdPlaceholder": "claude-sonnet-5-5",
     "modelName": "Anzeigename",
     "modelNamePlaceholder": "Claude 3 Sonnet",
     "toggleModelDetails": "Modelldetails ein- oder ausklappen",
@@ -3938,7 +3943,6 @@
     "skillssh": {
       "searchPlaceholder": "skills.sh durchsuchen (mind. 2 Zeichen) …",
       "installs": "{{count}} Installationen",
-      "loadMore": "Mehr laden",
       "loading": "skills.sh wird durchsucht …",
       "noResults": "Keine Skills für „{{query}}“ gefunden",
       "error": "Suche in skills.sh fehlgeschlagen",
@@ -4699,6 +4703,7 @@
     "copilotCompletions": "Vervollständigungen",
     "copilotChat": "Chat",
     "copilotCount": "{{remaining}} von {{total}} übrig",
+    "copilotCountUsed": "{{used}} von {{total}} verbraucht",
     "copilotNotIncluded": "Nicht in Ihrem Tarif enthalten",
     "utilization": "{{value}} %",
     "resetsIn": "Zurücksetzung in {{time}}",
@@ -4787,6 +4792,7 @@
     "workbuddyHelp": "WorkBuddy ist eine Desktop-App und kann hier nicht installiert oder aktualisiert werden; sie aktualisiert sich selbst. CC Switch verbindet sich über die Konfigurationsdatei der gewählten Edition (~/.workbuddy/models.json oder ~/.workbuddy-ai/models.json).",
     "agyDesktopHelp": "Antigravity Desktop aktualisiert sich selbst und kann hier weder installiert noch deinstalliert werden. Es teilt MCP, Skills und Prompts unter ~/.gemini/config mit der Antigravity CLI und nutzt denselben Antigravity-Eintrag in der Seitenleiste, den der Schalter in der Zeile „Antigravity CLI“ darüber ein- oder ausblendet. Kopien, die nicht über das Installationsprogramm eingerichtet wurden (z. B. aus einem entpackten Ordner gestartet), können als „Nicht erkannt“ erscheinen; auf die Konfiguration hat das keinen Einfluss.",
     "dshDesktopHelp": "DeepSeek Harness Desktop aktualisiert sich selbst (zusammen mit der enthaltenen dsh-CLI) und kann hier weder installiert noch deinstalliert werden. Es teilt Konfiguration, MCP, Skills und Prompts unter ~/.dsh mit der DeepSeek Harness CLI und nutzt denselben DeepSeek-Harness-Eintrag in der Seitenleiste, den der Schalter in der Zeile „DeepSeek Harness“ darüber ein- oder ausblendet. Kopien, die nicht über das Installationsprogramm eingerichtet wurden (z. B. aus einem entpackten Ordner gestartet), können als „Nicht erkannt“ erscheinen; auf die Konfiguration hat das keinen Einfluss.",
+    "opencodeDesktopHelp": "OpenCode Desktop aktualisiert sich selbst (zusammen mit der enthaltenen opencode-cli) und kann hier weder installiert noch deinstalliert werden. Es teilt Konfiguration, MCP, Skills und Prompts unter ~/.config/opencode mit der OpenCode CLI und nutzt denselben OpenCode-Eintrag in der Seitenleiste, den der Schalter in der Zeile „OpenCode“ darüber ein- oder ausblendet. Kopien, die nicht über das Installationsprogramm eingerichtet wurden (z. B. aus einem entpackten Ordner gestartet), können als „Nicht erkannt“ erscheinen; auf die Konfiguration hat das keinen Einfluss.",
     "zcodeHelp": "ZCode ist eine Desktop-App und kann hier nicht installiert oder aktualisiert werden; sie aktualisiert sich selbst. CC Switch verbindet sich über ihre Konfigurationsdatei (~/.zcode/v2/provider_config.json).",
     "desktopUnsupported": "Auf diesem System nicht unterstützt",
     "desktopConnected": "Verbunden",
@@ -4813,6 +4819,7 @@
     "repairInstallation": "Reparieren",
     "installVerificationIncomplete": "Installation konnte nicht überprüft werden",
     "installSourceUnverified": "Unter {{path}} wurde eine ausführbare CLI gefunden, die Installationsquelle konnte jedoch nicht bestätigt werden.",
+    "codexPlatformPackageUnavailable": "Das Codex-Paket für diese Version und Plattform ist in der konfigurierten npm-Registry noch nicht verfügbar. Die installierte Version bleibt unverändert. Bitte später erneut versuchen.",
     "installUpdateUnverified": "Die Installation unter {{path}} konnte nach dem Update nicht geprüft werden.",
     "installVersionUnchanged": "{{path}} meldet weiterhin Version {{version}}.",
     "notRunnable": "Nicht ausführbar",
@@ -4825,6 +4832,7 @@
     "toolElapsed": "{{time}} vergangen",
     "wslFlag": "Flag",
     "otherInstalls": "{{count}} weitere Installation(en)",
+    "otherInstallsUpdatable": "{{count}} weitere Installation(en), {{updatable}} aktualisierbar",
     "installsFound": "{{count}} Installationen gefunden"
   },
   "appPage": {
@@ -4893,6 +4901,14 @@
       "compactThresholdTopLevelOverride": "In ~/.codex/config.toml ist model_auto_compact_token_limit auf oberster Ebene gesetzt. Codex gibt diesem Wert Vorrang vor dem Schwellenwert der Aggregation.",
       "saveFailed": "Speichern fehlgeschlagen: {{error}}"
     },
+    "roleBindingsTitle": "Modellzuordnungen",
+    "roleBindingsLead": "Wählen Sie für jede Modellstufe von Claude Code ein Modell. Mit „Standard“ markierte Stufen folgen dem Standardanbieter.",
+    "roleBindingDefault": "Standard verwenden",
+    "roleBindingDefaultModel": "{{model}} (Standard)",
+    "roleBindingsReset": "Alle auf Standard zurücksetzen",
+    "roleBindingInvalidTag": "Nicht verfügbar",
+    "roleBindingInvalid": "Dieses Modell ist nicht mehr in der Aggregation. Wählen Sie ein anderes oder kehren Sie zum Standard zurück.",
+    "roleBindingsUnavailable": "Die Liste der aggregierten Modelle ist derzeit nicht verfügbar. Versuchen Sie es in Kürze erneut.",
     "queueMoved": "{{name}} an Position {{position}} verschoben.",
     "status": {
       "directLead": "Direkt ist aktiv · verbunden mit",
@@ -5100,6 +5116,9 @@
     "used": "{{value}} % verbraucht",
     "usedUp": "Aufgebraucht",
     "balance": "Guthaben {{value}}",
+    "remainingLimit": "Restlimit {{value}}",
+    "remainingLimitFull": "Verbleibendes Limit {{value}}",
+    "usedAmount": "Verbraucht {{value}}",
     "planExpired": "Tarif abgelaufen",
     "failed": "Kontingent unbekannt",
     "reason": {
@@ -5465,6 +5484,7 @@
       "installedMany": "{{count}} Skills installiert und in {{apps}} aktiviert",
       "enableFailed": "Aktivieren in {{apps}} fehlgeschlagen; in der Liste markiert",
       "uninstalledMany": "{{count}} Skills deinstalliert",
+      "missingRemoved": "Entfernte Skill-Einträge: {{count}}",
       "backupAt": "Gesichert unter {{path}}",
       "copiedName": "{{name}} kopiert",
       "openDirFailed": "Der Ordner konnte nicht geöffnet werden",
@@ -5535,6 +5555,18 @@
     },
     "restore": {
       "lead": "Wählen Sie eine Sicherung aus, um ihre Dateien wiederherzustellen und sie wieder zur Liste hinzuzufügen, aktiviert in {{apps}} (festgelegt durch „Installieren für“ unter „Entdecken“)."
+    },
+    "missing": {
+      "title": "Bei {{count}} Skills fehlen die Dateien",
+      "body": "Sie wurden möglicherweise außerhalb von CC Switch gelöscht. In der Liste sind nur noch die Einträge übrig.",
+      "review": "Prüfen und entfernen",
+      "badge": "Dateien fehlen",
+      "confirmTitle": "{{count}} Skill-Einträge entfernen?",
+      "confirmTitleOne": "Eintrag für {{name}} entfernen?",
+      "confirmBody": "Es werden nur die Einträge in CC Switch entfernt und defekte Verknüpfungen darauf in deinen Apps bereinigt. Vorhandene Dateien in den App-Ordnern bleiben erhalten, eine Sicherung wird nicht erstellt. Später kannst du die erhaltenen Dateien importieren oder die Skills neu installieren. Falls nur das Laufwerk mit den Skills nicht verbunden ist, brich zuerst ab.",
+      "uninstallNote": "Bei {{count}} davon fehlen die Dateien bereits: Es werden nur die Einträge entfernt, vorhandene Dateien in den App-Ordnern bleiben erhalten.",
+      "confirmButton": "Einträge entfernen",
+      "listAria": "Zu entfernende Einträge"
     },
     "repoFail": {
       "title": "{{count}} Repositories konnten nicht gelesen werden: {{repos}}",

@@ -216,6 +216,7 @@ fn invalid_usage(message: Option<String>) -> UsageData {
         total: None,
         used: None,
         remaining: None,
+        remaining_kind: None,
         unit: None,
         pace_window: Default::default(),
     }
@@ -268,8 +269,9 @@ fn subscription_usage(quota: SubscriptionQuota) -> UsageResult {
                 total: Some(100.0),
                 used: Some(tier.utilization),
                 remaining: Some(100.0 - tier.utilization),
+                remaining_kind: None,
                 unit: Some("%".to_string()),
-                pace_window: Default::default(),
+                pace_window: tier.pace_window,
             }
         })
         .collect::<Vec<_>>();
@@ -722,6 +724,7 @@ mod tests {
             total: None,
             used: None,
             remaining: Some(value),
+            remaining_kind: None,
             unit: Some(unit.into()),
             pace_window: Default::default(),
         }

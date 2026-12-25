@@ -1613,7 +1613,7 @@ export const opencodeProviderPresets: OpenCodeProviderPreset[] = [
       npm: "@ai-sdk/anthropic",
       name: "APIKEY.FUN",
       options: {
-        baseURL: "https://api.apikey.fan/v1",
+        baseURL: "https://ai.api.tm/v1",
         apiKey: "",
         setCacheKey: true,
       },
@@ -3670,7 +3670,7 @@ export const opencodeProviderPresets: OpenCodeProviderPreset[] = [
       npm: "@ai-sdk/openai-compatible",
       name: "OpenCode Go",
       options: {
-        baseURL: "https://opencode.ai/zen/go/v1",
+        baseURL: "https://opencode.ai/inference/go/openai/v1",
         apiKey: "",
         setCacheKey: true,
       },

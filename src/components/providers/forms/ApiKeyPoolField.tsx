@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import type {
   ApiKeyPoolEntry,
   ApiKeyPoolUsage,
   ApiKeySchedulingStrategy,
+  UsageData,
 } from "@/types";
 import { providersApi } from "@/lib/api/providers";
 import type { AppId } from "@/lib/api/types";
@@ -252,6 +254,42 @@ export type ApiKeyPoolFieldProps = ReturnType<
   appId: AppId;
   providerId?: string;
 };
+
+function quotaText(plan: UsageData, t: TFunction) {
+  if (plan.isValid === false) {
+    return (
+      plan.invalidMessage ||
+      t("apiKeyPool.quotaInvalid", {
+        defaultValue: "Quota exhausted or invalid; this key is skipped.",
+      })
+    );
+  }
+  if (plan.total === -1) {
+    return t("apiKeyPool.unlimited", { defaultValue: "Unlimited quota" });
+  }
+  const amount = (value: number) =>
+    [value.toLocaleString(), plan.unit].filter(Boolean).join(" ");
+  const remaining =
+    plan.remaining ??
+    (typeof plan.total === "number" && typeof plan.used === "number"
+      ? plan.total - plan.used
+      : undefined);
+  if (typeof remaining === "number" && Number.isFinite(remaining)) {
+    return plan.remainingKind === "keyLimit"
+      ? t("quota.remainingLimit", { value: amount(remaining) })
+      : t("apiKeyPool.remaining", {
+          defaultValue: "Remaining: {{value}} {{unit}}",
+          value: remaining.toLocaleString(),
+          unit: plan.unit ?? "",
+        });
+  }
+  if (typeof plan.used === "number" && Number.isFinite(plan.used)) {
+    return t("quota.usedAmount", { value: amount(plan.used) });
+  }
+  return t("apiKeyPool.quotaUnavailable", {
+    defaultValue: "Quota unavailable; the fallback strategy applies.",
+  });
+}
 
 export function ApiKeyPoolField({
   id,
@@ -545,41 +583,12 @@ export function ApiKeyPoolField({
                       })}
                   </p>
                   {entry.result.success && entry.result.data?.length ? (
-                    entry.result.data.map((plan, planIndex) => {
-                      const remaining =
-                        plan.remaining ??
-                        (typeof plan.total === "number" &&
-                        typeof plan.used === "number"
-                          ? plan.total - plan.used
-                          : undefined);
-                      return (
-                        <p key={planIndex}>
-                          {plan.planName && `${plan.planName}: `}
-                          {plan.isValid === false
-                            ? plan.invalidMessage ||
-                              t("apiKeyPool.quotaInvalid", {
-                                defaultValue:
-                                  "Quota exhausted or invalid; this key is skipped.",
-                              })
-                            : plan.total === -1
-                              ? t("apiKeyPool.unlimited", {
-                                  defaultValue: "Unlimited quota",
-                                })
-                              : typeof remaining === "number" &&
-                                  Number.isFinite(remaining)
-                                ? t("apiKeyPool.remaining", {
-                                    defaultValue:
-                                      "Remaining: {{value}} {{unit}}",
-                                    value: remaining.toLocaleString(),
-                                    unit: plan.unit ?? "",
-                                  })
-                                : t("apiKeyPool.quotaUnavailable", {
-                                    defaultValue:
-                                      "Quota unavailable; the fallback strategy applies.",
-                                  })}
-                        </p>
-                      );
-                    })
+                    entry.result.data.map((plan, planIndex) => (
+                      <p key={planIndex}>
+                        {plan.planName && `${plan.planName}: `}
+                        {quotaText(plan, t)}
+                      </p>
+                    ))
                   ) : (
                     <p>
                       {t("apiKeyPool.quotaUnavailable", {

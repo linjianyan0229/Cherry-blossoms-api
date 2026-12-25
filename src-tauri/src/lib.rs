@@ -45,6 +45,8 @@ mod linux_rpm_update;
 mod linux_window_geometry;
 pub mod live;
 #[cfg(target_os = "macos")]
+mod macos_tray_menu;
+#[cfg(target_os = "macos")]
 mod macos_tray_window;
 mod mcode_config;
 mod mcp;
@@ -883,7 +885,7 @@ pub fn run() {
                 Err(e) => log::warn!("✗ Failed to read skills migration flag: {e}"),
             }
 
-            // 1.5. 自动导入 live 配置 + seed 官方预设供应商（Claude / Codex / Gemini）
+            // 1.5. 自动导入 live 配置 + seed 官方预设供应商（Claude / Claude Desktop / Codex / Gemini / Grok Build）
             //
             // 先 import 后 seed 是有意为之：先把用户手动配置的 settings.json / auth.json / .env
             // 落成 "default" provider 设为 current，再追加官方预设（is_current=false）。
@@ -1321,6 +1323,8 @@ pub fn run() {
             }
 
             let _tray = tray_builder.build(app)?;
+            #[cfg(target_os = "macos")]
+            macos_tray_menu::install(&_tray);
             #[cfg(target_os = "windows")]
             tray_compat::install(app.handle());
             crate::services::auto_sync::start_worker::<
@@ -1649,7 +1653,6 @@ pub fn run() {
                 }
             }
 
-
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1667,6 +1670,7 @@ pub fn run() {
             commands::get_claude_desktop_status,
             commands::get_agy_desktop_status,
             commands::get_dsh_desktop_status,
+            commands::get_opencode_desktop_status,
             commands::get_agy_admin_gateway_path,
             commands::get_claude_desktop_default_routes,
             commands::import_claude_desktop_providers_from_claude,
@@ -1724,7 +1728,6 @@ pub fn run() {
             commands::apply_claude_plugin_config,
             commands::apply_claude_onboarding_skip,
             commands::clear_claude_onboarding_skip,
-            // Claude MCP management
             // usage query
             commands::queryProviderUsage,
             commands::query_api_key_pool_usage,
@@ -1737,8 +1740,7 @@ pub fn run() {
             commands::get_xai_oauth_quota,
             commands::get_coding_plan_quota,
             commands::get_balance,
-            // New MCP via config.json (SSOT)
-            // Unified MCP management
+            // Unified MCP management (SQLite SSOT)
             commands::get_mcp_servers,
             commands::scan_unmanaged_mcp_servers,
             commands::get_unreadable_mcp_servers,
@@ -1844,6 +1846,8 @@ pub fn run() {
             commands::delete_skill_backup,
             commands::install_skill_unified,
             commands::uninstall_skill_unified,
+            commands::get_missing_skills,
+            commands::remove_missing_skills,
             commands::restore_skill_backup,
             commands::toggle_skill_app,
             commands::scan_unmanaged_skills,
@@ -1858,7 +1862,7 @@ pub fn run() {
             commands::open_cc_switch_skills_dir,
             commands::open_skill_dir,
             commands::search_skills_sh,
-            // Skill management (legacy API compatibility)
+            // Skill repository / token / ZIP management
             commands::get_skill_repos,
             commands::add_skill_repo,
             commands::remove_skill_repo,
@@ -1897,6 +1901,7 @@ pub fn run() {
             commands::set_pricing_model_source,
             commands::get_proxy_stack,
             commands::set_proxy_stack_member,
+            commands::set_proxy_stack_role_bindings,
             commands::adopt_codex_stack_catalog,
             commands::restart_codex_app_server_daemon,
             commands::acknowledge_codex_stale_clients,

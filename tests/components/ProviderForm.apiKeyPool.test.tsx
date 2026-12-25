@@ -661,6 +661,8 @@ describe("provider API key pool forms", () => {
             success: true,
             data: [
               { remaining: 23, unit: "USD" },
+              { remaining: 7, remainingKind: "keyLimit", unit: "USD" },
+              { used: 9, unit: "USD" },
               { total: -1, used: 10, unit: "USD" },
               { isValid: false, invalidMessage: "Subscription expired" },
             ],
@@ -682,6 +684,8 @@ describe("provider API key pool forms", () => {
       await screen.findByRole("button", { name: "Refresh key quotas" }),
     );
     expect(await screen.findByText("Remaining: 23 USD")).toBeInTheDocument();
+    expect(screen.getByText("quota.remainingLimit")).toBeInTheDocument();
+    expect(screen.getByText("quota.usedAmount")).toBeInTheDocument();
     expect(screen.getByText("Unlimited quota")).toBeInTheDocument();
     expect(screen.getByText("Subscription expired")).toBeInTheDocument();
     expect(screen.queryByText("Remaining: -11 USD")).not.toBeInTheDocument();

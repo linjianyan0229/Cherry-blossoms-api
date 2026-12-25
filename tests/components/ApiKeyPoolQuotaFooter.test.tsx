@@ -139,6 +139,36 @@ describe("per-key quotas on provider cards", () => {
     },
   );
 
+  it("distinguishes OpenRouter key limits from account balances and usage", async () => {
+    renderCard({
+      rows: [
+        {
+          keyId: "primary",
+          result: {
+            success: true,
+            data: [
+              {
+                total: 10,
+                used: 3,
+                remaining: 7,
+                remainingKind: "keyLimit",
+                unit: "USD",
+              },
+            ],
+          },
+        },
+        {
+          keyId: "backup",
+          name: "Backup",
+          result: { success: true, data: [{ used: 9, unit: "USD" }] },
+        },
+      ],
+    });
+    const group = await screen.findByRole("group", { name: "API key quotas" });
+    expect(group).toHaveTextContent("Key 1:quota.remainingLimit");
+    expect(group).toHaveTextContent("Backup:usage.used 9 USD");
+  });
+
   it("keeps all plans, duplicate names and partial query failures separate", async () => {
     const { container, script } = renderCard({
       rows: [

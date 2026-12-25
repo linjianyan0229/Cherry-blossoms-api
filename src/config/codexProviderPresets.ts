@@ -1133,14 +1133,10 @@ model_reasoning_effort = "high"
 
 [model_providers.custom]
 name = "APIKEY.FUN"
-base_url = "https://api.apikey.fan/v1"
+base_url = "https://ai.api.tm/v1"
 wire_api = "responses"
 requires_openai_auth = true`,
-    endpointCandidates: [
-      "https://api.apikey.fan/v1",
-      "https://api.apikey.fun/v1",
-      "https://slb.apikey.fun/v1",
-    ],
+    endpointCandidates: ["https://ai.api.tm/v1", "https://slb.api.tm/v1"],
     apiFormat: "openai_responses",
     isPartner: true,
     partnerPromotionKey: "apikeyfun",
@@ -4846,10 +4842,10 @@ requires_openai_auth = true`,
     auth: generateThirdPartyAuth(""),
     config: generateThirdPartyConfig(
       "opencode_go",
-      "https://opencode.ai/zen/go/v1",
+      "https://opencode.ai/inference/go/openai/v1",
       "glm-5.3",
     ),
-    endpointCandidates: ["https://opencode.ai/zen/go/v1"],
+    endpointCandidates: ["https://opencode.ai/inference/go/openai/v1"],
     apiFormat: "openai_chat",
     // OpenCode Zen 网关：统一接受顶层 reasoning_effort（其自家客户端同款参数），
     // 但合法档位逐模型（见各条目 reasoningLevels，镜像 models.dev；opencode
@@ -4922,10 +4918,10 @@ requires_openai_auth = true`,
     auth: generateThirdPartyAuth(""),
     config: generateThirdPartyConfig(
       "opencode_zen",
-      "https://opencode.ai/zen/v1",
+      "https://opencode.ai/inference/openai/v1",
       "gpt-6.2-sol",
     ),
-    endpointCandidates: ["https://opencode.ai/zen/v1"],
+    endpointCandidates: ["https://opencode.ai/inference/openai/v1"],
     category: "aggregator",
     icon: "opencode",
     iconColor: "#211E1E",

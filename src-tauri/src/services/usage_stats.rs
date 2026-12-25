@@ -508,6 +508,7 @@ fn provider_name_coalesce(log_alias: &str, provider_alias: &str) -> String {
          WHEN '_qoder_session' THEN 'Qoder CLI (Session)' \
          WHEN '_qoder_cn_session' THEN 'Qoder CLI CN (Session)' \
          WHEN '_mcode_session' THEN 'MiniMax Code (Session)' \
+         WHEN '_mcode_advisor' THEN 'MiniMax Code (Advisor)' \
          WHEN '_pi_session' THEN 'Pi (Session)' \
          WHEN '_zcode_session' THEN 'ZCode (Session)' \
          WHEN '_omp_session' THEN 'Oh My Pi (Session)' \
@@ -2516,6 +2517,30 @@ impl Database {
         }
         Self::store_log_costs(conn, log)?;
         Ok(true)
+    }
+
+    /// agy 的代理流和会话记录各提供了一半信息。计数来自会话，单价、倍率和档位按代理行重算。
+    pub(crate) fn reprice_reconciled_agy_stream(
+        conn: &Connection,
+        request_id: &str,
+    ) -> Result<(), AppError> {
+        let mut log = conn
+            .prepare_cached(&format!(
+                "SELECT {} FROM proxy_request_logs WHERE request_id=?1 AND data_source='agy_session'",
+                backfill_columns(&fresh_input_sql(""))
+            ))?
+            .query_row([request_id], row_to_request_log_detail)?;
+        let multiplier = rust_decimal::Decimal::from_str(&log.cost_multiplier)
+            .unwrap_or(rust_decimal::Decimal::ONE);
+        if Self::reprice_log(conn, &mut log, multiplier, &mut HashMap::new())?.is_none() {
+            // 导入时用的公共价格可能属于另一个模型，计价基准缺价时留待补价。
+            log.input_cost_usd = "0".into();
+            log.output_cost_usd = "0".into();
+            log.cache_read_cost_usd = "0".into();
+            log.cache_creation_cost_usd = "0".into();
+            log.total_cost_usd = "0".into();
+        }
+        Self::store_log_costs(conn, &log)
     }
 
     /// 会话日志刚写入或补全的一行，供应商分峰谷时按这次请求所在的时段重算费用，并记下是哪

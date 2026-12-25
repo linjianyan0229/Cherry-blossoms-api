@@ -2,12 +2,19 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { QuotaLines } from "@/components/quota/QuotaLines";
-import { failedLines, type QuotaLine } from "@/components/quota/quotaRules";
+import {
+  failedLines,
+  remainingLimitLine,
+  type QuotaDisplay,
+  type QuotaLine,
+} from "@/components/quota/quotaRules";
+import { useQuotaDisplay } from "@/components/quota/useQuotaDisplay";
 import type { ApiKeyPoolUsage, UsageData } from "@/types";
 
 function quotaValue(
   plan: UsageData | undefined,
   t: TFunction,
+  display: QuotaDisplay,
 ): Pick<QuotaLine, "text" | "tone" | "left" | "detail"> {
   if (plan?.isValid === false) {
     return {
@@ -34,6 +41,16 @@ function quotaValue(
       ? plan.total - plan.used
       : undefined);
   if (typeof remaining === "number" && Number.isFinite(remaining)) {
+    if (plan?.remainingKind === "keyLimit") {
+      return remainingLimitLine(t, {
+        remaining,
+        total: plan.total,
+        used: plan.used,
+        unit: plan.unit,
+        display,
+        detail: t("quota.remainingLimitFull", { value: amount(remaining) }),
+      });
+    }
     return {
       text: amount(remaining),
       detail: t("apiKeyPool.remaining", {
@@ -63,6 +80,7 @@ function keyLines(
   entry: ApiKeyPoolUsage,
   index: number,
   t: TFunction,
+  display: QuotaDisplay,
 ): QuotaLine[] {
   const label =
     entry.name?.trim() ||
@@ -73,7 +91,7 @@ function keyLines(
   const data = entry.result.success ? entry.result.data : undefined;
   const plans = data?.length ? data : [undefined];
   return plans.map((plan, planIndex) => {
-    const value = quotaValue(plan, t);
+    const value = quotaValue(plan, t, display);
     const name = [label, plan?.planName].filter(Boolean).join(" · ");
     const prefix = plans.length > 1 ? name : label;
     return {
@@ -91,11 +109,12 @@ export function ApiKeyPoolQuotaFooter({
   query: UseQueryResult<ApiKeyPoolUsage[]>;
 }) {
   const { t } = useTranslation();
+  const display = useQuotaDisplay();
   const { data, dataUpdatedAt, isFetching, isError, refetch } = query;
   if (!data && !isError) return null;
   const lines =
     !isError && data?.length
-      ? data.flatMap((entry, index) => keyLines(entry, index, t))
+      ? data.flatMap((entry, index) => keyLines(entry, index, t, display))
       : failedLines(t);
   return (
     <div

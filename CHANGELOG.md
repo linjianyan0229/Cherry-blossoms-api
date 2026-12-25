@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.78] - 2026-12-25
+
+### Added / 新增
+
+- Enable automatic handoff per Codex provider in the local proxy. Set separate thresholds for HTTP 200 responses and the latest input token count. The proxy saves a draft, prepares the handoff and prompts you to open a new session.
+- Codex 本地代理可按供应商开启自动交接。分别设置成功请求次数与最近输入量的阈值，达到条件后分阶段保存草稿、整理交接内容并提醒新开会话。
+
+See [v4.0.78 release notes](docs/release-notes/v4.0.78-zh.md).
+
 ## [4.0.77] - 2026-12-25
 
 ### Upstream integration / 上游同步

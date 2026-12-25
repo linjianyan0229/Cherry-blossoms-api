@@ -636,6 +636,41 @@ pub struct SessionIdRotation {
 
 pub const MAX_REQUEST_CONCURRENCY: u32 = 32;
 
+/// Per-provider thresholds for local Codex handoffs. The two axes are independent.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CodexHandoff {
+    #[serde(default)]
+    pub enabled: bool,
+    pub calls: HandoffRange,
+    pub input_tokens: HandoffRange,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(try_from = "[u32; 3]", into = "[u32; 3]")]
+pub struct HandoffRange {
+    pub draft: u32,
+    pub start: u32,
+    pub stop: u32,
+}
+
+impl TryFrom<[u32; 3]> for HandoffRange {
+    type Error = &'static str;
+
+    fn try_from([draft, start, stop]: [u32; 3]) -> Result<Self, Self::Error> {
+        if draft == 0 || draft > start || start > stop {
+            return Err("Codex handoff requires 0 < draft <= start <= stop");
+        }
+        Ok(Self { draft, start, stop })
+    }
+}
+
+impl From<HandoffRange> for [u32; 3] {
+    fn from(range: HandoffRange) -> Self {
+        [range.draft, range.start, range.stop]
+    }
+}
+
 fn default_model_intelligence_interval_hours() -> f64 {
     1.0
 }
@@ -1035,6 +1070,9 @@ pub struct ProviderMeta {
     /// Disabled unless explicitly enabled; counters are scoped to provider + client session.
     #[serde(rename = "sessionIdRotation", skip_serializing_if = "Option::is_none")]
     pub session_id_rotation: Option<SessionIdRotation>,
+
+    #[serde(rename = "codexHandoff", skip_serializing_if = "Option::is_none")]
+    pub codex_handoff: Option<CodexHandoff>,
     /// Static-key scheduling shared by route and aggregation proxy modes.
     #[serde(rename = "apiKeyPool", skip_serializing_if = "Option::is_none")]
     pub api_key_pool: Option<ApiKeyPool>,

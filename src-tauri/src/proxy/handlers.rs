@@ -7,6 +7,8 @@
 //! - 各 handler 只保留独特的业务逻辑
 //! - Claude、Codex、GrokBuild 等端点的主动格式转换逻辑保留在此文件
 
+pub(super) mod codex_handoff;
+
 use super::{
     content_encoding::{
         decompress_body_with_limit, get_content_encoding, is_supported_content_encoding,
@@ -1415,27 +1417,24 @@ async fn handle_responses_for_app(
     app_type_str: &'static str,
     responses_endpoint: ResponsesEndpoint,
 ) -> Result<axum::response::Response, ProxyError> {
-    let (parts, req_body) = request.into_parts();
-    let method = parts.method.clone();
-    let uri = parts.uri;
-    let mut headers = parts.headers;
-    let extensions = parts.extensions;
+    let (mut parts, req_body) = request.into_parts();
     let body_bytes = read_request_body_limited(req_body, MAX_REQUEST_BODY_BYTES).await?;
-    let body_bytes = decode_codex_request_body(&mut headers, body_bytes)?;
+    let body_bytes = decode_codex_request_body(&mut parts.headers, body_bytes)?;
     let mut body: Value = serde_json::from_slice(&body_bytes)
         .map_err(|e| ProxyError::InvalidRequest(format!("Failed to parse request body: {e}")))?;
-    let redirect = if matches!(app_type, AppType::Codex) {
-        match codex_compaction::detect_codex_compaction_kind(
+    let compaction = if matches!(app_type, AppType::Codex) {
+        codex_compaction::detect_codex_compaction_kind(
             responses_endpoint == ResponsesEndpoint::Compact,
             &body,
-        ) {
-            Some(kind) => compact_target(&state, &body, kind)
-                .await
-                .map(|target| (kind, target)),
-            None => None,
-        }
+        )
     } else {
         None
+    };
+    let redirect = match compaction {
+        Some(kind) => compact_target(&state, &body, kind)
+            .await
+            .map(|target| (kind, target)),
+        None => None,
     };
     let redirected = redirect.as_ref().map(|(kind, _)| *kind);
     let mut unary_users = None;
@@ -1458,7 +1457,7 @@ async fn handle_responses_for_app(
     let mut ctx = RequestContext::new(
         &state,
         &body,
-        &headers,
+        &parts.headers,
         app_type.clone(),
         tag,
         app_type_str,
@@ -1469,6 +1468,60 @@ async fn handle_responses_for_app(
         redirected,
         Some(CodexCompactionKind::ResponsesTrigger | CodexCompactionKind::UnaryCompactEndpoint)
     );
+    let mut handoff = match codex_handoff::Plan::begin(
+        &state,
+        &ctx,
+        &mut body,
+        &mut body_bytes,
+        compaction.is_some(),
+    )
+    .await
+    {
+        Ok(plan) => plan,
+        Err(notice) => return Ok(notice),
+    };
+    let deadline = handoff.as_ref().and_then(|plan| plan.deadline);
+    let forward = forward_responses(
+        state,
+        &mut ctx,
+        parts,
+        body,
+        body_bytes,
+        responses_endpoint,
+        unary_users,
+        handoff.as_mut(),
+    );
+    let response = match deadline {
+        Some(until) => tokio::time::timeout_at(until, forward)
+            .await
+            .unwrap_or_else(|_| Err(ProxyError::Timeout("Codex handoff".into()))),
+        None => forward.await,
+    };
+    match handoff {
+        Some(plan) => plan.finish(&ctx.provider, response).await,
+        None => response,
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn forward_responses(
+    state: ProxyState,
+    ctx: &mut RequestContext,
+    parts: http::request::Parts,
+    body: Value,
+    body_bytes: Bytes,
+    responses_endpoint: ResponsesEndpoint,
+    unary_users: Option<Vec<Value>>,
+    handoff: Option<&mut codex_handoff::Plan>,
+) -> Result<axum::response::Response, ProxyError> {
+    let app_type = ctx.app_type.clone();
+    let http::request::Parts {
+        method,
+        uri,
+        headers,
+        extensions,
+        ..
+    } = parts;
     let upstream_endpoint = if unary_users.is_some() {
         ResponsesEndpoint::Responses
     } else {
@@ -1498,7 +1551,10 @@ async fn handle_responses_for_app(
             super::forwarder::ForwardBody::from_parsed(body, body_bytes),
             headers,
             extensions,
-            ctx.get_providers(),
+            handoff
+                .as_ref()
+                .and_then(|plan| plan.providers.as_deref())
+                .unwrap_or_else(|| ctx.get_providers()),
         )
         .await
     {
@@ -1509,9 +1565,9 @@ async fn handle_responses_for_app(
             }
             ctx.api_key_name = err.api_key_name.take();
             ctx.outbound_model = err.outbound_model.take();
-            log_forward_error(&state, &ctx, is_stream, &err.error).await;
+            log_forward_error(&state, ctx, is_stream, &err.error).await;
             return build_codex_proxy_error_response(
-                &ctx,
+                ctx,
                 &endpoint,
                 &err.error,
                 is_stream && unary_users.is_none(),
@@ -1519,6 +1575,11 @@ async fn handle_responses_for_app(
         }
     };
 
+    // A rejected upstream request can turn into a client-visible HTTP 200
+    // response.failed stream. Count only actual upstream HTTP 200s.
+    if let Some(plan) = handoff {
+        plan.upstream_ok = result.response.status() == StatusCode::OK;
+    }
     let connection_guard = result.connection_guard.take();
     let codex_upstream_format = result.codex_upstream_format;
     ctx.api_key_name = result.api_key_name.take();
@@ -1546,7 +1607,7 @@ async fn handle_responses_for_app(
             Some(CodexUpstreamFormat::GeminiNative) => {
                 handle_codex_gemini_to_responses_transform(
                     response,
-                    &ctx,
+                    ctx,
                     &state,
                     stream_conversion,
                     connection_guard,
@@ -1558,7 +1619,7 @@ async fn handle_responses_for_app(
             Some(CodexUpstreamFormat::Anthropic) => {
                 handle_codex_anthropic_to_responses_transform(
                     response,
-                    &ctx,
+                    ctx,
                     &state,
                     stream_conversion,
                     connection_guard,
@@ -1569,7 +1630,7 @@ async fn handle_responses_for_app(
             Some(CodexUpstreamFormat::ChatCompletions) => {
                 handle_codex_chat_to_responses_transform(
                     response,
-                    &ctx,
+                    ctx,
                     &state,
                     stream_conversion,
                     connection_guard,
@@ -1580,7 +1641,7 @@ async fn handle_responses_for_app(
             _ => {
                 process_response(
                     response,
-                    &ctx,
+                    ctx,
                     &state,
                     &CODEX_PARSER_CONFIG,
                     is_stream,
@@ -1604,7 +1665,7 @@ async fn handle_responses_for_app(
         && (!super::providers::is_codex_official_provider(&ctx.provider)
             || ctx.force_plaintext_compaction)
     {
-        return handle_codex_native_compaction_response(response, &ctx, &state, connection_guard)
+        return handle_codex_native_compaction_response(response, ctx, &state, connection_guard)
             .await;
     }
 
@@ -1632,7 +1693,7 @@ async fn handle_responses_for_app(
     ) {
         return handle_codex_xai_native_responses_rewrite(
             response,
-            &ctx,
+            ctx,
             &state,
             is_stream,
             connection_guard,
@@ -1645,7 +1706,7 @@ async fn handle_responses_for_app(
     if super::providers::provider_needs_responses_late_arguments_repair(&ctx.provider) {
         return handle_codex_late_arguments_repair(
             response,
-            &ctx,
+            ctx,
             &state,
             is_stream,
             connection_guard,
@@ -1655,7 +1716,7 @@ async fn handle_responses_for_app(
 
     process_response(
         response,
-        &ctx,
+        ctx,
         &state,
         &CODEX_PARSER_CONFIG,
         is_stream,

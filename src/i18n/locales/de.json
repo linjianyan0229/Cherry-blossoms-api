@@ -1973,6 +1973,18 @@
     "openReleaseNotesFailed": "Versionshinweise konnten nicht geöffnet werden:"
   },
   "providerForm": {
+    "handoff": {
+      "title": "Automatische Codex-Übergabe",
+      "help": "Nur im lokalen Codex-Proxy. Jede Stufe beginnt, sobald die Anzahl der HTTP-200-Antworten dieses Anbieters in der Sitzung oder die letzte Eingabe den Grenzwert erreicht. Komprimierung setzt den Zähler nicht zurück.",
+      "stage": "Stufe",
+      "calls": "Erfolgreiche Anfragen",
+      "inputTokens": "Eingabetokens",
+      "draft": "Entwurf sichern",
+      "start": "Übergabe starten",
+      "stop": "Stopp erzwingen",
+      "invalid": "Pro Spalte aufsteigend positive ganze Zahlen eingeben. Gleiche Werte sind erlaubt.",
+      "behavior": "Speichert HANDOFF.md im lokal geprüften Projektordner. Die nächste reguläre Anfrage erstellt nur die Übergabe. Danach bittet Codex um eine neue Sitzung. Am oberen Grenzwert werden nur lokale Daten verwendet. Die Datei kann Projektdaten enthalten und sollte nicht in Git eingecheckt werden."
+    },
     "sessionIdRotation": "Upstream-Sitzungs-ID wechseln",
     "sessionIdRotationLimit": "Modellschritte pro Sitzungs-ID",
     "sessionIdRotationHelp": "Nur über den lokalen Proxy. Jede gesendete Modellkopie zählt als Schritt, auch bei Fehlern, Abbrüchen und Fortsetzungen nach Werkzeugergebnissen. Interne Wiederholungen verwenden Schritt und ID dieser Kopie erneut. Werkzeugausführung, Hilfsanfragen und SSE-Blöcke zählen nicht. Nach N Schritten nutzt die nächste Kopie eine neue ID. Der lokale Verlauf bleibt erhalten. Eine stabile Client-Sitzungs-ID ist erforderlich; der Anbieter kann anders zählen.",

@@ -400,7 +400,7 @@ pub(crate) fn drop_auto_tool_choice_without_tools(body: &mut Value) -> bool {
 /// 工具定义保留：历史里回放的 `web_search_call`、`function_call` 等条目引用这些定义，
 /// 部分上游对"有调用历史、无工具定义"的请求直接拒绝（#7976）；`additional_tools`
 /// 条目同理原样保留，`tool_choice: "none"` 对其同样生效。
-fn shape_summary_turn_request(body: &mut Value) {
+pub(crate) fn shape_summary_turn_request(body: &mut Value) {
     let has_tools = request_has_tools(body);
     let Some(obj) = body.as_object_mut() else {
         return;

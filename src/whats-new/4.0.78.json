@@ -1,0 +1,20 @@
+{
+  "version": "4.0.78",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.78",
+  "items": [
+    {
+      "type": "new",
+      "zh": "Codex 本地代理可按供应商开启自动交接，默认关闭",
+      "zh-TW": "Codex 本機代理可依供應商開啟自動交接，預設關閉",
+      "en": "Turn on automatic handoff for individual Codex providers in the local proxy",
+      "ja": "Codex のローカルプロキシでプロバイダーごとに自動引き継ぎを有効にできます"
+    },
+    {
+      "type": "new",
+      "zh": "按成功请求次数或最近输入量设置草稿、交接和停止阈值",
+      "zh-TW": "依成功請求次數或最近輸入量設定草稿、交接與停止門檻",
+      "en": "Set draft, handoff and stop thresholds by successful requests or latest input tokens",
+      "ja": "リクエストの成功回数または直近の入力トークン数で各段階のしきい値を設定できます"
+    }
+  ]
+}

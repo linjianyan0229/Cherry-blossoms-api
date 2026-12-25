@@ -1973,6 +1973,18 @@
     "openReleaseNotesFailed": "打开更新日志失败:"
   },
   "providerForm": {
+    "handoff": {
+      "title": "自动写入交接文档",
+      "help": "仅限 Codex 本地代理。按本供应商在当前会话的 HTTP 200 次数和最近一次输入量检测，任一项达到阈值即触发。压缩不会清零次数。",
+      "stage": "阶段",
+      "calls": "成功请求数",
+      "inputTokens": "输入 Token",
+      "draft": "预写草稿",
+      "start": "开始交接",
+      "stop": "强制停止",
+      "invalid": "每列请填写正整数，按从小到大排列，可相等。",
+      "behavior": "先在本机确认的项目目录写入 HANDOFF.md。进入交接区间后，下一次普通请求仅用于整理交接内容，随后提醒新开会话。达到上限直接使用本地记录，不再请求模型。文件可能含项目内容，请勿提交。"
+    },
     "sessionIdRotation": "轮换上游会话 ID",
     "sessionIdRotationLimit": "每个 ID 的模型步骤数",
     "sessionIdRotationHelp": "仅对本地代理生效。每个已发送模型副本计一步，包括失败、取消和工具结果后的续调；代理内部重试复用该副本的步骤和 ID。工具执行、辅助请求和 SSE 数据块不计步。达到 N 步后，下一个副本使用新 ID，保留本地历史。需要稳定的客户端会话 ID；上游计步可能不同。",

@@ -264,6 +264,7 @@ export interface ProviderMeta {
   localProxyRequestOverrides?: LocalProxyRequestOverrides;
   // Local proxy only; model steps include failures/cancellations; internal retries count once.
   sessionIdRotation?: SessionIdRotation;
+  codexHandoff?: CodexHandoff;
   // Local proxy only. Concurrent copies use one key and each consume a model step.
   requestConcurrency?: RequestConcurrency;
   // Codex proxy only. Extra single requests after all static keys were tried.
@@ -284,6 +285,12 @@ export interface ProviderMeta {
   githubAccountId?: string;
   // Stack 模式下这家 Claude Code 供应商发布的模型；没有时按模型映射发布，空列表什么都不发布
   stackModels?: ClaudeStackModel[];
+}
+
+export interface CodexHandoff {
+  enabled: boolean;
+  calls: [draft: number, start: number, stop: number];
+  inputTokens: [draft: number, start: number, stop: number];
 }
 
 export interface SessionIdRotation {

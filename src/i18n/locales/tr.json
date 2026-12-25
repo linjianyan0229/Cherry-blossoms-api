@@ -1886,6 +1886,18 @@
     "openReleaseNotesFailed": "Sürüm notları açılamadı:"
   },
   "providerForm": {
+    "handoff": {
+      "title": "Otomatik Codex devri",
+      "help": "Yalnızca yerel Codex proxy’sinde çalışır. Bu sağlayıcının oturumdaki HTTP 200 sayısı veya son girdi boyutu eşiğe ulaştığında ilgili aşama başlar. Sıkıştırma sayacı sıfırlamaz.",
+      "stage": "Aşama",
+      "calls": "Başarılı istekler",
+      "inputTokens": "Girdi tokenları",
+      "draft": "Taslak kaydet",
+      "start": "Devri başlat",
+      "stop": "Zorunlu durdur",
+      "invalid": "Her sütuna artan sırada pozitif tam sayılar girin. Eşit değerler kullanılabilir.",
+      "behavior": "HANDOFF.md yerel olarak doğrulanan proje klasörüne kaydedilir. Devir başladığında sonraki normal istek yalnızca belgeyi hazırlar ve Codex yeni oturum açmanızı ister. Üst sınırda model çağrılmadan yerel kayıtlar kullanılır. Dosya proje bilgileri içerebilir, Git’e eklemeyin."
+    },
     "sessionIdRotation": "Üst sunucu oturum kimliğini değiştir",
     "sessionIdRotationLimit": "Oturum kimliği başına model adımı",
     "sessionIdRotationHelp": "Yalnızca yerel proxy üzerinden geçerlidir. Gönderilen her model kopyası; başarısızlık, iptal ve araç sonuçlarından sonraki devam çağrıları dahil bir adım sayılır. Dahili yeniden denemeler o kopyanın adımını ve kimliğini kullanır. Araç çalıştırma, yardımcı istekler ve SSE blokları sayılmaz. N adımdan sonra sonraki kopya yeni kimlik kullanır. Yerel geçmiş korunur. Sabit istemci oturum kimliği gerekir; sağlayıcının sayımı farklı olabilir.",

@@ -1973,6 +1973,18 @@
     "openReleaseNotesFailed": "開啟更新日誌失敗："
   },
   "providerForm": {
+    "handoff": {
+      "title": "自動寫入交接文件",
+      "help": "僅限 Codex 本機代理。依此供應商在目前工作階段的 HTTP 200 次數與最近一次輸入量偵測，任一項達到門檻即觸發。壓縮不會重設次數。",
+      "stage": "階段",
+      "calls": "成功請求數",
+      "inputTokens": "輸入 Token",
+      "draft": "預寫草稿",
+      "start": "開始交接",
+      "stop": "強制停止",
+      "invalid": "每欄請填寫由小到大的正整數，可相等。",
+      "behavior": "先在本機確認的專案目錄寫入 HANDOFF.md。進入交接區間後，下次一般請求僅用於整理交接內容，接著提醒開啟新工作階段。達上限直接使用本機記錄，不再請求模型。文件可能包含專案內容，請勿提交。"
+    },
     "sessionIdRotation": "輪換上游對話 ID",
     "sessionIdRotationLimit": "每個對話 ID 的模型步數",
     "sessionIdRotationHelp": "僅對本機代理生效。每個已傳送模型副本計一步，包括失敗、取消與工具結果後的續調；代理內部重試沿用該副本的步數與 ID。工具執行、輔助請求與 SSE 資料塊不計步。達到 N 步後，下一個副本使用新 ID，保留本機歷史。需要穩定的用戶端工作階段 ID；上游計步可能不同。",

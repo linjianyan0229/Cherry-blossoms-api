@@ -99,6 +99,7 @@ import {
   SessionIdRotationField,
   useSessionIdRotation,
 } from "./SessionIdRotationField";
+import { CodexHandoffField, useCodexHandoff } from "./CodexHandoffField";
 import {
   RequestConcurrencyField,
   useRequestConcurrency,
@@ -889,6 +890,7 @@ function ProviderFormFull({
     `${appId}:${providerId ?? "new"}`,
   );
   const supportsSessionIdRotation = appHas(appId, "localProxy");
+  const handoff = useCodexHandoff(initialData?.meta?.codexHandoff, providerId);
   const requestConcurrency = useRequestConcurrency(
     initialData?.meta?.requestConcurrency,
     `${appId}:${providerId ?? "new"}`,
@@ -1984,6 +1986,9 @@ function ProviderFormFull({
     ...(supportsSessionIdRotation && !sessionIdRotation.valid
       ? [{ field: `${appId}-session-id-rotation-limit`, message: "" }]
       : []),
+    ...(appId === "codex" && !handoff.valid
+      ? [{ field: "codex-handoff", message: "" }]
+      : []),
     ...(supportsApiKeyPool && !apiKeyPool.valid
       ? [{ field: `${appId}-api-key-pool`, message: "" }]
       : []),
@@ -2556,6 +2561,9 @@ function ProviderFormFull({
       sessionIdRotation: supportsSessionIdRotation
         ? sessionIdRotation.config
         : initialData?.meta?.sessionIdRotation,
+      ...(appId === "codex" && handoff.config
+        ? { codexHandoff: handoff.config }
+        : {}),
       requestConcurrency: supportsSessionIdRotation
         ? requestConcurrency.config
         : initialData?.meta?.requestConcurrency,
@@ -3398,6 +3406,8 @@ function ProviderFormFull({
               />
             </div>
           )}
+
+          {appId === "codex" && <CodexHandoffField {...handoff.fieldProps} />}
 
           {supportsSessionIdRotation && (
             <SessionIdRotationField

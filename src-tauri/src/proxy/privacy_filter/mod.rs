@@ -161,6 +161,10 @@ impl Filter {
     }
 
     /// 检测并脱敏文本，命中处替换为 `placeholders` 里对应的占位符
+    pub(super) fn redact_text(&self, text: &str, placeholders: &Placeholders) -> String {
+        self.redact_cow(text, placeholders).0.into_owned()
+    }
+
     #[cfg(test)]
     pub fn redact(&self, text: &str, placeholders: &Placeholders) -> RedactResult {
         let (redacted, count) = self.redact_cow(text, placeholders);

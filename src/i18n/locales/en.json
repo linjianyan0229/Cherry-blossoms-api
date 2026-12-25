@@ -1973,6 +1973,18 @@
     "openReleaseNotesFailed": "Failed to open release notes:"
   },
   "providerForm": {
+    "handoff": {
+      "title": "Automatic Codex handoff",
+      "help": "Local Codex proxy only. Each stage starts when either this provider’s HTTP 200 count in the session or the latest input size reaches its threshold. Compaction does not reset the count.",
+      "stage": "Stage",
+      "calls": "Successful requests",
+      "inputTokens": "Input tokens",
+      "draft": "Save draft",
+      "start": "Start handoff",
+      "stop": "Hard stop",
+      "invalid": "Use positive integers in ascending order in each column. Equal values are allowed.",
+      "behavior": "Saves HANDOFF.md in the locally verified project folder. At handoff, the next normal request only prepares the document, then Codex asks you to start a new session. The hard stop uses local records without calling the model. Keep this file out of Git because it may contain project details."
+    },
     "sessionIdRotation": "Rotate upstream session ID",
     "sessionIdRotationLimit": "Model steps per session ID",
     "sessionIdRotationHelp": "Local proxy only. Each dispatched model copy counts as one step, including failures, cancellations and tool continuations. Internal proxy retries reuse that copy’s step and ID. Tool execution, auxiliary requests and SSE chunks do not add steps. After N steps, the next copy starts a new ID. Local history is preserved. Requires a stable client session ID; upstream counting may differ.",

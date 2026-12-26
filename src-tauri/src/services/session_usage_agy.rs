@@ -703,7 +703,7 @@ mod tests {
                 import_records(&db, session, &rows, None)?;
             }
             UsageLogger::new(&db)
-                .with_stream_error(Some(429))
+                .with_stream_error(Some((429, "SSE 429".into())))
                 .log_with_calculation(
                     id.clone(),
                     "p".into(),

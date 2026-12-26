@@ -1570,23 +1570,15 @@ async fn forward_responses(
     unary_users: Option<Vec<Value>>,
     handoff: Option<&mut codex_handoff::Plan>,
     preturn_switch: Option<PreturnSwitchReplay>,
-    forwarded: Option<ForwardedResponses>,
+    mut forwarded: Option<ForwardedResponses>,
 ) -> Result<axum::response::Response, ProxyError> {
-    let mut owned_ctx = None;
     let (ctx, preforwarded) = match forwarded {
-        Some(forwarded) => {
-            let ForwardedResponses {
-                ctx: forwarded_ctx,
-                result,
-                tool_context,
-                namespace_restore_map,
-            } = forwarded;
-            owned_ctx = Some(forwarded_ctx);
-            (
-                owned_ctx.as_mut().expect("forwarded context is present"),
-                Some((result, tool_context, namespace_restore_map)),
-            )
-        }
+        Some(ForwardedResponses {
+            ref mut ctx,
+            result,
+            tool_context,
+            namespace_restore_map,
+        }) => (ctx, Some((result, tool_context, namespace_restore_map))),
         None => (
             ctx.expect("a request context is required before forwarding"),
             None,

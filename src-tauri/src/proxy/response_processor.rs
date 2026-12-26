@@ -1803,7 +1803,7 @@ mod tests {
             &state,
             "concurrent-billing",
             rates,
-            false,
+            Default::default(),
             "claude",
             "resp-model",
             "resp-model",
@@ -2614,7 +2614,7 @@ mod tests {
                 &state,
                 "selected-provider",
                 Decimal::ONE.into(),
-                false,
+                Default::default(),
                 "codex",
                 "test-model",
                 "test-model",
@@ -2976,10 +2976,7 @@ mod tests {
             .expect("missing agy stream log");
             assert_eq!((row.status_code, row.input_tokens), (status, input));
             assert_eq!(row.api_key_name.as_deref(), Some("Stream key"));
-            assert_eq!(
-                row.error_message.as_deref(),
-                (status == 429).then_some("HTTP 200 / SSE 429")
-            );
+            assert_eq!(row.error_message.as_deref(), reason);
         }
 
         // The client hanging up mid-thought is not the upstream ending early.

@@ -211,7 +211,8 @@ mod tests {
         for status in [401, 402, 403, 404, 429, 500, 503] {
             assert!(worth_rerouting(&ProxyError::UpstreamError {
                 status,
-                body: None
+                body: None,
+                headers: None,
             }));
         }
         assert!(worth_rerouting(&ProxyError::Timeout("t".into())));

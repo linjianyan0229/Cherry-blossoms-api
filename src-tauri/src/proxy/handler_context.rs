@@ -63,7 +63,7 @@ pub struct RequestContext {
     /// Remark snapshotted from the upstream key actually used by this request.
     pub api_key_name: Option<String>,
     /// Fallback for Codex responses that do not report the tier actually served.
-    pub(crate) requested_fast: bool,
+    pub(crate) requested_speed: super::usage::codex_pricing::SpeedTier,
     /// 日志标签（如 "Claude"、"Codex"、"Gemini"）
     pub tag: &'static str,
     /// 应用类型字符串（如 "claude"、"codex"、"gemini"）
@@ -262,8 +262,10 @@ impl RequestContext {
             reasoning_effort: super::usage::reasoning::reasoning_effort(body),
             outbound_model: None,
             api_key_name: None,
-            requested_fast: app_type_str == "codex"
-                && super::usage::codex_pricing::fast_tier(body).unwrap_or(false),
+            requested_speed: (app_type_str == "codex")
+                .then(|| super::usage::codex_pricing::speed_tier(body))
+                .flatten()
+                .unwrap_or_default(),
             tag,
             app_type_str,
             app_type,

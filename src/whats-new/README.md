@@ -1,6 +1,6 @@
 # 更新摘要（应用内弹窗）
 
-用户升级后第一次打开 CC Switch，会弹一个窗口，列出从上次看过的版本到当前版本之间每一版的几条摘要。数据就是这个目录下的文件，构建时打进安装包（`src/lib/whatsNew.ts`），弹窗不联网。
+用户升级后第一次打开 CC Switch，会弹一个窗口，列出从上次看过的版本到当前版本之间每一版的摘要。数据就是这个目录下的文件，构建时打进安装包（`src/lib/whatsNew.ts`），弹窗不联网。
 
 详细内容保存在 `docs/release-notes/`。每个版本可通过可选字段 `detailsUrl` 链接本仓库对应的 GitHub Release；未设置时，「详情」使用官网 `https://ccswitch.io/<zh|en|ja>/changelog/<version>`。
 

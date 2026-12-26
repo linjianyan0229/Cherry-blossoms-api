@@ -1,0 +1,34 @@
+{
+  "version": "4.0.80",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.80",
+  "items": [
+    {
+      "type": "improve",
+      "zh": "Codex 会话中途切换推理档位后会立即生效",
+      "zh-TW": "Codex 對話中途切換推理層級後會立即生效",
+      "en": "Apply Codex reasoning-level changes made during a session",
+      "ja": "Codex セッション中の推論レベル変更を反映"
+    },
+    {
+      "type": "fix",
+      "zh": "换模型后回合前压缩失败时改发给当前模型",
+      "zh-TW": "切換模型後回合前壓縮失敗時改發給目前模型",
+      "en": "Retry failed Codex pre-turn compaction with the current model",
+      "ja": "Codex のターン前圧縮失敗時に現在のモデルへ再送"
+    },
+    {
+      "type": "improve",
+      "zh": "Skills 可按选中项目检查更新并跳过未变化仓库",
+      "zh-TW": "Skills 可依選取項目檢查更新並略過未變更的儲存庫",
+      "en": "Check selected Skills for updates and skip unchanged repositories",
+      "ja": "選択した Skills を確認し変更のないリポジトリを省略"
+    },
+    {
+      "type": "new",
+      "zh": "Linux 和 WSL 可扫描 Antigravity Orca 会话",
+      "zh-TW": "Linux 和 WSL 可掃描 Antigravity Orca 對話",
+      "en": "Discover Antigravity Orca sessions on Linux and WSL",
+      "ja": "Linux と WSL で Antigravity Orca セッションを検出"
+    }
+  ]
+}

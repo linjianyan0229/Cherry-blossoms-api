@@ -2630,6 +2630,19 @@ impl RequestForwarder {
                     provider.id
                 );
             }
+            if !codex_official_auth_passthrough {
+                // Converted reasoning ids are local placeholders. Native Responses providers
+                // reject them, while dropping them does not alter any user supplied content.
+                let stripped = super::providers::codex_compaction::strip_converted_reasoning_ids(
+                    &mut request_body,
+                );
+                if stripped > 0 {
+                    log::debug!(
+                        "[Codex] Dropped {stripped} converted reasoning id(s) for a native Responses upstream (provider={})",
+                        provider.id
+                    );
+                }
+            }
 
             // Kimi 会在工具调用后再吐一条空助手消息，下一轮又拒收这段历史；DeepSeek 同样
             // 拒收，别家留在同一线程里的这种排列续到它就会中（见

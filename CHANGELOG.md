@@ -5,7 +5,24 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [4.0.80] - 2026-12-26
+
+### Upstream integration / 上游同步
+
+- Merge 63 upstream commits after `b87db925a` through `8bd49eb59`. Codex now applies mid-session reasoning changes across native and converted routes, reroutes failed model-switch compactions, supports current speed-tier pricing in request history, and handles Gemini Native tool search with large tool sets.
+- 同步上游 63 个提交，从 `b87db925a` 更新至 `8bd49eb59`。Codex 支持将会话中途修改的推理档位同步到原生及协议转换请求，切换模型后可重试回合前压缩，并完善速度档位计价和 Gemini 原生工具调用。
+
+### Added / 新增
+
+- Check selected Skills for updates, skip unchanged repositories, discover Orca sessions on Linux and WSL, and add LAYSO AI and DeepRouter presets.
+- Skills 支持按选中项目检查更新并跳过未变化仓库，Linux 和 WSL 可扫描 Orca 会话，并新增 LAYSO AI 与 DeepRouter 预设。
+
+### Fixed / 修复
+
+- Preserve current providers during settings saves, recover tool detection after Windows upgrades, improve CLI discovery and Codex session accounting, and keep stream errors and effort details in usage history.
+- 保存设置时保留当前供应商，修复 Windows 应用升级后的工具检测，并完善 CLI 发现、Codex 会话用量及流式报错和推理档位记录。
+
+See [v4.0.80 release notes](docs/release-notes/v4.0.80-zh.md).
 
 ## [4.0.79] - 2026-12-25
 

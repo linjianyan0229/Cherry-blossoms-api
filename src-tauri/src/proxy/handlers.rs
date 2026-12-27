@@ -1265,14 +1265,14 @@ pub async fn handle_responses(
     State(state): State<ProxyState>,
     request: axum::extract::Request,
 ) -> Result<axum::response::Response, ProxyError> {
-    handle_responses_for_app(
+    Box::pin(handle_responses_for_app(
         state,
         request,
         AppType::Codex,
         "Codex",
         "codex",
         ResponsesEndpoint::Responses,
-    )
+    ))
     .await
 }
 
@@ -1510,7 +1510,7 @@ async fn handle_responses_for_app(
                 };
                 return match rerouted {
                     Some(rerouted) => {
-                        forward_responses(
+                        Box::pin(forward_responses(
                             state,
                             None,
                             parts,
@@ -1523,7 +1523,7 @@ async fn handle_responses_for_app(
                             None,
                             None,
                             Some(rerouted),
-                        )
+                        ))
                         .await
                     }
                     None => Ok(*rejected),
@@ -1567,7 +1567,9 @@ async fn handle_responses_for_app(
         Err(notice) => return Ok(notice),
     };
     let deadline = handoff.as_ref().and_then(|plan| plan.deadline);
-    let forward = forward_responses(
+    // The timeout wrapper and the pre-turn replay path both hold this future.
+    // Keep the protocol converters out of the handler's inline future.
+    let forward = Box::pin(forward_responses(
         state,
         Some(&mut ctx),
         parts,
@@ -1581,7 +1583,7 @@ async fn handle_responses_for_app(
         // Do not silently move a configured summary request after an upstream error.
         preturn_switch.filter(|_| redirected.is_none()),
         None,
-    );
+    ));
     let response = match deadline {
         Some(until) => tokio::time::timeout_at(until, forward)
             .await
@@ -2156,14 +2158,14 @@ pub async fn handle_responses_compact(
     State(state): State<ProxyState>,
     request: axum::extract::Request,
 ) -> Result<axum::response::Response, ProxyError> {
-    handle_responses_for_app(
+    Box::pin(handle_responses_for_app(
         state,
         request,
         AppType::Codex,
         "Codex",
         "codex",
         ResponsesEndpoint::Compact,
-    )
+    ))
     .await
 }
 

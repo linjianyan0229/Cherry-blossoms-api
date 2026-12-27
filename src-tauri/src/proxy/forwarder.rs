@@ -225,6 +225,8 @@ fn upstream_log_endpoint(endpoint: &str) -> String {
     [
         "/messages/count_tokens",
         "/responses/compact",
+        "/images/generations",
+        "/images/edits",
         "/chat/completions",
         "/messages",
         "/responses",
@@ -281,6 +283,8 @@ pub struct RequestForwarder {
     stack_request: bool,
     /// 跨模型压缩需要可在会话模型回放的摘要，整流和限流重试也必须沿用此策略。
     force_plaintext_compaction: bool,
+    /// Independent Codex tasks use their own session steps and one copy.
+    codex_task: Option<&'static str>,
     /// 这个请求走故障转移队列（故障转移开着）。Codex 换家时据此按目标家改模型名，见
     /// [`super::model_mapper::map_codex_failover_model`]。
     failover_chain: bool,
@@ -304,7 +308,9 @@ impl RequestForwarder {
     /// 再受 `request_media_heuristic` 单独管辖（显式声明 text-only 始终生效）。
     /// 返回被替换的媒体块数量（0 = 未触发或开关关闭）。
     fn apply_media_prevention(&self, body: &mut Value, provider: &Provider) -> usize {
-        if !(self.rectifier_config.enabled && self.rectifier_config.request_media_fallback) {
+        if self.codex_task == Some("image")
+            || !(self.rectifier_config.enabled && self.rectifier_config.request_media_fallback)
+        {
             return 0;
         }
         let replaced_media = super::media_sanitizer::replace_images_for_text_only_model(
@@ -335,7 +341,8 @@ impl RequestForwarder {
         provider_body: Option<&Value>,
         error: &ProxyError,
     ) -> bool {
-        matches!(adapter_name, "Claude" | "Codex")
+        self.codex_task != Some("image")
+            && matches!(adapter_name, "Claude" | "Codex")
             && self.rectifier_config.enabled
             && self.rectifier_config.request_media_fallback
             && !already_retried
@@ -469,6 +476,7 @@ impl RequestForwarder {
             max_attempts,
             stack_request: false,
             force_plaintext_compaction: false,
+            codex_task: None,
             failover_chain: false,
             last_outbound_model: std::sync::Mutex::new(None),
             last_sent_api_key: std::sync::Mutex::new(None),
@@ -628,6 +636,11 @@ impl RequestForwarder {
 
     pub fn force_plaintext_compaction(mut self, enabled: bool) -> Self {
         self.force_plaintext_compaction = enabled;
+        self
+    }
+
+    pub(crate) fn codex_task(mut self, task: Option<&'static str>) -> Self {
+        self.codex_task = task;
         self
     }
 
@@ -906,33 +919,27 @@ impl RequestForwarder {
             .lock()
             .unwrap_or_else(|error| error.into_inner()) = None;
         let mut rotation_steps = session_rotation::SessionRotationSteps::default();
-        if !self.routing_state_enabled() {
-            return self
-                .forward_with_retry_inner(
-                    app_type,
-                    method,
-                    endpoint,
-                    body,
-                    headers,
-                    extensions,
-                    providers,
-                    &mut rotation_steps,
-                )
-                .await;
-        }
-        let mut guard = ActiveConnectionGuard::acquire(self.status.clone()).await;
-        let result = self
-            .forward_with_retry_inner(
-                app_type,
-                method,
-                endpoint,
-                body,
-                headers,
-                extensions,
-                providers,
-                &mut rotation_steps,
-            )
-            .await;
+        let guard = if self.routing_state_enabled() {
+            Some(ActiveConnectionGuard::acquire(self.status.clone()).await)
+        } else {
+            None
+        };
+        // The retry state machine is large. Keep it off the caller's stack,
+        // especially when a pre-turn summary needs a second forwarding path.
+        let result = Box::pin(self.forward_with_retry_inner(
+            app_type,
+            method,
+            endpoint,
+            body,
+            headers,
+            extensions,
+            providers,
+            &mut rotation_steps,
+        ))
+        .await;
+        let Some(mut guard) = guard else {
+            return result;
+        };
         // 把 guard 注入到 Ok 结果，让它随响应一起流转到 response_processor，
         // 在流式 body 的 future 内才真正 drop。
         // Err 路径：guard 在函数 scope 内随返回值落地时自动 drop。
@@ -1112,7 +1119,8 @@ impl RequestForwarder {
                         api_key_name: self.last_sent_api_key_name(&provider.id),
                     };
 
-                    if session_rotation::is_enabled(provider)
+                    if self.codex_task.is_none()
+                        && session_rotation::is_enabled(provider)
                         && session_rotation::is_session_turn_limit_error(&e)
                         && session_rotation::client_identity(
                             &self.session_id,
@@ -1250,7 +1258,13 @@ impl RequestForwarder {
 
                     // 压缩回合被原生 Responses 第三方拒绝：有的上游不收 `tool_choice: "none"`
                     // （见 `compaction_retry_without_tool_choice`），去掉它对同一家重试一次。
-                    let compaction_body = if self.compaction_tool_choice_retry_applicable(
+                    let oversized_summary = self.codex_task == Some("compact")
+                        && matches!(e, ProxyError::UpstreamError { status: 413, .. });
+                    let compaction_body = if oversized_summary {
+                        super::providers::codex_compaction::smaller_summary_request(
+                            provider_body.get().map_err(replay_error)?,
+                        )
+                    } else if self.compaction_tool_choice_retry_applicable(
                         app_type,
                         provider,
                         attempted_codex_upstream_format,
@@ -1268,8 +1282,13 @@ impl RequestForwarder {
                     };
                     if let Some(retry_body) = compaction_body {
                         log::info!(
-                            "[{app_type_str}] [RECT-030] provider={} 拒绝了压缩请求，去掉 tool_choice 后重试一次",
-                            provider.id
+                            "[{app_type_str}] [RECT-030] provider={} 拒绝了压缩请求，{}后重试一次",
+                            provider.id,
+                            if oversized_summary {
+                                "精简历史图片和工具输出"
+                            } else {
+                                "去掉 tool_choice"
+                            }
                         );
                         let mut retry_codex_upstream_format = None;
                         match self
@@ -1703,13 +1722,18 @@ impl RequestForwarder {
         );
         let mut retry_limit = 0;
         let mut key_attempt_limit = 1;
-        if session_rotation::counts_as_model_call(attempt.method, attempt.endpoint) {
+        if self.codex_task.is_some()
+            || session_rotation::counts_as_model_call(attempt.method, attempt.endpoint)
+        {
             let codex = matches!(attempt.app_type, AppType::Codex);
             let official = codex && super::providers::is_codex_official_provider(attempt.provider);
             if let Some(auth) = attempt.adapter.extract_auth(attempt.provider) {
                 key_attempt_limit =
                     api_key_pool::retry_candidate_count(attempt.provider, &auth, official);
-                if codex && api_key_pool::pool_auth_eligible(&auth, attempt.provider, official) {
+                if codex
+                    && self.codex_task.is_none()
+                    && api_key_pool::pool_auth_eligible(&auth, attempt.provider, official)
+                {
                     retry_limit = attempt
                         .provider
                         .meta
@@ -1866,7 +1890,13 @@ impl RequestForwarder {
             headers,
             &body,
         );
-        let model_request = session_rotation::counts_as_model_call(method, endpoint);
+        let task_identity = self.codex_task.and_then(|task| {
+            rotation_identity
+                .as_ref()
+                .map(|id| format!("\0{task}\0{id}"))
+        });
+        let model_request =
+            self.codex_task.is_none() && session_rotation::counts_as_model_call(method, endpoint);
         let replica_count = if model_request && !rate_limit_retry {
             provider
                 .meta
@@ -2875,11 +2905,11 @@ impl RequestForwarder {
             // reservation. From here the prepared static-key request proceeds
             // synchronously to send_upstream; internal retries reuse its lease.
             let previous = auth.api_key.clone();
-            let selection = if session_rotation::counts_as_model_call(method, endpoint) {
+            let selection = if self.codex_task.is_some() || model_request {
                 self.select_api_key_pool_for_replicas(
                     app_type,
                     provider,
-                    rotation_identity.as_deref(),
+                    task_identity.as_deref().or(rotation_identity.as_deref()),
                     &mut rotation_steps.api_keys,
                     &mut auth,
                     codex_official_auth_passthrough,

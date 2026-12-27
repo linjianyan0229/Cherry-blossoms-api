@@ -365,6 +365,42 @@ describe("provider API key pool forms", () => {
     });
   });
 
+  it.each(["weighted", "ordered"] as const)(
+    "saves %s routing with existing per-key values",
+    async (strategy) => {
+      const user = userEvent.setup();
+      const { submit } = renderProvider({
+        initialData: { ...initialData, meta: { apiKeyPool: pool } },
+      });
+      await user.click(
+        await screen.findByRole("combobox", { name: "Scheduling strategy" }),
+      );
+      await user.click(
+        screen.getByRole("option", { name: "apiKeyPool." + strategy }),
+      );
+      if (strategy === "weighted") {
+        const [primary, secondary] =
+          screen.getAllByLabelText("apiKeyPool.weight");
+        expect(secondary).toHaveValue("1");
+        for (const bad of ["0", "1.25", "1001"]) {
+          fireEvent.change(primary, { target: { value: bad } });
+          expect(primary).toHaveAttribute("aria-invalid", "true");
+        }
+        fireEvent.change(primary, { target: { value: "0.5" } });
+        fireEvent.change(secondary, { target: { value: "1.5" } });
+      }
+      const value = await save(submit);
+      expect(value.meta.apiKeyPool).toEqual({
+        ...pool,
+        strategy,
+        ...(strategy === "weighted" && {
+          primaryWeightTenths: 5,
+          keys: [{ ...pool.keys[0], weightTenths: 15 }],
+        }),
+      });
+    },
+  );
+
   it("retains keys and scheduling preferences when disabled", async () => {
     const { submit } = renderProvider({
       initialData: {

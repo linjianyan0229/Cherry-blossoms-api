@@ -711,6 +711,7 @@ mod tests {
             id: id.into(),
             api_key: key.into(),
             steps: 1,
+            weight_tenths: 10,
             name: None,
         }
     }

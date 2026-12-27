@@ -8,6 +8,7 @@
 //! - Claude、Codex、GrokBuild 等端点的主动格式转换逻辑保留在此文件
 
 pub(super) mod codex_handoff;
+pub(super) mod codex_tasks;
 
 use super::{
     codex_preturn_reroute,
@@ -1313,6 +1314,15 @@ async fn compact_target(
     body: &Value,
     kind: CodexCompactionKind,
 ) -> Option<crate::mode::stack::StackTarget> {
+    if let Some(target) = crate::settings::codex_compact_target() {
+        return match codex_tasks::target(state, target.provider_id, target.model, body).await {
+            Ok(target) => Some(target),
+            Err(error) => {
+                log::warn!("[Codex] Independent compaction target unavailable ({error}), using the session model");
+                None
+            }
+        };
+    }
     let configured = crate::settings::codex_stack_compact_model()?;
     let original = body
         .get("model")
@@ -1439,11 +1449,20 @@ async fn handle_responses_for_app(
             extensions: parts.extensions.clone(),
             bytes: body_bytes.clone(),
         });
+    let identity = matches!(app_type, AppType::Codex)
+        .then(|| codex_tasks::Identity::from_request(&parts.headers, &body));
     let compaction = if matches!(app_type, AppType::Codex) {
         codex_compaction::detect_codex_compaction_kind(
             responses_endpoint == ResponsesEndpoint::Compact,
             &body,
         )
+        .or_else(|| {
+            // Custom Codex compaction prompts may carry only request_kind.
+            // Keep the existing switch replay path when no task is configured.
+            (identity.as_ref().is_some_and(|id| id.compaction)
+                && crate::settings::codex_compact_target().is_some())
+            .then_some(CodexCompactionKind::ResponsesLocalPrompt)
+        })
     } else {
         None
     };
@@ -1458,6 +1477,9 @@ async fn handle_responses_for_app(
     let mut body_bytes = body_bytes;
     let stack = if let Some((kind, target)) = redirect {
         body["model"] = json!(target.upstream_model);
+        if !super::providers::is_codex_official_provider(&target.provider) {
+            codex_preturn_reroute::drop_previous_model_tool_carriers(&mut body);
+        }
         unary_users = codex_compaction::prepare_redirect(&mut body, kind);
         // ForwardBody 重试时会从字节重新解析。重定向改动不止 model，必须保存清洗后的版本。
         body_bytes = Bytes::from(
@@ -1496,6 +1518,8 @@ async fn handle_responses_for_app(
                             body_bytes,
                             responses_endpoint,
                             unary_users,
+                            false,
+                            None,
                             None,
                             None,
                             Some(rerouted),
@@ -1522,6 +1546,14 @@ async fn handle_responses_for_app(
         redirected,
         Some(CodexCompactionKind::ResponsesTrigger | CodexCompactionKind::UnaryCompactEndpoint)
     );
+    let task_state = state.codex_tasks.clone();
+    // A pre-turn attempt on a previous model may need to recover on the
+    // current model. Do not let an old failure prevent that recovery.
+    let guard = if compaction.is_some() && (preturn_switch.is_none() || redirected.is_some()) {
+        task_state.guard(identity.as_ref(), &ctx.provider.id, &body)?
+    } else {
+        None
+    };
     let mut handoff = match codex_handoff::Plan::begin(
         &state,
         &ctx,
@@ -1543,8 +1575,11 @@ async fn handle_responses_for_app(
         body_bytes,
         responses_endpoint,
         unary_users,
+        redirected.is_some(),
+        identity.filter(|_| compaction.is_none() && preturn_switch.is_none()),
         handoff.as_mut(),
-        preturn_switch,
+        // Do not silently move a configured summary request after an upstream error.
+        preturn_switch.filter(|_| redirected.is_none()),
         None,
     );
     let response = match deadline {
@@ -1553,10 +1588,14 @@ async fn handle_responses_for_app(
             .unwrap_or_else(|_| Err(ProxyError::Timeout("Codex handoff".into()))),
         None => forward.await,
     };
-    match handoff {
+    let response = match handoff {
         Some(plan) => plan.finish(&ctx.provider, response).await,
         None => response,
+    };
+    if let Some(guard) = guard {
+        return guard.observe(response);
     }
+    response
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1568,6 +1607,8 @@ async fn forward_responses(
     body_bytes: Bytes,
     responses_endpoint: ResponsesEndpoint,
     unary_users: Option<Vec<Value>>,
+    redirected: bool,
+    conversation: Option<codex_tasks::Identity>,
     handoff: Option<&mut codex_handoff::Plan>,
     preturn_switch: Option<PreturnSwitchReplay>,
     mut forwarded: Option<ForwardedResponses>,
@@ -1618,7 +1659,9 @@ async fn forward_responses(
         namespace_restore_map = restored_namespaces;
         result
     } else {
-        let forwarder = ctx.create_forwarder(&state);
+        let forwarder = ctx
+            .create_forwarder(&state)
+            .codex_task(redirected.then_some("compact"));
         match forwarder
             .forward_with_retry(
                 &app_type,
@@ -1680,6 +1723,13 @@ async fn forward_responses(
     // response.failed stream. Count only actual upstream HTTP 200s.
     if let Some(plan) = handoff {
         plan.upstream_ok = result.response.status() == StatusCode::OK;
+    }
+    // Only bind actual upstream responses. A local response.failed event can
+    // also have HTTP 200, and the route may have changed during failover.
+    if let Some(identity) = conversation.filter(|_| result.response.status().is_success()) {
+        state
+            .codex_tasks
+            .remember(identity, result.provider.id.clone());
     }
     let connection_guard = result.connection_guard.take();
     let codex_upstream_format = result.codex_upstream_format;
@@ -1955,6 +2005,7 @@ async fn reroute_preturn_switch_compaction(
                 ctx.provider = provider;
             }
             ctx.outbound_model = err.outbound_model.take();
+            ctx.api_key_name = err.api_key_name.take();
             log::warn!(
                 "[{}] 回合前压缩改发给 {} 也失败: {}",
                 ctx.tag,
@@ -2165,7 +2216,12 @@ async fn handle_codex_standalone_passthrough(
     let mut body: Value = serde_json::from_slice(&body_bytes)
         .map_err(|e| ProxyError::InvalidRequest(format!("Failed to parse request body: {e}")))?;
 
-    let stack = if canonical_endpoint == "/alpha/search" {
+    let image_route = (canonical_endpoint != "/alpha/search")
+        .then(crate::settings::codex_image_route)
+        .flatten();
+    let stack = if let Some(route) = &image_route {
+        codex_tasks::image_target(&state, &headers, &mut body, route).await?
+    } else if canonical_endpoint == "/alpha/search" {
         match resolve_stack_target(&state, &AppType::Codex, &mut body) {
             Ok(stack) => stack,
             Err(rejected) => return Ok(*rejected),
@@ -2174,6 +2230,13 @@ async fn handle_codex_standalone_passthrough(
         None
     };
 
+    let inline = image_route.is_some() && stack.is_some() && body["response_format"] != "url";
+    // Retries also need the chosen size, not just the rewritten model.
+    let body_bytes = if image_route.is_some() && stack.is_some() {
+        Bytes::from(serde_json::to_vec(&body).map_err(|e| ProxyError::Internal(e.to_string()))?)
+    } else {
+        body_bytes
+    };
     let mut ctx = RequestContext::new(
         &state,
         &body,
@@ -2186,46 +2249,70 @@ async fn handle_codex_standalone_passthrough(
     .await?;
     let endpoint = endpoint_with_query(&uri, canonical_endpoint);
 
-    let forwarder = ctx.create_forwarder(&state);
-    let mut result = match forwarder
-        .forward_with_retry(
-            &AppType::Codex,
-            method,
-            &endpoint,
-            super::forwarder::ForwardBody::from_parsed(body, body_bytes),
-            headers,
-            extensions,
-            ctx.get_providers(),
-        )
-        .await
-    {
-        Ok(result) => result,
-        Err(mut err) => {
-            if let Some(provider) = err.provider.take() {
-                ctx.provider = provider;
+    let forwarder = ctx
+        .create_forwarder(&state)
+        .codex_task(image_route.as_ref().map(|_| "image"));
+    let dispatch = async {
+        let mut result = match forwarder
+            .forward_with_retry(
+                &AppType::Codex,
+                method,
+                &endpoint,
+                super::forwarder::ForwardBody::from_parsed(body, body_bytes),
+                headers,
+                extensions,
+                if image_route.is_some() {
+                    std::slice::from_ref(&ctx.provider)
+                } else {
+                    ctx.get_providers()
+                },
+            )
+            .await
+        {
+            Ok(result) => result,
+            Err(mut err) => {
+                if let Some(provider) = err.provider.take() {
+                    ctx.provider = provider;
+                }
+                ctx.api_key_name = err.api_key_name.take();
+                ctx.outbound_model = err.outbound_model.take();
+                log_forward_error(&state, &ctx, false, &err.error).await;
+                return build_codex_proxy_error_response(&ctx, &endpoint, &err.error, false);
             }
-            ctx.api_key_name = err.api_key_name.take();
-            ctx.outbound_model = err.outbound_model.take();
-            log_forward_error(&state, &ctx, false, &err.error).await;
-            return build_codex_proxy_error_response(&ctx, &endpoint, &err.error, false);
+        };
+
+        let connection_guard = result.connection_guard.take();
+        ctx.api_key_name = result.api_key_name.take();
+        ctx.outbound_model = result.outbound_model.take();
+        ctx.usage_replica_count = result.usage_replica_count;
+        ctx.provider = result.provider;
+
+        let response = process_response(
+            result.response,
+            &ctx,
+            &state,
+            &CODEX_PARSER_CONFIG,
+            false,
+            connection_guard,
+        )
+        .await?;
+        if inline {
+            codex_tasks::inline_images(response).await
+        } else {
+            Ok(response)
         }
     };
-
-    let connection_guard = result.connection_guard.take();
-    ctx.api_key_name = result.api_key_name.take();
-    ctx.outbound_model = result.outbound_model.take();
-    ctx.usage_replica_count = result.usage_replica_count;
-    ctx.provider = result.provider;
-
-    process_response(
-        result.response,
-        &ctx,
-        &state,
-        &CODEX_PARSER_CONFIG,
-        false,
-        connection_guard,
-    )
-    .await
+    match &image_route {
+        None => dispatch.await,
+        Some(route) => {
+            let deadline = tokio::time::Instant::now()
+                + std::time::Duration::from_secs(route.timeout_seconds.clamp(1, 3600) as u64);
+            let response = tokio::time::timeout_at(deadline, dispatch)
+                .await
+                .map_err(|_| ProxyError::Timeout("Codex image generation".into()))??;
+            Ok(codex_tasks::limit_stream(response, deadline))
+        }
+    }
 }
 
 pub async fn handle_grokbuild_responses_compact(

@@ -28,6 +28,7 @@ fn snapshot(url: String) -> TestSnapshot {
             name: Some("linuxdo".into()),
             api_key: "secondary-candy-secret".into(),
             steps: 1,
+            weight_tenths: 10,
         }],
         secrets: vec![
             "primary-candy-secret".into(),

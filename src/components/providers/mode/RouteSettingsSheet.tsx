@@ -14,8 +14,11 @@ import { AutoFailoverConfigPanel } from "@/components/proxy/AutoFailoverConfigPa
 import { APP_DISPLAY_NAME } from "@/components/shell/AppGlyph";
 import { CodexPauseOfficialLoginSection } from "./CodexPauseOfficialLogin";
 import type { AppIdWith } from "@/config/appSpecs";
+import type { Provider } from "@/types";
+import { CodexTaskSettings } from "./CodexTaskSettings";
 
 interface RouteSettingsSheetProps {
+  providers?: Provider[];
   app: AppIdWith<"localProxy">;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -27,6 +30,7 @@ interface RouteSettingsSheetProps {
  * 更多在设置 → 本地路由。
  */
 export function RouteSettingsSheet({
+  providers = [],
   app,
   open,
   onOpenChange,
@@ -42,6 +46,7 @@ export function RouteSettingsSheet({
         </SheetHeader>
         <SheetBody className="space-y-3">
           {app === "codex" && <CodexPauseOfficialLoginSection />}
+          {app === "codex" && <CodexTaskSettings providers={providers} />}
           <AutoFailoverConfigPanel appType={app} />
         </SheetBody>
         <SheetFooter className="justify-start">

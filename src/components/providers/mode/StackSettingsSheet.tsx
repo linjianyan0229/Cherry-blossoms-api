@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "@/lib/toast";
-import type { Settings } from "@/types";
+import type { Settings, Provider } from "@/types";
+import { CodexTaskSettings } from "./CodexTaskSettings";
 import type { ProxyStackSubagentModel } from "@/types/proxy";
 import { settingsApi } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -39,6 +40,7 @@ const warningClass =
   "rounded-control bg-warning-soft px-3 py-2 text-caption text-warning-text";
 
 interface StackSettingsSheetProps {
+  providers?: Provider[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** 子代理可选模型，含默认官方供应商已发布的原生模型。 */
@@ -55,6 +57,7 @@ interface StackSettingsSheetProps {
  * 客户端（不在目录里就用默认：子代理跟随主模型，审批用 Codex 的默认）。
  */
 export function StackSettingsSheet({
+  providers = [],
   open,
   onOpenChange,
   models,
@@ -119,6 +122,7 @@ export function StackSettingsSheet({
         </SheetHeader>
         <SheetBody className="space-y-3">
           <CodexPauseOfficialLoginSection />
+          <CodexTaskSettings providers={providers} />
           <p className="text-caption text-fg-2">
             {t("mode.stackSettings.subagentDescription")}
           </p>
@@ -265,58 +269,60 @@ function CompactionFields({
       <h3 className="text-body font-semibold text-fg-1">
         {t("mode.stackSettings.compactSectionTitle")}
       </h3>
-      <div className="space-y-1.5">
-        <label
-          htmlFor="stack-compact-model"
-          className="text-caption font-semibold text-fg-2"
-        >
-          {modelLabel}
-        </label>
-        <p className="text-caption text-fg-2">
-          {t("mode.stackSettings.compactModelDescription")}
-        </p>
-        <Select
-          value={model || FOLLOW_CURRENT}
-          disabled={disabled}
-          onValueChange={(next) =>
-            void save({
-              codexStackCompactModel:
-                next === FOLLOW_CURRENT ? undefined : next,
-            })
-          }
-        >
-          <SelectTrigger
-            id="stack-compact-model"
-            aria-label={modelLabel}
-            className="h-9"
+      {!settings?.codexCompactTarget && (
+        <div className="space-y-1.5">
+          <label
+            htmlFor="stack-compact-model"
+            className="text-caption font-semibold text-fg-2"
           >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent className="z-[70]">
-            <SelectItem value={FOLLOW_CURRENT}>
-              {t("mode.stackSettings.compactModelFollowCurrent")}
-            </SelectItem>
-            {models.map((candidate) => (
-              <SelectItem key={candidate.id} value={candidate.id}>
-                {candidate.displayName}
-              </SelectItem>
-            ))}
-            {unavailable && (
-              <SelectItem value={model}>
-                {t("mode.stackSettings.unavailableOption", { model })}
-              </SelectItem>
-            )}
-          </SelectContent>
-        </Select>
-        {unavailable && (
-          <p
-            data-testid="stack-compact-model-unavailable"
-            className={warningClass}
-          >
-            {t("mode.stackSettings.compactModelUnavailable")}
+            {modelLabel}
+          </label>
+          <p className="text-caption text-fg-2">
+            {t("mode.stackSettings.compactModelDescription")}
           </p>
-        )}
-      </div>
+          <Select
+            value={model || FOLLOW_CURRENT}
+            disabled={disabled}
+            onValueChange={(next) =>
+              void save({
+                codexStackCompactModel:
+                  next === FOLLOW_CURRENT ? undefined : next,
+              })
+            }
+          >
+            <SelectTrigger
+              id="stack-compact-model"
+              aria-label={modelLabel}
+              className="h-9"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="z-[70]">
+              <SelectItem value={FOLLOW_CURRENT}>
+                {t("mode.stackSettings.compactModelFollowCurrent")}
+              </SelectItem>
+              {models.map((candidate) => (
+                <SelectItem key={candidate.id} value={candidate.id}>
+                  {candidate.displayName}
+                </SelectItem>
+              ))}
+              {unavailable && (
+                <SelectItem value={model}>
+                  {t("mode.stackSettings.unavailableOption", { model })}
+                </SelectItem>
+              )}
+            </SelectContent>
+          </Select>
+          {unavailable && (
+            <p
+              data-testid="stack-compact-model-unavailable"
+              className={warningClass}
+            >
+              {t("mode.stackSettings.compactModelUnavailable")}
+            </p>
+          )}
+        </div>
+      )}
       <div className="space-y-1.5">
         <label
           className="text-caption font-semibold text-fg-2"

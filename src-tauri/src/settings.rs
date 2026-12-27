@@ -525,6 +525,35 @@ pub struct UsageDisplaySettings {
 /// 由 `tray::tests::languages_match_shared_fixture` 生成的 `tests/config/languages.json` 比对。
 pub(crate) const LANGUAGES: &[&str] = &["zh", "zh-TW", "en", "de", "ja", "ko", "ru", "tr"];
 
+/// 仅存供应商 ID。请求时读取当前卡片，避免复制凭据或在卡片删除后继续使用旧 Key。
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CodexCompactTarget {
+    pub provider_id: String,
+    pub model: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct CodexImageRoute {
+    /// 未指定供应商时跟随实际处理这一轮对话的供应商。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provider_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<String>,
+    #[serde(default = "default_image_timeout")]
+    pub timeout_seconds: u32,
+    /// 只在发送前找不到目标时回退，不能重复提交可能已扣费的任务。
+    #[serde(default)]
+    pub fallback_to_default: bool,
+}
+
+fn default_image_timeout() -> u32 {
+    300
+}
+
 /// 应用设置结构
 ///
 /// 存储设备级别设置，保存在本地 `~/.cc-switch/settings.json`，不随数据库同步。
@@ -652,6 +681,11 @@ pub struct AppSettings {
     /// 聚合模式的压缩模型，空值跟随会话。代理实时读取，不参与目录生成。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codex_stack_compact_model: Option<String>,
+    /// 路由和聚合共用的独立任务设置。未配置时保留原有行为。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub codex_compact_target: Option<CodexCompactTarget>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub codex_image_route: Option<CodexImageRoute>,
     /// 聚合目录的全局压缩阈值（token）。小窗口模型在写入时向下钳制。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codex_stack_compact_threshold: Option<u64>,
@@ -923,6 +957,8 @@ impl Default for AppSettings {
             codex_stack_subagent_reasoning_effort: None,
             codex_stack_auto_review_model: None,
             codex_stack_compact_model: None,
+            codex_compact_target: None,
+            codex_image_route: None,
             codex_stack_compact_threshold: None,
             failover_confirmed: None,
             first_run_notice_confirmed: None,
@@ -1914,6 +1950,14 @@ pub fn codex_stack_compact_threshold() -> Option<u64> {
     read_settings()
         .codex_stack_compact_threshold
         .filter(|&v| v > 0)
+}
+
+pub fn codex_compact_target() -> Option<CodexCompactTarget> {
+    read_settings().codex_compact_target.clone()
+}
+
+pub fn codex_image_route() -> Option<CodexImageRoute> {
+    read_settings().codex_image_route.clone()
 }
 
 // ===== 当前供应商管理函数 =====

@@ -158,6 +158,7 @@ fn snapshot(provider: &Provider) -> Result<TestSnapshot, String> {
             quota_priority: false,
             primary_name,
             primary_steps: std::num::NonZeroU32::new(1).unwrap(),
+            primary_weight_tenths: None,
             keys: vec![],
         }
         .candidates(&primary_key)

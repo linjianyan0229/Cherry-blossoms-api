@@ -48,6 +48,7 @@ pub struct ProxyState {
     /// Codex Chat bridge history，用于恢复 previous_response_id 指向的 tool call
     pub codex_chat_history: Arc<CodexChatHistoryStore>,
     pub(crate) codex_handoffs: Arc<super::handlers::codex_handoff::Counters>,
+    pub(crate) codex_tasks: Arc<super::handlers::codex_tasks::TaskState>,
     /// Copilot Auto 会话管理器，跨请求复用 /auto 选模结果与 token
     pub copilot_auto_sessions: Arc<AutoSessionManager>,
     /// AppHandle，用于发射事件和更新托盘菜单
@@ -104,6 +105,7 @@ impl ProxyServer {
             gemini_shadow: Arc::new(GeminiShadowStore::default()),
             codex_chat_history: Arc::new(CodexChatHistoryStore::default()),
             codex_handoffs: Default::default(),
+            codex_tasks: Default::default(),
             copilot_auto_sessions: Arc::new(AutoSessionManager::default()),
             app_handle,
             failover_manager,
@@ -510,6 +512,8 @@ fn listen_socket_addr(listen_address: &str, port: u16) -> Result<SocketAddr, Pro
     Ok(SocketAddr::new(ip, port))
 }
 
+#[cfg(test)]
+mod codex_task_tests;
 #[cfg(test)]
 mod compaction_tests;
 

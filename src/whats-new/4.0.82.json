@@ -1,0 +1,34 @@
+{
+  "version": "4.0.82",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.82",
+  "items": [
+    {
+      "type": "new",
+      "zh": "Codex 生图和编辑图片可单独指定供应商，也可跟随当前会话",
+      "zh-TW": "Codex 生圖與編輯圖片可單獨指定供應商，也可跟隨目前對話",
+      "en": "Choose a provider for Codex image generation and edits or follow the current conversation",
+      "ja": "Codex の画像生成と編集に専用のプロバイダーを指定可能に"
+    },
+    {
+      "type": "improve",
+      "zh": "Codex 压缩可独立选择模型，连续失败后自动暂停",
+      "zh-TW": "Codex 壓縮可獨立選擇模型，連續失敗後自動暫停",
+      "en": "Use a separate Codex summary model and pause compaction after repeated failures",
+      "ja": "Codex 圧縮用モデルを個別に選択でき、連続失敗時は自動で一時停止"
+    },
+    {
+      "type": "new",
+      "zh": "多 Key 调度支持平滑加权轮询和按顺序优先",
+      "zh-TW": "多 Key 排程支援平滑加權輪詢和依序優先",
+      "en": "Distribute requests across API keys by weight or prefer the first available key",
+      "ja": "複数の API キーを重みや優先順で使い分け可能に"
+    },
+    {
+      "type": "new",
+      "zh": "新增 Step Code 支持，可在设置中停用不用的应用和功能",
+      "zh-TW": "新增 Step Code 支援，可在設定中停用不需要的應用程式和功能",
+      "en": "Manage Step Code and turn off unused apps and features in Settings",
+      "ja": "Step Code に対応し、使わないアプリや機能を設定で無効化可能に"
+    }
+  ]
+}

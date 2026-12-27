@@ -246,6 +246,7 @@ fn test_forwarder(
         max_attempts: 1,
         stack_request: false,
         force_plaintext_compaction: false,
+        codex_task: None,
         failover_chain: false,
         last_outbound_model: std::sync::Mutex::new(None),
         last_sent_api_key: std::sync::Mutex::new(None),

@@ -50,7 +50,28 @@ pub(super) struct FailureContext {
 struct PoolState {
     revision: [u8; 32],
     next_session: usize,
+    /// Indexed by the candidate order in this revision. Only eligible keys
+    /// accrue credit, so a recovering key does not take a burst of requests.
+    credits: Vec<i64>,
     touched: Instant,
+}
+
+impl PoolState {
+    fn weighted(&mut self, eligible: &[usize], candidates: &[ApiKeyCandidate]) -> usize {
+        self.credits.resize(candidates.len(), 0);
+        let mut total = 0;
+        let mut best = eligible[0];
+        for &i in eligible {
+            let weight = i64::from(candidates[i].weight_tenths);
+            total += weight;
+            self.credits[i] += weight;
+            if self.credits[i] > self.credits[best] {
+                best = i;
+            }
+        }
+        self.credits[best] -= total;
+        best
+    }
 }
 
 struct SessionState {
@@ -90,6 +111,7 @@ fn revision(pool: &ApiKeyPool, candidates: &[ApiKeyCandidate]) -> [u8; 32] {
         append_hash_field(&mut hash, candidate.id.as_bytes());
         append_hash_field(&mut hash, candidate.api_key.as_bytes());
         hash.update(candidate.steps.to_le_bytes());
+        hash.update(candidate.weight_tenths.to_le_bytes());
     }
     hash.finalize().into()
 }
@@ -306,6 +328,7 @@ impl KeyStore {
             .or_insert(PoolState {
                 revision,
                 next_session: 0,
+                credits: Vec::new(),
                 touched: now,
             })
             .touched = now;
@@ -459,6 +482,34 @@ impl KeyStore {
             .filter(|identity| !identity.is_empty())
             .map(str::to_owned);
         let session_key = (pool_key.0.clone(), pool_key.1.clone(), identity.clone());
+
+        // One decision per dispatched batch. Keep the most recent binding
+        // for auxiliary calls only, never for the next weighted decision.
+        if matches!(
+            pool.strategy,
+            ApiKeySchedulingStrategy::Weighted | ApiKeySchedulingStrategy::Ordered
+        ) {
+            let index = if pool.strategy == ApiKeySchedulingStrategy::Weighted {
+                self.pools
+                    .get_mut(&pool_key)
+                    .expect("pool is prepared")
+                    .weighted(&eligible, candidates)
+            } else {
+                eligible[0]
+            };
+            if identity.is_some() {
+                self.make_session_room(&session_key, now);
+                self.sessions.insert(
+                    session_key,
+                    SessionState {
+                        key_id: candidates[index].id.clone(),
+                        steps: replica_count,
+                        touched: now,
+                    },
+                );
+            }
+            return Ok(selected(&candidates[index]));
+        }
 
         // Without a stable client identity, session binding degrades to one
         // new binding per request. Step scheduling uses a provider-wide cycle.
@@ -874,6 +925,7 @@ mod tests {
             id: "private-internal-id".into(),
             api_key: "private-secret".into(),
             steps: 1,
+            weight_tenths: 10,
             name: Some("  Display remark  ".into()),
         };
         let selection = selected(&candidate);
@@ -916,6 +968,84 @@ mod tests {
             )
             .unwrap()
             .id
+    }
+
+    #[test]
+    fn weighted_is_smooth_across_sessions_and_skips_excluded_keys() {
+        let mut store = KeyStore::default();
+        let mut pool = pool("weighted");
+        pool.primary_weight_tenths = Some(5);
+        pool.keys[0].steps = std::num::NonZeroU32::new(7).unwrap();
+        let quota = QuotaSelection::default();
+        let order = (0..6)
+            .map(|i| {
+                reserve(
+                    &mut store,
+                    "p",
+                    Some(if i % 2 == 0 { "a" } else { "b" }),
+                    &pool,
+                    &quota,
+                )
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            order,
+            [
+                "secondary",
+                "primary",
+                "secondary",
+                "secondary",
+                "primary",
+                "secondary"
+            ]
+        );
+        let candidates = pool.candidates("primary-key");
+        let attempted = HashSet::from(["secondary".to_owned()]);
+        for _ in 0..10 {
+            let next = store
+                .reserve_for_replicas_excluding(
+                    key("p"),
+                    Some("a"),
+                    &pool,
+                    &candidates,
+                    &quota,
+                    3,
+                    Some("img"),
+                    &attempted,
+                )
+                .unwrap();
+            assert_eq!(next.id, "primary");
+        }
+        assert_eq!(reserve(&mut store, "p", None, &pool, &quota), "secondary");
+        assert_eq!(reserve(&mut store, "p", None, &pool, &quota), "primary");
+        pool.primary_weight_tenths = Some(30);
+        let counts = (0..400)
+            .filter(|_| reserve(&mut store, "p", None, &pool, &quota) == "primary")
+            .count();
+        assert_eq!(counts, 300);
+        for invalid in [0, 10_001] {
+            pool.keys[0].weight_tenths = Some(invalid);
+            assert!(pool.validate("primary-key").is_err());
+        }
+    }
+
+    #[test]
+    fn ordered_recovers_the_first_key_and_respects_quota() {
+        let mut store = KeyStore::default();
+        let pool = pool("ordered");
+        let mut quota = QuotaSelection::default();
+        quota.unavailable.push("primary".into());
+        assert_eq!(
+            reserve(&mut store, "p", Some("a"), &pool, &quota),
+            "secondary"
+        );
+        quota.unavailable.clear();
+        for _ in 0..3 {
+            assert_eq!(
+                reserve(&mut store, "p", Some("a"), &pool, &quota),
+                "primary"
+            );
+        }
     }
 
     #[test]

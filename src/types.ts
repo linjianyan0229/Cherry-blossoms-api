@@ -362,7 +362,11 @@ export interface ModelIntelligenceTestResult {
   running?: boolean;
 }
 
-export type ApiKeySchedulingStrategy = "session" | "roundRobin";
+export type ApiKeySchedulingStrategy =
+  | "session"
+  | "roundRobin"
+  | "weighted"
+  | "ordered";
 
 export interface ApiKeyPoolEntry {
   /** Stable ID, independent of the key value; "primary" is reserved. */
@@ -371,6 +375,8 @@ export interface ApiKeyPoolEntry {
   apiKey: string;
   /** Positive u32 model steps per visit, default 1. */
   steps: number;
+  /** Fixed-point weight for weighted routing. 10 means 1.0. */
+  weightTenths?: number;
 }
 
 export interface ApiKeyPool {
@@ -380,6 +386,7 @@ export interface ApiKeyPool {
   /** Optional display remark for the primary key; never used for authentication. */
   primaryName?: string;
   primarySteps: number;
+  primaryWeightTenths?: number;
   /** Additional keys only; the primary key stays in settingsConfig. */
   keys: ApiKeyPoolEntry[];
 }
@@ -631,6 +638,15 @@ export interface Settings {
   codexStackAutoReviewModel?: string;
   // Live compaction target (native slug or ccs-<key>/<model>). Unset follows the session.
   codexStackCompactModel?: string;
+  codexCompactTarget?: { providerId: string; model: string };
+  codexImageRoute?: {
+    /** Omitted when following the provider of the current Codex turn. */
+    providerId?: string;
+    model?: string;
+    size?: string;
+    timeoutSeconds: number;
+    fallbackToDefault: boolean;
+  };
   // Token limit for stack catalog entries. Unset follows each provider.
   codexStackCompactThreshold?: number;
   // User has confirmed the failover toggle first-run notice

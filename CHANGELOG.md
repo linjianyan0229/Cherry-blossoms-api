@@ -5,6 +5,17 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.82] - 2026-12-27
+
+### Added / 新增
+
+- Route Codex images and summaries independently, pause repeated compaction failures and distribute requests across API keys by weight or priority.
+- 支持为 Codex 生图和压缩独立指定供应商，压缩连续失败时自动暂停。多 Key 调度新增平滑加权和顺序优先。
+- Merge upstream Step Code support, app and feature switches, and the Codex 500K context preset.
+- 同步上游的 Step Code 支持、应用与功能开关和 Codex 500K 上下文预设。
+
+See [v4.0.82 release notes](docs/release-notes/v4.0.82-zh.md).
+
 ## [4.0.81] - 2026-12-26
 
 ### Fixed / 修复

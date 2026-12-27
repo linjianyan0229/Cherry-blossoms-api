@@ -28,6 +28,7 @@ use std::sync::Mutex;
 
 // Re-export public API
 pub use icon_fetch::fetch_deeplink_icon;
+pub(crate) use icon_fetch::{parse_icon_url, resolve_public};
 pub use mcp::import_mcp_from_deeplink;
 pub use parser::parse_deeplink_url;
 pub use prompt::import_prompt_from_deeplink;

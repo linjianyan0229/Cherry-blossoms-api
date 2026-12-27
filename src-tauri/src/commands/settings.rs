@@ -317,6 +317,33 @@ fn resume_skills_and_prompts(state: &crate::store::AppState, app: &AppType) {
 const MIN_CODEX_STACK_COMPACT_THRESHOLD: u64 = 10_000;
 
 fn normalize_stack_compaction(settings: &mut crate::settings::AppSettings) -> Result<(), String> {
+    fn normalize(value: &mut String) -> Result<(), String> {
+        *value = value.trim().to_owned();
+        if value.is_empty() || value.len() > 512 || value.chars().any(char::is_control) {
+            return Err("Invalid Codex provider or model ID".into());
+        }
+        Ok(())
+    }
+    if let Some(target) = settings.codex_compact_target.as_mut() {
+        normalize(&mut target.provider_id)?;
+        normalize(&mut target.model)?;
+    }
+    if let Some(route) = settings.codex_image_route.as_mut() {
+        if let Some(id) = route.provider_id.as_mut() {
+            normalize(id)?;
+        }
+        if let Some(model) = route.model.as_mut() {
+            normalize(model)?;
+        }
+        if !(1..=3600).contains(&route.timeout_seconds)
+            || !matches!(
+                route.size.as_deref(),
+                None | Some("1024x1024" | "1536x1024" | "1024x1536")
+            )
+        {
+            return Err("Invalid Codex image size or timeout (1–3600 s)".into());
+        }
+    }
     settings.codex_stack_compact_model = settings
         .codex_stack_compact_model
         .as_deref()

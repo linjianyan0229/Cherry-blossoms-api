@@ -78,6 +78,8 @@ function renderSheet(
           next.codexStackSubagentReasoningEffort,
         codexStackAutoReviewModel: next.codexStackAutoReviewModel,
         codexStackCompactModel: next.codexStackCompactModel,
+        codexImageRoute: next.codexImageRoute,
+        codexCompactTarget: next.codexCompactTarget,
         codexStackCompactThreshold: next.codexStackCompactThreshold,
       });
       return HttpResponse.json(true);
@@ -89,6 +91,14 @@ function renderSheet(
         open
         onOpenChange={vi.fn()}
         models={MODELS}
+        providers={[
+          {
+            id: "relay",
+            name: "Artwork",
+            category: "third_party",
+            settingsConfig: { config: 'model = "small"\n' },
+          },
+        ]}
         compactModels={COMPACT_MODELS}
         routeOfficial={routeOfficial}
       />
@@ -102,6 +112,64 @@ beforeEach(() => {
 });
 
 describe("StackSettingsSheet", () => {
+  it("sets and clears independent image and summary routes without changing the stack defaults", async () => {
+    const user = userEvent.setup();
+    renderSheet({ codexStackCompactModel: "relay-mini" });
+    const select = async (name: string, option: string) => {
+      await user.click(await screen.findByRole("combobox", { name }));
+      await user.click(await screen.findByRole("option", { name: option }));
+    };
+    const save = async () => {
+      const button = screen.getByRole("button", { name: "common.save" });
+      await user.click(button);
+      await waitFor(() => expect(button).not.toBeInTheDocument());
+    };
+    await select("codexTasks.imageProvider", "Artwork");
+    await user.type(
+      screen.getByLabelText("codexTasks.imageModel"),
+      "vendor/paint",
+    );
+    const timeout = screen.getByLabelText("codexTasks.timeout");
+    await user.clear(timeout);
+    expect(screen.getByRole("button", { name: "common.save" })).toBeDisabled();
+    await user.type(timeout, "120");
+    await select("codexTasks.size", "1536 × 1024");
+    await save();
+    expect(saved.at(-1)?.codexImageRoute).toEqual({
+      providerId: "relay",
+      model: "vendor/paint",
+      size: "1536x1024",
+      timeoutSeconds: 120,
+      fallbackToDefault: false,
+    });
+    await select("codexTasks.compactProvider", "Artwork");
+    expect(screen.getByRole("button", { name: "common.save" })).toBeDisabled();
+    await user.type(
+      screen.getByLabelText("codexTasks.summaryModel"),
+      " brief ",
+    );
+    await save();
+    expect(saved.at(-1)?.codexCompactTarget).toEqual({
+      providerId: "relay",
+      model: "brief",
+    });
+    expect(saved.at(-1)?.codexImageRoute?.model).toBe("vendor/paint");
+    expect(
+      screen.queryByRole("combobox", { name: COMPACT }),
+    ).not.toBeInTheDocument();
+    await select("codexTasks.imageProvider", "codexTasks.session");
+    await save();
+    expect(saved.at(-1)?.codexImageRoute).not.toHaveProperty("providerId");
+    await select("codexTasks.imageProvider", "codexTasks.defaultImage");
+    await save();
+    expect(saved.at(-1)).not.toHaveProperty("codexImageRoute");
+    await select("codexTasks.compactProvider", "codexTasks.defaultCompact");
+    await save();
+    expect(saved.at(-1)).not.toHaveProperty("codexCompactTarget");
+    expect(saved.at(-1)?.codexStackCompactModel).toBe("relay-mini");
+    expect(screen.getByRole("combobox", { name: COMPACT })).toBeInTheDocument();
+  });
+
   it("saves an official sub-agent and effort without adding it to reviewers", async () => {
     const user = userEvent.setup();
     renderSheet({}, { routeOfficial: true });

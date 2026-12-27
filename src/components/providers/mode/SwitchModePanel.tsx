@@ -763,6 +763,7 @@ export function SwitchModePanel({
 
       {appHas(app, "localProxy") && (
         <RouteSettingsSheet
+          providers={providerList}
           app={app}
           open={routeSettingsOpen}
           onOpenChange={setRouteSettingsOpen}
@@ -772,6 +773,7 @@ export function SwitchModePanel({
 
       {app === "codex" && (
         <StackSettingsSheet
+          providers={providerList}
           open={stackSettingsOpen}
           onOpenChange={setStackSettingsOpen}
           compactModels={stack?.compactModels ?? []}

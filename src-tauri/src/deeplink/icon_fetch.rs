@@ -300,7 +300,7 @@ fn describe_request_error(error: reqwest::Error) -> String {
 }
 
 /// 解析域名，要求每个地址都是公网地址。有一个不是就整体拒绝，不挑着用。
-async fn resolve_public(url: &Url) -> Result<(String, Vec<SocketAddr>), String> {
+pub(crate) async fn resolve_public(url: &Url) -> Result<(String, Vec<SocketAddr>), String> {
     let Some(Host::Domain(domain)) = url.host() else {
         return Err("host is not a domain".to_string());
     };

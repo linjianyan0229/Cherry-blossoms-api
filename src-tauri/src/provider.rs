@@ -786,6 +786,10 @@ pub enum ApiKeySchedulingStrategy {
     #[default]
     Session,
     RoundRobin,
+    /// Smooth weighted round robin, independent of model step limits.
+    Weighted,
+    /// Prefer the first available key, in the configured order.
+    Ordered,
 }
 
 fn default_api_key_steps() -> std::num::NonZeroU32 {
@@ -803,6 +807,9 @@ pub struct ApiKeyPoolEntry {
     pub api_key: String,
     #[serde(default = "default_api_key_steps")]
     pub steps: std::num::NonZeroU32,
+    /// Fixed point, 10 means weight 1.0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub weight_tenths: Option<u16>,
 }
 
 impl std::fmt::Debug for ApiKeyPoolEntry {
@@ -830,6 +837,8 @@ pub struct ApiKeyPool {
     pub primary_name: Option<String>,
     #[serde(default = "default_api_key_steps")]
     pub primary_steps: std::num::NonZeroU32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub primary_weight_tenths: Option<u16>,
     #[serde(default)]
     pub keys: Vec<ApiKeyPoolEntry>,
 }
@@ -840,6 +849,7 @@ pub(crate) struct ApiKeyCandidate {
     pub id: String,
     pub api_key: String,
     pub steps: u32,
+    pub weight_tenths: u16,
     pub name: Option<String>,
 }
 
@@ -863,6 +873,7 @@ impl ApiKeyPool {
                 id: Self::PRIMARY_KEY_ID.to_string(),
                 api_key: primary_key.to_string(),
                 steps: self.primary_steps.get(),
+                weight_tenths: self.primary_weight_tenths.unwrap_or(10).clamp(1, 10_000),
                 name: self
                     .primary_name
                     .as_deref()
@@ -887,6 +898,7 @@ impl ApiKeyPool {
                 id: id.to_string(),
                 api_key: api_key.to_string(),
                 steps: entry.steps.get(),
+                weight_tenths: entry.weight_tenths.unwrap_or(10).clamp(1, 10_000),
                 name: entry
                     .name
                     .as_deref()
@@ -908,6 +920,14 @@ impl ApiKeyPool {
         }
         if self.keys.is_empty() {
             return Err("Multi-key scheduling requires at least two different API keys.".into());
+        }
+        if self
+            .primary_weight_tenths
+            .into_iter()
+            .chain(self.keys.iter().filter_map(|entry| entry.weight_tenths))
+            .any(|weight| !(1..=10_000).contains(&weight))
+        {
+            return Err("API key weights must be between 0.1 and 1000.".into());
         }
         let mut seen_keys = std::collections::HashSet::from([primary_key]);
         let mut seen_ids = std::collections::HashSet::from([Self::PRIMARY_KEY_ID]);

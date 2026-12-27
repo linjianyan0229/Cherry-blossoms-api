@@ -27,8 +27,12 @@ import { parseGrokBuildConfig } from "@/utils/grokBuildConfig";
 import ApiKeyInput from "./ApiKeyInput";
 import { isValidSessionRotationLimit } from "./SessionIdRotationField";
 
-export type ApiKeyPoolDraftEntry = Omit<ApiKeyPoolEntry, "steps"> & {
+export type ApiKeyPoolDraftEntry = Omit<
+  ApiKeyPoolEntry,
+  "steps" | "weightTenths"
+> & {
   steps: string;
+  weight?: string;
 };
 
 export type ApiKeyPoolError =
@@ -37,7 +41,8 @@ export type ApiKeyPoolError =
   | "keyRequired"
   | "duplicateKey"
   | "invalidKeyId"
-  | "invalidSteps";
+  | "invalidSteps"
+  | "invalidWeight";
 
 export const apiKeyPoolErrorDefaults: Record<ApiKeyPoolError, string> = {
   primaryKeyRequired:
@@ -50,6 +55,8 @@ export const apiKeyPoolErrorDefaults: Record<ApiKeyPoolError, string> = {
   invalidKeyId:
     "Each additional API key must have a unique ID. Remove the invalid row and add it again.",
   invalidSteps: "Model steps must be an integer from 1 to 4294967295.",
+  invalidWeight:
+    "Enter a weight from 0.1 to 1000 with at most one decimal place.",
 };
 
 type ApiKeyPoolDraft = {
@@ -58,6 +65,7 @@ type ApiKeyPoolDraft = {
   quotaPriority: boolean;
   primaryName: string;
   primarySteps: string;
+  primaryWeight?: string;
   keys: ApiKeyPoolDraftEntry[];
 };
 
@@ -74,11 +82,21 @@ const initialDraft = (initial?: ApiKeyPool): ApiKeyPoolDraft => ({
   quotaPriority: initial?.quotaPriority ?? false,
   primaryName: initial?.primaryName ?? "",
   primarySteps: String(initial?.primarySteps ?? 1),
-  keys: (initial?.keys ?? []).map((key) => ({
+  primaryWeight: String((initial?.primaryWeightTenths ?? 10) / 10),
+  keys: (initial?.keys ?? []).map(({ weightTenths, ...key }) => ({
     ...key,
     steps: String(key.steps ?? 1),
+    weight: String((weightTenths ?? 10) / 10),
   })),
 });
+
+function weightTenths(raw = "1") {
+  const normalized = raw.replace(",", ".");
+  const n = Number(normalized);
+  return /^(?:\d+|\d*\.\d)$/.test(normalized) && n >= 0.1 && n <= 1000
+    ? Math.round(n * 10)
+    : undefined;
+}
 
 /** Mirrors HTTP HeaderValue validation; spaces/tabs within a key are allowed. */
 export function isValidPoolApiKey(raw: string): boolean {
@@ -98,6 +116,8 @@ export function validateApiKeyPool(
   if (!isValidPoolApiKey(primaryKey)) return "primaryKeyRequired";
   if (draft.keys.length === 0) return "atLeastTwoKeys";
   if (!isValidSessionRotationLimit(draft.primarySteps)) return "invalidSteps";
+  if (draft.strategy === "weighted" && !weightTenths(draft.primaryWeight))
+    return "invalidWeight";
   const seenKeys = new Set([primaryKey.trim()]);
   const seenIds = new Set(["primary"]);
   for (const entry of draft.keys) {
@@ -109,6 +129,8 @@ export function validateApiKeyPool(
     if (seenKeys.has(key)) return "duplicateKey";
     seenKeys.add(key);
     if (!isValidSessionRotationLimit(entry.steps)) return "invalidSteps";
+    if (draft.strategy === "weighted" && !weightTenths(entry.weight))
+      return "invalidWeight";
   }
   return undefined;
 }
@@ -188,7 +210,12 @@ export function useApiKeyPool(
   const error = validateApiKeyPool(draft, primaryKey);
   const config: ApiKeyPool | undefined = configured
     ? {
-        ...draft,
+        enabled: draft.enabled,
+        quotaPriority: draft.quotaPriority,
+        strategy: draft.strategy,
+        ...(weightTenths(draft.primaryWeight) !== 10 && {
+          primaryWeightTenths: weightTenths(draft.primaryWeight),
+        }),
         primaryName: draft.primaryName.trim() || undefined,
         primarySteps: isValidSessionRotationLimit(draft.primarySteps)
           ? Number(draft.primarySteps)
@@ -197,6 +224,9 @@ export function useApiKeyPool(
           id: key.id,
           ...(key.name?.trim() ? { name: key.name.trim() } : {}),
           apiKey: key.apiKey.trim(),
+          ...(weightTenths(key.weight) !== 10 && {
+            weightTenths: weightTenths(key.weight),
+          }),
           steps: isValidSessionRotationLimit(key.steps) ? Number(key.steps) : 1,
         })),
       }
@@ -224,6 +254,8 @@ export function useApiKeyPool(
         setDraft((current) => ({ ...current, quotaPriority })),
       onPrimaryStepsChange: (primarySteps: string) =>
         setDraft((current) => ({ ...current, primarySteps })),
+      onPrimaryWeightChange: (primaryWeight: string) =>
+        setDraft((current) => ({ ...current, primaryWeight })),
       onPrimaryNameChange: (primaryName: string) =>
         setDraft((current) => ({ ...current, primaryName })),
       onAddKey: () =>
@@ -300,6 +332,7 @@ export function ApiKeyPoolField({
   quotaPriority,
   primaryName,
   primarySteps,
+  primaryWeight,
   keys,
   error,
   onEnabledChange,
@@ -307,6 +340,7 @@ export function ApiKeyPoolField({
   onQuotaPriorityChange,
   onPrimaryNameChange,
   onPrimaryStepsChange,
+  onPrimaryWeightChange,
   onAddKey,
   onDeleteKey,
   onKeyChange,
@@ -410,18 +444,28 @@ export function ApiKeyPoolField({
                     defaultValue: "Rotate by model steps",
                   })}
                 </SelectItem>
+                <SelectItem value="weighted">
+                  {t("apiKeyPool.weighted")}
+                </SelectItem>
+                <SelectItem value="ordered">
+                  {t("apiKeyPool.ordered")}
+                </SelectItem>
               </SelectContent>
             </Select>
             <p className="text-xs leading-relaxed text-fg-2">
-              {strategy === "session"
-                ? t("apiKeyPool.sessionHelp", {
-                    defaultValue:
-                      "New sessions are assigned keys in order: session A → Key 1, B → Key 2, C → Key 1. A session keeps its assigned key. Without a stable client session ID, each request is assigned a key instead.",
-                  })
-                : t("apiKeyPool.stepsHelp", {
-                    defaultValue:
-                      "Within each session, keys rotate after their configured number of model steps. Concurrent copies stay on the same key, and each counts as a step; reaching the limit switches keys for the next request batch. Failures, cancellations and tool continuations count; internal retries keep the same key. Without a session ID, steps are counted across requests.",
-                  })}
+              {strategy === "weighted"
+                ? t("apiKeyPool.weightedHelp")
+                : strategy === "ordered"
+                  ? t("apiKeyPool.orderedHelp")
+                  : strategy === "session"
+                    ? t("apiKeyPool.sessionHelp", {
+                        defaultValue:
+                          "New sessions are assigned keys in order: session A → Key 1, B → Key 2, C → Key 1. A session keeps its assigned key. Without a stable client session ID, each request is assigned a key instead.",
+                      })
+                    : t("apiKeyPool.stepsHelp", {
+                        defaultValue:
+                          "Within each session, keys rotate after their configured number of model steps. Concurrent copies stay on the same key, and each counts as a step; reaching the limit switches keys for the next request batch. Failures, cancellations and tool continuations count; internal retries keep the same key. Without a session ID, steps are counted across requests.",
+                      })}
             </p>
           </div>
           <p className="text-xs text-fg-2">
@@ -443,20 +487,34 @@ export function ApiKeyPoolField({
               onChange={(event) => onPrimaryNameChange(event.target.value)}
             />
           </div>
-          {strategy === "roundRobin" && (
+          {(strategy === "roundRobin" || strategy === "weighted") && (
             <div className="space-y-2">
               <Label htmlFor={`${id}-primary-steps`}>
-                {t("apiKeyPool.primarySteps", {
-                  defaultValue: "Key 1 model steps",
-                })}
+                {strategy === "weighted"
+                  ? t("apiKeyPool.weight", { number: 1 })
+                  : t("apiKeyPool.primarySteps", {
+                      defaultValue: "Key 1 model steps",
+                    })}
               </Label>
               <Input
                 id={`${id}-primary-steps`}
                 type="text"
-                inputMode="numeric"
-                value={primarySteps}
-                onChange={(event) => onPrimaryStepsChange(event.target.value)}
-                aria-invalid={!isValidSessionRotationLimit(primarySteps)}
+                inputMode={strategy === "weighted" ? "decimal" : "numeric"}
+                value={
+                  strategy === "weighted"
+                    ? (primaryWeight ?? "1")
+                    : primarySteps
+                }
+                onChange={(event) =>
+                  (strategy === "weighted"
+                    ? onPrimaryWeightChange
+                    : onPrimaryStepsChange)(event.target.value)
+                }
+                aria-invalid={
+                  strategy === "weighted"
+                    ? !weightTenths(primaryWeight)
+                    : !isValidSessionRotationLimit(primarySteps)
+                }
               />
             </div>
           )}
@@ -499,23 +557,36 @@ export function ApiKeyPoolField({
                 onChange={(apiKey) => onKeyChange(key.id, { apiKey })}
                 required
               />
-              {strategy === "roundRobin" && (
+              {(strategy === "roundRobin" || strategy === "weighted") && (
                 <div className="space-y-2">
                   <Label htmlFor={`${id}-${key.id}-steps`}>
-                    {t("apiKeyPool.keySteps", {
-                      defaultValue: "Key {{number}} model steps",
-                      number: index + 2,
-                    })}
+                    {strategy === "weighted"
+                      ? t("apiKeyPool.weight", { number: index + 2 })
+                      : t("apiKeyPool.keySteps", {
+                          defaultValue: "Key {{number}} model steps",
+                          number: index + 2,
+                        })}
                   </Label>
                   <Input
                     id={`${id}-${key.id}-steps`}
                     type="text"
-                    inputMode="numeric"
-                    value={key.steps}
-                    onChange={(event) =>
-                      onKeyChange(key.id, { steps: event.target.value })
+                    inputMode={strategy === "weighted" ? "decimal" : "numeric"}
+                    value={
+                      strategy === "weighted" ? (key.weight ?? "1") : key.steps
                     }
-                    aria-invalid={!isValidSessionRotationLimit(key.steps)}
+                    onChange={(event) =>
+                      onKeyChange(
+                        key.id,
+                        strategy === "weighted"
+                          ? { weight: event.target.value }
+                          : { steps: event.target.value },
+                      )
+                    }
+                    aria-invalid={
+                      strategy === "weighted"
+                        ? !weightTenths(key.weight)
+                        : !isValidSessionRotationLimit(key.steps)
+                    }
                   />
                 </div>
               )}

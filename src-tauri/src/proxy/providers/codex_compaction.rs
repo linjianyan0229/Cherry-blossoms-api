@@ -156,6 +156,49 @@ pub(crate) fn prepare_redirect(body: &mut Value, kind: CodexCompactionKind) -> O
     Some(users)
 }
 
+/// Only called after a redirected summary was explicitly rejected with HTTP 413.
+/// Work on a copy so that neither the conversation nor the unary response's
+/// original user messages lose content. Keep tool IDs and both ends of long logs.
+pub(crate) fn smaller_summary_request(original: &Value) -> Option<Value> {
+    let mut body = original.clone();
+    let mut changed = false;
+    for item in body.get_mut("input")?.as_array_mut()? {
+        let field = match item.get("type").and_then(Value::as_str) {
+            Some("function_call_output" | "custom_tool_call_output") => "output",
+            Some("message") | None => "content",
+            _ => continue,
+        };
+        match item.get_mut(field) {
+            Some(Value::String(s)) if field == "output" && s.len() > 4096 => {
+                let mut start = 2000;
+                let mut end = s.len() - 2000;
+                while !s.is_char_boundary(start) {
+                    start -= 1;
+                }
+                while !s.is_char_boundary(end) {
+                    end += 1;
+                }
+                s.replace_range(start..end, "\n[Tool output shortened for compaction]\n");
+                changed = true;
+            }
+            Some(Value::Array(parts)) => {
+                for part in parts {
+                    if part["type"] == "input_image"
+                        && part["image_url"]
+                            .as_str()
+                            .is_some_and(|url| url.starts_with("data:image/") && url.len() > 128)
+                    {
+                        *part = json!({"type":"input_text", "text":"[Historical image omitted for compaction]"});
+                        changed = true;
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    changed.then_some(body)
+}
+
 pub(crate) fn encode_compaction_summary(summary: &str) -> String {
     format!(
         "{CCSWITCH_COMPACTION_PREFIX}{}",

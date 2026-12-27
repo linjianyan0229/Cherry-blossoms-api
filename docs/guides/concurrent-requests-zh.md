@@ -16,7 +16,7 @@
 
 Codex 的 Responses 流不会仅凭 `response.created`、空的 `response.output_item.added` 或角色信息选定副本；需要看到正文、思考、工具调用或正常结束事件。提交前会检查同一批已缓冲的全部事件，若其中含有失败事件，该副本不能胜出。HTTP 200 内的上游服务错误和并发限额错误分别按上游 502／503 和 429 处理，不再当作本地格式转换错误返回 422。活动日志保留实际收到的 HTTP 状态码；只有被选中并正常完成的副本会显示成功，未选中的副本显示取消。
 
-只有模型生成请求会被复制，例如 Messages、Responses、Chat Completions 和 Gemini 生成端点。独立联网搜索、专用 compact 压缩、token 计数、模型列表等辅助请求仍只发起一次。通过普通模型生成端点要求总结或压缩上下文，仍按模型请求处理。
+只有模型生成请求会被复制，例如 Messages、Responses、Chat Completions 和 Gemini 生成端点。独立联网搜索、专用 compact 压缩、token 计数、模型列表等辅助请求只发一个副本。[Codex 生图与独立压缩](../user-manual/zh/4-proxy/4.2-routing.md#codex-生图与独立压缩)也只发一个副本，包括代理识别后转给指定摘要模型的 Responses 请求。在聊天中直接请模型总结内容仍按普通模型请求处理。
 
 ## 多 Key 调度
 

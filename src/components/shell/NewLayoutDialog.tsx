@@ -17,6 +17,7 @@ import { useSettingsQuery } from "@/lib/query";
 import { markSeen } from "@/lib/whatsNew";
 import type { Settings } from "@/types";
 import { APP_IDS } from "@/config/appSpecs";
+import { isTourPending } from "@/lib/onboardingTour";
 
 const RELEASES_URL =
   "https://github.com/linjianyan0229/Cherry-blossoms-api/releases";
@@ -47,7 +48,7 @@ export function useNewLayoutNoticePending(
 ): boolean | undefined {
   const eligible =
     settings != null &&
-    settings.onboardingTourSeen === true &&
+    !isTourPending(settings) &&
     settings.newLayoutNoticeConfirmed !== true;
 
   const { data: hasProviders } = useQuery({

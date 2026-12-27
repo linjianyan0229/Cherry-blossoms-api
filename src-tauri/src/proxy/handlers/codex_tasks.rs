@@ -7,10 +7,16 @@ use axum::{http::HeaderMap, response::Response};
 use futures::StreamExt;
 use indexmap::IndexMap;
 use sha2::{Digest, Sha256};
+#[cfg(not(test))]
+use std::time::Instant;
 use std::{
     sync::{Arc, Mutex},
-    time::{Duration, Instant},
+    time::Duration,
 };
+// Windows' monotonic clock may be younger than the TTL on a fresh runner.
+// In tests advance virtual time instead of subtracting from the system clock.
+#[cfg(test)]
+use tokio::time::Instant;
 
 const LIMIT: usize = 4096;
 const TURN_TTL: Duration = Duration::from_secs(3600);
@@ -496,7 +502,7 @@ mod tests {
     };
     use serde_json::json;
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn compact_guard_reads_split_terminal_events_and_isolates_models() {
         let state = Arc::new(TaskState::default());
         let body = json!({"model":"m","prompt_cache_key":"thread-1"});
@@ -525,14 +531,7 @@ mod tests {
             .guard(Some(&id), "p", &json!({"model":"other"}))
             .is_ok());
         assert!(state.guard(Some(&id), "other", &body).is_ok());
-        state
-            .failures
-            .lock()
-            .unwrap()
-            .values_mut()
-            .next()
-            .unwrap()
-            .0 -= HOLD;
+        tokio::time::advance(HOLD).await;
         guard().record(200);
         assert!(state.failures.lock().unwrap().is_empty());
     }
@@ -565,8 +564,8 @@ mod tests {
         }
     }
 
-    #[test]
-    fn turn_bindings_are_scoped_to_the_caller_and_expire() {
+    #[tokio::test(start_paused = true)]
+    async fn turn_bindings_are_scoped_to_the_caller_and_expire() {
         let state = TaskState::default();
         let mut headers = HeaderMap::new();
         headers.insert("session-id", "s".parse().unwrap());
@@ -578,9 +577,9 @@ mod tests {
         headers.insert("authorization", "Bearer test".parse().unwrap());
         assert!(lookup(&headers).is_none());
         headers.remove("authorization");
-        for binding in state.turns.lock().unwrap().values_mut() {
-            binding.0 -= TURN_TTL;
-        }
+        tokio::time::advance(TURN_TTL - Duration::from_secs(1)).await;
+        assert_eq!(lookup(&headers).as_deref(), Some("art"));
+        tokio::time::advance(Duration::from_secs(1)).await;
         assert!(lookup(&headers).is_none());
     }
 }

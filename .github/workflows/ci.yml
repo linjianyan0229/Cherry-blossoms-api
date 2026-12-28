@@ -10,6 +10,10 @@ on:
     - cron: "41 19 * * 0" # 周一 03:41（北京时间）
   workflow_dispatch:
 
+# 默认只读；需要更多权限的 job 自己声明（如 changes 要读 PR）
+permissions:
+  contents: read
+
 concurrency:
   # PR：同一个 PR 连推几次只跑最新一次，旧的直接取消。
   # main（push / 定时 / 手动）：每次运行单独一组、从不取消，发版要求 main 上每个提交都完整跑过。
@@ -101,12 +105,14 @@ jobs:
               - "src-tauri/src/codex_config/**"
               - "src-tauri/src/config.rs"
               - "src-tauri/src/commands/agy_account.rs"
+              - "src-tauri/src/commands/grokbuild_desktop_account.rs"
               - "src-tauri/src/commands/misc.rs"
               - "src-tauri/src/commands/terminal_launch.rs"
               - "src-tauri/src/commands/tool_*.rs"
               - "src-tauri/src/commands/tool_discovery/**"
               - "src-tauri/src/commands/workbuddy_account.rs"
               - "src-tauri/src/desktop_app.rs"
+              - "src-tauri/src/grok_desktop.rs"
               - "src-tauri/src/dsh_config.rs"
               - "src-tauri/src/host_open.rs"
               - "src-tauri/src/lib.rs"
@@ -374,9 +380,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 显式固定镜像版本；macOS 使用 Intel runner，避免依赖 ARM runner 池容量。
+        # macOS 与发布任务使用同一镜像，避免 Intel 构建机不可用时整轮检查被取消。
         # Windows 与 wsl2-nightly.yml 的 windows-2025 对齐，避免 *-latest 静默滚动。
-        os: [ubuntu-22.04, windows-2025, macos-15-intel]
+        os: [ubuntu-22.04, windows-2025, macos-15]
     steps:
       - name: Determine backend check scope
         id: scope
@@ -435,7 +441,7 @@ jobs:
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: ${{ steps.rust-toolchain.outputs.channel }}
           components: ${{ runner.os == 'Linux' && 'rustfmt, clippy' || (steps.scope.outputs.run_clippy == 'true' && 'clippy' || '') }}
@@ -634,7 +640,7 @@ jobs:
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: ${{ steps.rust-toolchain.outputs.channel }}
           components: clippy

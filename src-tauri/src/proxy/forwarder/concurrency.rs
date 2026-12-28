@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub(super) struct PreparedReplica {
     pub(super) headers: http::HeaderMap,
     pub(super) body: Bytes,
-    pub(super) opaque_state_request: Option<Value>,
+    pub(super) opaque_state_request: Option<Arc<Value>>,
     pub(super) api_key_failure: Option<super::api_key_pool::FailureContext>,
 }
 
@@ -158,7 +158,7 @@ impl RequestForwarder {
                                 request_is_streaming,
                                 codex_responses_to_anthropic,
                                 resolved_claude_api_format,
-                                replica.opaque_state_request.as_ref(),
+                                replica.opaque_state_request.as_deref(),
                                 race_deadline.or(deadline),
                             )
                             .await?;

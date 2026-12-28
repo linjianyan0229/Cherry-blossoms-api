@@ -5,6 +5,22 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.83] - 2026-12-28
+
+### Fixed / 修复
+
+- Keep the Codex image tool visible through local routing, apply the selected provider's headers, and refresh managed ChatGPT tokens once after a 401.
+- 修复 Codex 路由与聚合时生图工具消失的问题，转发时按实际供应商和 Key 使用请求头。托管账号遇到 401 后可刷新令牌并重试一次。
+- Enforce the Responses first-byte deadline and keep ChatGPT workspaces separate.
+- 修复 Responses 首字节超时不生效和 ChatGPT 工作区串号的问题。
+
+### Added / 新增
+
+- Export usage statistics to Excel and request logs to Excel or CSV. Manage Grok Build Desktop accounts, MCP servers and plugins.
+- 用量统计支持导出为 Excel，请求日志还支持 CSV。新增 Grok Build Desktop 账号、MCP 和插件管理。
+
+See [v4.0.83 release notes](docs/release-notes/v4.0.83-zh.md).
+
 ## [4.0.82] - 2026-12-27
 
 ### Added / 新增

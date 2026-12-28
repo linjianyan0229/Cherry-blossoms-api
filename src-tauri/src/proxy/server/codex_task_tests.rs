@@ -27,6 +27,16 @@ async fn codex_task_routes_do_not_change_chat_or_duplicate_charges() {
         async move {
             let auth = headers["authorization"].to_str().unwrap().to_string();
             assert!(!headers.contains_key("chatgpt-account-id"));
+            // The client sees the chat route. Image edits and compact requests
+            // must instead use the selected provider and its current key.
+            if uri.path().starts_with("/art/") {
+                assert_eq!(headers["x-openai-actor-authorization"], "art-marker");
+                assert_eq!(headers["x-relay-auth"], auth.as_str());
+                assert_eq!(headers["x-tenant"], "independent");
+            } else {
+                assert!(!headers.contains_key("x-openai-actor-authorization"));
+                assert!(!headers.contains_key("x-relay-auth"));
+            }
             log.lock().await.push((uri.to_string(), auth.clone(), body.clone()));
             if body["instructions"] == "fail" {
                 return (StatusCode::BAD_GATEWAY, "summary unavailable").into_response();
@@ -62,6 +72,18 @@ async fn codex_task_routes_do_not_change_chat_or_duplicate_charges() {
             }),
             None,
         );
+        if id == "art" {
+            provider.settings_config["config"] = json!(
+                r#"
+model_provider = "art"
+model = "art-model"
+[model_providers.art.http_headers]
+x-openai-actor-authorization = "art-marker"
+x-relay-auth = "Bearer art-key"
+x-tenant = "independent"
+"#
+            );
+        }
         if matches!(id, "art" | "notes") {
             provider.meta = Some(ProviderMeta {
                 request_concurrency: Some(RequestConcurrency { enabled:true, count:3 }),
@@ -112,6 +134,7 @@ async fn codex_task_routes_do_not_change_chat_or_duplicate_charges() {
             .post(format!("http://127.0.0.1:{port}/v1/{path}"))
             .bearer_auth("test-client")
             .header("chatgpt-account-id", "test-account")
+            .header("x-openai-actor-authorization", "chat-marker")
             .header("session-id", "conversation-id-123456789")
             .json(body)
     };

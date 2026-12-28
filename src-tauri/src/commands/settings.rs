@@ -110,6 +110,7 @@ pub async fn set_app_managed(
                 .await
                 .map_err(AppError::Message)?;
             change.exited_route_mode = true;
+            crate::commands::sync_grok_desktop_after_mode_change(&handle, &app_type).await;
         }
         change.changed = crate::settings::set_app_managed(&app_type, false)?;
     } else {
@@ -280,6 +281,36 @@ pub async fn complete_initial_setup(
     }
     crate::tray::refresh_tray_menu(&handle);
     Ok(true)
+}
+
+/// 正在用 CC Switch 管着的应用：在路由模式、有当前供应商，或者（累加式）添加过供应商。
+/// 教程默认勾选用：装在探测不到的地方（WSL、自定义路径）的也不能让用户一路点下去就停用了。
+#[tauri::command]
+pub async fn get_apps_in_use(
+    state: tauri::State<'_, crate::store::AppState>,
+) -> Result<Vec<String>, AppError> {
+    let db = state.db.clone();
+    tauri::async_runtime::spawn_blocking(move || apps_in_use(&db))
+        .await
+        .map_err(|e| AppError::Message(e.to_string()))?
+}
+
+fn apps_in_use(db: &crate::database::Database) -> Result<Vec<String>, AppError> {
+    use crate::mode::current::{is_proxy, provider_for, Purpose};
+
+    let mut ids = Vec::new();
+    for app in crate::scope::enabled_apps() {
+        // 官方卡是启动时给每个应用都放的，不算用过
+        let in_use = if app.spec().additive {
+            db.has_non_official_seed_provider(&app)?
+        } else {
+            is_proxy(&app) || provider_for(db, &app, Purpose::InUse)?.is_some()
+        };
+        if in_use {
+            ids.push(app.as_str().to_string());
+        }
+    }
+    Ok(ids)
 }
 
 /// 应用刚启用：把客户端里已有的供应商导进数据库（只读客户端文件）。
@@ -1437,6 +1468,93 @@ command = "own"
             // 应用里独有的留给 MCP 页提示导入
             assert!(!servers.contains_key("own"), "{name}");
         }
+    }
+
+    fn claude_only_skill(id: &str, directory: &str) -> crate::app_config::InstalledSkill {
+        crate::app_config::InstalledSkill {
+            id: id.into(),
+            name: directory.into(),
+            description: None,
+            directory: directory.into(),
+            repo_host: None,
+            repo_owner: None,
+            repo_name: None,
+            repo_branch: None,
+            readme_url: None,
+            apps: crate::app_config::SkillApps::only(&AppType::Claude),
+            installed_at: 1,
+            content_hash: None,
+            updated_at: 0,
+        }
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn enabling_an_app_later_keeps_its_own_skill_of_the_same_name() {
+        use crate::services::SkillService;
+
+        let home = TestHome::new();
+        let state = only_claude_chosen(&home);
+        let write = |path: &str, text: &str| {
+            let file = home.path().join(path);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, text).unwrap();
+        };
+        // 只启用 Claude 时装了 foo、bar。Codex 里有用户自己的 foo；bar 是以前同步过去的副本
+        for name in ["foo", "bar"] {
+            write(&format!(".cc-switch/skills/{name}/SKILL.md"), "managed");
+            state
+                .db
+                .save_skill(&claude_only_skill(&format!("local:{name}"), name))
+                .unwrap();
+        }
+        write(".codex/skills/foo/SKILL.md", "user copy");
+        write(".codex/skills/foo/notes.txt", "only here");
+        write(".codex/skills/bar/SKILL.md", "managed");
+        let notes = home.path().join(".codex/skills/foo/notes.txt");
+
+        enable(&state, &AppType::Codex);
+        assert!(notes.exists(), "启用后");
+        assert!(
+            !home.path().join(".codex/skills/bar").exists(),
+            "CC Switch 放的、已关掉的副本照常清理"
+        );
+        // 以后切换供应商还会再同步一次
+        SkillService::sync_to_app(&state.db, &AppType::Codex).unwrap();
+        assert!(notes.exists(), "再次同步后");
+        // 没给 Codex 勾选，卸载也不该带走它自己的
+        SkillService::uninstall(&state.db, "local:foo").unwrap();
+        assert!(notes.exists(), "卸载后");
+        assert!(!home.path().join(".cc-switch/skills/foo").exists());
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn apps_in_use_leave_out_the_official_seeds() {
+        let home = TestHome::new();
+        let state = AppState::new(Arc::new(Database::memory().unwrap()));
+        state.db.init_default_official_providers().unwrap();
+        assert!(super::apps_in_use(&state.db).unwrap().is_empty());
+
+        // 官方卡被设为当前＝在用；累加式应用看有没有添加过供应商
+        crate::settings::set_current_provider(&AppType::Codex, Some("codex-official")).unwrap();
+        state
+            .db
+            .save_provider(
+                &AppType::OpenCode,
+                &crate::provider::Provider::with_id(
+                    "mine".into(),
+                    "Mine".into(),
+                    serde_json::json!({}),
+                    None,
+                ),
+            )
+            .unwrap();
+        assert_eq!(
+            super::apps_in_use(&state.db).unwrap(),
+            ["codex", "opencode"]
+        );
+        drop(home);
     }
 
     #[test]

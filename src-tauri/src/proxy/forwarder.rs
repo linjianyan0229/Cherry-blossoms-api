@@ -52,6 +52,8 @@ use super::{
 };
 use crate::commands::{CodexOAuthState, CopilotAuthState, XaiOAuthState};
 use crate::provider_kind::{is_copilot_url, ProviderKind};
+#[cfg(test)]
+use crate::proxy::providers::codex_oauth_auth::CodexOAuthManager;
 use crate::proxy::providers::copilot_auth::{CopilotAuthError, CopilotAuthManager};
 use crate::proxy::providers::copilot_model_map::{
     transport_for, CopilotProtocol, CopilotTransport, ResolvedCopilotModel,
@@ -298,6 +300,8 @@ pub struct RequestForwarder {
     privacy_filter: PrivacyFilterConfig,
     #[cfg(test)]
     test_copilot_auth: Option<Arc<RwLock<CopilotAuthManager>>>,
+    #[cfg(test)]
+    pub(super) test_codex_oauth: Option<(Arc<CodexOAuthManager>, String)>,
     pub(crate) copilot_auto_sessions: Arc<super::copilot_auto_session::AutoSessionManager>,
 }
 
@@ -483,6 +487,8 @@ impl RequestForwarder {
             privacy_filter: PrivacyFilterConfig::default(),
             #[cfg(test)]
             test_copilot_auth: None,
+            #[cfg(test)]
+            test_codex_oauth: None,
             copilot_auto_sessions: Arc::new(
                 super::copilot_auto_session::AutoSessionManager::default(),
             ),
@@ -1909,7 +1915,7 @@ impl RequestForwarder {
         };
 
         // 卡片选了上游流式模式（#10139、#8884）：在任何协议转换之前改 `stream`
-        // （Gemini CLI 改端点），成功响应在下方还原成客户端要的形态。
+        // （Gemini 原生改端点），成功响应在下方还原成客户端要的形态。
         let stream_mode = UpstreamStreamMode::for_provider(provider)
             .filter(|_| upstream_stream_mode::is_conversation_endpoint(app_type, endpoint));
         let client_streaming = upstream_stream_mode::client_wants_streaming(endpoint, &body);
@@ -1918,7 +1924,7 @@ impl RequestForwarder {
         let endpoint: &str = match stream_mode {
             Some(mode) => {
                 stream_mode_endpoint =
-                    upstream_stream_mode::rewrite_request(mode, app_type, endpoint, &mut body);
+                    upstream_stream_mode::rewrite_request(mode, endpoint, &mut body);
                 &stream_mode_endpoint
             }
             None => endpoint,
@@ -1926,7 +1932,11 @@ impl RequestForwarder {
         // 使用适配器提取 base_url
         let mut base_url = adapter.extract_base_url(provider)?;
         #[cfg(test)]
-        if base_url == super::providers::CHATGPT_CODEX_BASE_URL {
+        if provider.is_codex_oauth() {
+            if let Some((_, test_base_url)) = &self.test_codex_oauth {
+                base_url = test_base_url.clone();
+            }
+        } else if base_url == super::providers::CHATGPT_CODEX_BASE_URL {
             if let Some(port) = TEST_CODEX_OFFICIAL_PORT.get() {
                 base_url = format!("http://127.0.0.1:{port}/official");
             }
@@ -2066,21 +2076,22 @@ impl RequestForwarder {
         // injection site below). It has to be derived here: `mapped_body` is moved
         // by the format conversion further down.
         //
-        // Only that upstream consumes it, and only when the client neither sent
+        // Only OpenCode and Command Code consume it, and only when the client neither sent
         // `x-opencode-session` nor supplied a session id, so guard the work: the
         // digest serialises the system prompt plus the first user message, which
         // routinely carry files and images and can reach megabytes. The host check
         // uses `base_url` - none of the URL-construction branches below rewrites the
         // authority (the only one that replaces the host wholesale is Copilot's
-        // dynamic endpoint, which points at GitHub, never opencode.ai).
+        // dynamic endpoint, which points at GitHub, never at either gateway).
         let base_url_host = base_url
             .parse::<http::Uri>()
             .ok()
             .and_then(|u| u.authority().map(|a| a.to_string()));
-        let opencode_conversation_fingerprint = if !self.session_client_provided
+        let gateway_conversation_fingerprint = if !self.session_client_provided
             && !headers.contains_key("x-opencode-session")
             && native_session_header(headers).is_none()
-            && is_opencode_upstream(base_url_host.as_deref())
+            && (is_opencode_upstream(base_url_host.as_deref())
+                || is_command_code_upstream(base_url_host.as_deref()))
         {
             conversation_fingerprint(&mapped_body)
         } else {
@@ -2887,6 +2898,7 @@ impl RequestForwarder {
 
         // Codex OAuth 需要注入的 ChatGPT-Account-Id（在动态 token 获取期间填充）
         let mut codex_oauth_account_id: Option<String> = None;
+        let mut codex_oauth_retry_ctx: Option<(String, String)> = None;
         let mut should_send_codex_oauth_session_headers = false;
 
         // 获取认证头（提前准备，用于内联替换），同时保留仅用于日志脱敏的
@@ -2951,10 +2963,12 @@ impl RequestForwarder {
 
             // Codex OAuth 特殊处理：从 CodexOAuthManager 获取真实 access_token
             if auth.strategy == AuthStrategy::CodexOAuth {
-                let (token, account_id) = self.codex_oauth_access_token(provider).await?;
-                auth = AuthInfo::new(token, AuthStrategy::CodexOAuth);
+                let resolved = self.codex_oauth_access_token(provider).await?;
+                codex_oauth_retry_ctx =
+                    Some((resolved.local_account_id, resolved.access_token.clone()));
+                auth = AuthInfo::new(resolved.access_token, AuthStrategy::CodexOAuth);
                 should_send_codex_oauth_session_headers = true;
-                codex_oauth_account_id = account_id;
+                codex_oauth_account_id = resolved.chatgpt_account_id;
             }
 
             // xAI OAuth: resolve a managed account token immediately before
@@ -3037,25 +3051,31 @@ impl RequestForwarder {
         // 2) Session header: without `x-opencode-session` the gateway answers
         //    400 MissingSessionID. Pass it through when the client already sends
         //    one, otherwise send the most stable identity we have
-        //    (`pick_opencode_session`) - a native client header, the client's
+        //    (`pick_gateway_session`) - a native client header, the client's
         //    session id, the conversation fingerprint, or the generated id.
+        let gateway_session = || {
+            pick_gateway_session(
+                native_session_header(headers),
+                self.session_client_provided
+                    .then_some(self.session_id.as_str()),
+                gateway_conversation_fingerprint.as_deref(),
+                &self.session_id,
+            )
+        };
         if is_opencode_upstream(upstream_host.as_deref())
             && !headers.contains_key("x-opencode-session")
         {
-            let client_id = self
-                .session_client_provided
-                .then_some(self.session_id.as_str());
-            if let Some(session) = pick_opencode_session(
-                native_session_header(headers),
-                client_id,
-                opencode_conversation_fingerprint.as_deref(),
-                &self.session_id,
-            ) {
+            if let Some(session) = gateway_session() {
                 if let Ok(value) = http::HeaderValue::from_str(&session) {
                     auth_headers.push((http::HeaderName::from_static("x-opencode-session"), value));
                 }
             }
         }
+        // Command Code has the same rule under another name, filled in below once
+        // the outbound headers are final.
+        let command_code_session = is_command_code_upstream(upstream_host.as_deref())
+            .then(gateway_session)
+            .flatten();
 
         let should_send_anthropic_headers = adapter.name() == "Claude"
             && matches!(resolved_claude_api_format.as_deref(), Some("anthropic"));
@@ -3101,6 +3121,18 @@ impl RequestForwarder {
             );
         }
 
+        if matches!(app_type, AppType::Codex) {
+            apply_codex_provider_header_overrides(
+                &mut ordered_headers,
+                provider,
+                codex_official_auth_passthrough,
+                is_copilot,
+                selected_api_key
+                    .as_ref()
+                    .map(|(previous, selected)| (previous.as_str(), selected.api_key.as_str())),
+            );
+        }
+
         apply_local_proxy_header_overrides(
             &mut ordered_headers,
             provider
@@ -3138,6 +3170,9 @@ impl RequestForwarder {
             }
             apply_agy_row_headers(&mut ordered_headers, row_headers);
         }
+
+        // After the user's own header overrides, so a session id set there wins.
+        fill_command_code_session(&mut ordered_headers, command_code_session);
 
         // 托管 OAuth 的 workspace 由账号绑定决定，覆盖客户端或本地代理配置的旧值。
         if let Some(ref account_id) = codex_oauth_account_id {
@@ -3214,7 +3249,7 @@ impl RequestForwarder {
             replicas.push(concurrency::PreparedReplica {
                 headers: replica_headers,
                 body,
-                opaque_state_request: hold_opaque_state.then_some(replica_body),
+                opaque_state_request: hold_opaque_state.then(|| Arc::new(replica_body)),
                 api_key_failure: api_key_failure.clone(),
             });
         }
@@ -3253,7 +3288,7 @@ impl RequestForwarder {
         );
 
         let unauthorized = std::sync::atomic::AtomicBool::new(false);
-        let log_context = super::upstream_request_log::UpstreamRequestContext {
+        let mut log_context = super::upstream_request_log::UpstreamRequestContext {
             request_group_id: self.upstream_request_group_id.clone(),
             // Keep the client identity, before provider rotation or replica IDs.
             session_id: self
@@ -3272,28 +3307,67 @@ impl RequestForwarder {
             target: crate::redact_url_origin_for_log(&url),
             replica_count: replica_count as usize,
         };
-        let retry_replicas = optional_sampling_retry.then(|| replicas.clone());
-        let mut response = self
-            .send_prepared_replicas(
-                &url,
-                &target_for_log,
-                method,
-                extensions,
-                replicas,
-                request_is_streaming,
-                preserve_exact_header_case,
-                codex_responses_to_anthropic,
-                resolved_claude_api_format.as_deref(),
-                auto_deadline,
-                quota_request.as_ref().map(|(token, _)| *token),
-                quota_request
-                    .as_ref()
-                    .and_then(|(_, model)| model.as_deref()),
-                headers,
-                &unauthorized,
-                &log_context,
-            )
-            .await;
+        // Retry a rejected managed token only after every candidate has failed.
+        // Replay the prepared batch so session IDs, body bytes and key leases stay paired.
+        let (mut response, retry_replicas) = loop {
+            let saved = (optional_sampling_retry || codex_oauth_retry_ctx.is_some())
+                .then(|| replicas.clone());
+            let response = self
+                .send_prepared_replicas(
+                    &url,
+                    &target_for_log,
+                    method,
+                    extensions,
+                    replicas,
+                    request_is_streaming,
+                    preserve_exact_header_case,
+                    codex_responses_to_anthropic,
+                    resolved_claude_api_format.as_deref(),
+                    auto_deadline,
+                    quota_request.as_ref().map(|(token, _)| *token),
+                    quota_request
+                        .as_ref()
+                        .and_then(|(_, model)| model.as_deref()),
+                    headers,
+                    &unauthorized,
+                    &log_context,
+                )
+                .await;
+            if response.is_ok() || !unauthorized.load(std::sync::atomic::Ordering::Relaxed) {
+                break (response, saved);
+            }
+            let Some((local_account_id, failed_token)) = codex_oauth_retry_ctx.take() else {
+                break (response, saved);
+            };
+            let Some((new_token, new_account_id)) = self
+                .refresh_codex_oauth_token_after_401(&local_account_id, &failed_token)
+                .await?
+            else {
+                break (response, saved);
+            };
+            let bearer =
+                http::HeaderValue::from_str(&format!("Bearer {new_token}")).map_err(|e| {
+                    ProxyError::AuthError(format!(
+                        "Invalid refreshed Codex OAuth token header: {e}"
+                    ))
+                })?;
+            let account_header = new_account_id
+                .as_deref()
+                .and_then(|id| http::HeaderValue::from_str(id).ok());
+            replicas = saved.expect("managed OAuth requests retain their prepared batch");
+            for replica in &mut replicas {
+                replica
+                    .headers
+                    .insert(http::header::AUTHORIZATION, bearer.clone());
+                if let Some(ref value) = account_header {
+                    replica.headers.insert("chatgpt-account-id", value.clone());
+                }
+                reject_proxy_placeholder_for_managed_account_upstream(&url, &replica.headers)?;
+            }
+            log_context.batch_id = uuid::Uuid::new_v4().to_string();
+            unauthorized.store(false, std::sync::atomic::Ordering::Relaxed);
+            log::info!("[CodexOAuth] Retrying once after an upstream 401");
+        };
 
         // Retry rejected optional fields through the ordinary race and activity logging.
         // Keep the selected key and count each retry as a new upstream model step.
@@ -3505,6 +3579,7 @@ fn stream_mode_wire(
     }
     match app_type {
         AppType::Gemini => Some(UpstreamWire::GeminiNative),
+        AppType::Agy => UpstreamWire::from_agy_path(split_endpoint_and_query(effective_endpoint).0),
         AppType::Codex | AppType::GrokBuild
             if split_endpoint_and_query(effective_endpoint)
                 .0

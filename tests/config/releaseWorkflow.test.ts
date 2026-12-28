@@ -591,7 +591,7 @@ describe("signed release recovery validation", () => {
         release_tag: tagged ? tag : "feature/test",
         publish: String(tagged),
         recovery: "false",
-        macos_runner: "macos-15-intel",
+        macos_runner: "macos-15",
         source_run_id: "",
         source_artifact_ids: "",
       });
@@ -680,7 +680,7 @@ describe("validated release wiring", () => {
       );
     }
     expect(release.on.workflow_dispatch.inputs.macos_runner.default).toBe(
-      "macos-15-intel",
+      "macos-15",
     );
   });
 

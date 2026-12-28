@@ -1669,6 +1669,7 @@ function ProviderFormFull({
 
   const shouldApplyLocalProxyRequestOverrides =
     (appId === "claude" || appId === "codex") && category !== "official";
+  const isAgyGateway = appId === "agy" && category !== "official";
 
   // ---- 保存校验 ----
   // 只关心名称是不是空的：直接 watch 名称会让整张表单每敲一个字渲染一遍
@@ -2247,10 +2248,9 @@ function ProviderFormFull({
           config: configObj,
         };
         // 官方卡没有网关：网关和 Google 登录互斥，不给它留选项
-        const gateway =
-          appId === "agy" && category !== "official"
-            ? agyGatewayToSettings(agyGateway)
-            : undefined;
+        const gateway = isAgyGateway
+          ? agyGatewayToSettings(agyGateway)
+          : undefined;
         if (gateway) combined.gateway = gateway;
         // 编辑器显示的 config.json：后端拆出用户改过的全局设置，存行前去掉
         const liveConfig =
@@ -2563,9 +2563,10 @@ function ProviderFormFull({
             localProxyBodyOverride,
           ).overrides
         : undefined,
-      upstreamStreamMode: shouldApplyLocalProxyRequestOverrides
-        ? upstreamStreamModeMeta(upstreamStreamMode)
-        : undefined,
+      upstreamStreamMode:
+        shouldApplyLocalProxyRequestOverrides || isAgyGateway
+          ? upstreamStreamModeMeta(upstreamStreamMode)
+          : undefined,
       apiFormat:
         appId === "claude" && category !== "official"
           ? isXaiOauthProvider
@@ -3303,7 +3304,7 @@ function ProviderFormFull({
               autoSelect={endpointAutoSelect}
               onAutoSelectChange={setEndpointAutoSelect}
               // Antigravity 第三方卡的模型在网关选项里填模型 ID；这里的是官方卡的显示名
-              shouldShowModelField={appId !== "agy" || category === "official"}
+              shouldShowModelField={!isAgyGateway}
               model={geminiModel}
               onModelChange={handleGeminiModelChange}
               speedTestEndpoints={speedTestEndpoints}
@@ -3413,7 +3414,7 @@ function ProviderFormFull({
             />
           )}
 
-          {appId === "agy" && category !== "official" && (
+          {isAgyGateway && (
             <AgyGatewayFields
               actionsRef={agyActions}
               errorFor={errorFor}
@@ -3421,6 +3422,8 @@ function ProviderFormFull({
               onChange={setAgyGateway}
               apiKey={geminiApiKey}
               baseUrl={geminiBaseUrl}
+              upstreamStreamMode={upstreamStreamMode}
+              onUpstreamStreamModeChange={setUpstreamStreamMode}
               billingMultiplier={billingMultiplier}
               onBillingMultiplierChange={
                 supportsBillingMultiplier ? setBillingMultiplier : undefined

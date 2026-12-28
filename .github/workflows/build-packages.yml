@@ -29,11 +29,11 @@ jobs:
           - os: ubuntu-22.04-arm
             arch: arm64
             bundles: appimage,deb,rpm
-          - os: macos-15-intel
+          - os: macos-15
             arch: arm64
             target: aarch64-apple-darwin
             bundles: app
-          - os: macos-15-intel
+          - os: macos-15
             arch: x64
             target: x86_64-apple-darwin
             bundles: app

@@ -1,3 +1,5 @@
+> **macOS sürümü yalnızca Apple Silicon (ARM64) destekler. Intel işlemcili Mac’ler için kurulum paketi sunulmaz.**
+
 <div align="center">
 
 # CC Switch
@@ -271,7 +273,7 @@ Claude Code, Codex ve Gemini CLI gibi yapay zeka kodlama araçlarının her biri
 ### Sistem Gereksinimleri
 
 - **Windows**: Windows 10 ve üzeri
-- **macOS**: macOS 12 (Monterey) ve üzeri
+- **macOS**: macOS 12 (Monterey) ve üzeri · Apple Silicon (ARM64)
 - **Linux**: glibc 2.35+ ve WebKitGTK 4.1 bulunan x86_64 veya ARM64 — ör. Ubuntu 22.04+, Debian 12+ ve güncel Fedora sürümleri; RHEL / Rocky / Alma 8–9 henüz desteklenmiyor
 
 ### Windows Kullanıcıları
@@ -280,23 +282,9 @@ Claude Code, Codex ve Gemini CLI gibi yapay zeka kodlama araçlarının her biri
 
 ### macOS Kullanıcıları
 
-**Yöntem 1: Homebrew ile kurulum (Önerilir)**
+[Releases](https://github.com/linjianyan0229/Cherry-blossoms-api/releases/latest) sayfasından `CC-Switch-v{version}-macOS-arm64.dmg` (önerilir) veya `CC-Switch-v{version}-macOS-arm64.zip` dosyasını indirin.
 
-```bash
-brew install --cask cc-switch
-```
-
-Güncelleme:
-
-```bash
-brew upgrade --cask cc-switch
-```
-
-**Yöntem 2: Elle indirme**
-
-[Releases](../../releases) sayfasından `CC-Switch-v{version}-macOS.dmg` (önerilir) veya `.zip` dosyasını indirin. Bu bir Universal derlemedir ve hem Apple Silicon hem de Intel Mac'lerde yerel olarak çalışır.
-
-> **Not**: macOS için CC Switch, Apple tarafından kod imzalı ve noter onaylıdır. Doğrudan kurup açabilirsiniz.
+> macOS paketinin imza ve noter onayı durumunu sürüm notlarında kontrol edin.
 
 ### Arch Linux Kullanıcıları
 

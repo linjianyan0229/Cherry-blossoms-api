@@ -1,34 +1,4 @@
 {
   "version": "4.0.84",
-  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.84",
-  "items": [
-    {
-      "type": "new",
-      "zh": "指纹检测每轮显示一个色块，悬停查看首选模型匹配率，每天零点重置",
-      "zh-TW": "指紋檢測每輪顯示一個色塊，滑鼠移入可查看首選模型符合率，每天零點重設",
-      "en": "Hover over each daily fingerprint block to see how often the top model matched",
-      "ja": "指紋検査の結果を毎日色分けして表示し、各ブロックで第 1 候補の一致率を確認可能に"
-    },
-    {
-      "type": "new",
-      "zh": "隐私过滤器支持自定义规则和覆盖内置规则",
-      "zh-TW": "隱私過濾器支援自訂規則及覆寫內建規則",
-      "en": "Add custom privacy filters and override built-in rules",
-      "ja": "プライバシーフィルターに独自のルールを追加し、組み込みルールを上書き可能に"
-    },
-    {
-      "type": "improve",
-      "zh": "可以直接从未定价的请求详情添加模型价格",
-      "zh-TW": "可直接從尚未定價的請求詳情新增模型價格",
-      "en": "Set a missing model price directly from request details",
-      "ja": "料金未設定のリクエスト詳細からモデルの料金を直接登録可能に"
-    },
-    {
-      "type": "fix",
-      "zh": "修复关闭 WebSocket 的 Codex 官方卡首次导入后无法选择的问题",
-      "zh-TW": "修正關閉 WebSocket 的 Codex 官方卡首次匯入後無法選擇的問題",
-      "en": "Fix selecting a newly imported official Codex account with WebSocket disabled",
-      "ja": "初回インポート後に WebSocket が無効な Codex 公式カードを選べない問題を修正"
-    }
-  ]
+  "items": []
 }

@@ -1,4 +1,12 @@
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
@@ -8,6 +16,7 @@ interface Step {
   name: string;
   if?: string;
   env?: Record<string, string>;
+  run?: string;
   uses?: string;
   with?: Record<string, string>;
 }
@@ -21,6 +30,7 @@ interface Workflow {
       if?: string;
       needs?: string | string[];
       "runs-on"?: string;
+      strategy?: { matrix: { include: { os: string; target?: string }[] } };
       steps: Step[];
     }
   >;
@@ -270,7 +280,6 @@ function recoveryHarness() {
   const env = {
     REQUESTED_TAG: tag,
     SOURCE_RUN_ID: String(sourceRunId),
-    REQUESTED_MACOS_RUNNER: "macos-15-intel",
     REQUESTED_PUBLISH: "true",
     REF_NAME: "main",
     REF_TYPE: "branch",
@@ -395,7 +404,6 @@ describe("signed release recovery validation", () => {
       release_tag: tag,
       publish: "true",
       recovery: "true",
-      macos_runner: "macos-15-intel",
       source_run_id: String(sourceRunId),
       source_artifact_ids: "1,2,3,4",
     });
@@ -576,7 +584,6 @@ describe("signed release recovery validation", () => {
         REQUESTED_TAG: "",
         SOURCE_RUN_ID: "",
         REQUESTED_PUBLISH: "",
-        REQUESTED_MACOS_RUNNER: "",
         REF_NAME: tagged ? tag : "feature/test",
         REF_TYPE: tagged ? "tag" : "branch",
       });
@@ -591,7 +598,6 @@ describe("signed release recovery validation", () => {
         release_tag: tagged ? tag : "feature/test",
         publish: String(tagged),
         recovery: "false",
-        macos_runner: "macos-15",
         source_run_id: "",
         source_artifact_ids: "",
       });
@@ -654,17 +660,10 @@ describe("signed release recovery validation", () => {
     });
     await expect(harness.run()).rejects.toThrow(/must resolve to a commit/);
   });
-
-  it("rejects unsupported macOS runners before reading source", async () => {
-    const harness = recoveryHarness();
-    harness.env.REQUESTED_MACOS_RUNNER = "self-hosted";
-    await expect(harness.run()).rejects.toThrow(/Unsupported macOS runner/);
-    expect(harness.repos.get).not.toHaveBeenCalled();
-  });
 });
 
 describe("validated release wiring", () => {
-  it("pins every checkout and both macOS jobs to validated context outputs", () => {
+  it("pins every checkout to the validated source SHA", () => {
     for (const job of Object.values(release.jobs)) {
       for (const step of job.steps.filter((step) =>
         step.uses?.startsWith("actions/checkout@"),
@@ -674,14 +673,102 @@ describe("validated release wiring", () => {
         );
       }
     }
-    for (const name of ["macos-binary", "macos-release"]) {
-      expect(release.jobs[name]["runs-on"]).toBe(
-        "${{ needs.release-context.outputs.macos_runner }}",
-      );
-    }
-    expect(release.on.workflow_dispatch.inputs.macos_runner.default).toBe(
-      "macos-15",
+  });
+
+  it("builds and verifies only Apple Silicon apps for previews and releases", () => {
+    const preview = readWorkflow("build-packages.yml").jobs.packages;
+    expect(
+      preview.strategy!.matrix.include.filter(({ os }) =>
+        os.startsWith("macos"),
+      ),
+    ).toEqual([
+      {
+        os: "macos-15",
+        arch: "arm64",
+        target: "aarch64-apple-darwin",
+        bundles: "app",
+      },
+    ]);
+    expect(release.on.workflow_dispatch.inputs.macos_runner).toBeUndefined();
+    expect(release.jobs["macos-binary"]).toBeUndefined();
+    const mac = release.jobs["macos-release"];
+    expect(mac["runs-on"]).toBe("macos-15");
+    expect(mac.needs).toEqual(["release-context", "whats-new-check"]);
+    const commands = mac.steps.map((step) => step.run).join("\n");
+    expect(commands).toContain("tauri build --target aarch64-apple-darwin");
+    expect(commands).toContain("tauri bundle --target aarch64-apple-darwin");
+    expect(JSON.stringify(release.jobs)).not.toMatch(
+      /(?:x86_64|universal)-apple-darwin|lipo -create/,
     );
+    for (const job of [mac, preview]) {
+      expect(
+        job.steps.some(({ run }) => /lipo -archs .* = arm64/.test(run ?? "")),
+      ).toBe(true);
+    }
+  });
+
+  it("publishes just the ARM64 Mac updater and lists only its DMG and ZIP for download", () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "cc-switch-release-"));
+    const assets = path.join(directory, "release-assets");
+    const prefix = `CC-Switch-${tag}-`;
+    const base = `https://github.com/${repo.owner}/${repo.repo}/releases/download`;
+    const updater = release.jobs["publish-release"].steps.find(
+      (step) => step.name === "Generate latest.json",
+    )!;
+    try {
+      mkdirSync(assets);
+      for (const suffix of [
+        "macOS-arm64.dmg",
+        "macOS-arm64.zip",
+        "macOS-arm64.tar.gz.sig",
+        "macOS.dmg",
+        "macOS.zip",
+        "macOS.tar.gz.sig",
+        "macOS-x64.dmg",
+        "Windows.msi.sig",
+        "Windows-arm64.msi.sig",
+        ...["x86_64", "arm64"].flatMap((arch) =>
+          ["AppImage", "deb", "rpm"].map((ext) => `Linux-${arch}.${ext}.sig`),
+        ),
+      ]) {
+        writeFileSync(path.join(assets, prefix + suffix), suffix);
+      }
+      execFileSync("bash", ["-c", updater.run!], {
+        cwd: directory,
+        env: { ...process.env, REPO: `${repo.owner}/${repo.repo}`, TAG: tag },
+      });
+      const { platforms } = JSON.parse(
+        readFileSync(path.join(assets, "latest.json"), "utf8"),
+      );
+      expect(
+        Object.keys(platforms).filter((key) => key.startsWith("darwin-")),
+      ).toEqual(["darwin-aarch64"]);
+      expect(platforms["darwin-aarch64"]).toEqual({
+        signature: "macOS-arm64.tar.gz.sig",
+        url: `${base}/${tag}/${prefix}macOS-arm64.tar.gz`,
+      });
+      expect(Object.keys(platforms)).toHaveLength(9);
+      const manifest = path.join(directory, "manifest.json");
+      execFileSync(process.execPath, [
+        path.join(root, "scripts/generate-download-manifest.mjs"),
+        assets,
+        tag,
+        base,
+        manifest,
+      ]);
+      expect(JSON.parse(readFileSync(manifest, "utf8")).files).toEqual(
+        ["dmg", "zip"].map((kind) =>
+          expect.objectContaining({
+            platform: "macos",
+            arch: "arm64",
+            kind,
+            name: `${prefix}macOS-arm64.${kind}`,
+          }),
+        ),
+      );
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it.each([true, false])(

@@ -30,7 +30,9 @@
   `APPLE_CERTIFICATE_PASSWORD`、`KEYCHAIN_PASSWORD`、`APPLE_ID`、
   `APPLE_PASSWORD`、`APPLE_TEAM_ID`。
 
-两种模式都会构建包含 ARM64 与 x86_64 的 universal 应用、DMG、ZIP 及签名更新包。
+两种签名模式均只构建 Apple Silicon（ARM64）版应用、DMG、ZIP 及签名更新包。
+安装包文件名含有 `-macOS-arm64`。发布前会检查应用只包含 ARM64 架构。
+自动更新清单中 macOS 只使用 `darwin-aarch64`，不向 Intel Mac 分发更新。
 
 ## 重新发布失败的版本
 
@@ -49,7 +51,7 @@ Release 工作流手动运行默认为干跑。正式发布需选择版本标签
 
 若 Windows、Linux 四个平台已经成功，仅 macOS 因 runner 容量不足而无法完成，可从
 默认分支手动运行 Release，设置 `release_tag` 为原版本标签、`source_run_id` 为原
-Release 运行编号、`macos_runner=macos-15-intel`，并设置 `publish=true`。恢复流程
+Release 运行编号，并设置 `publish=true`。恢复流程
 核对标签提交、原运行及四份产物，只补建 macOS，然后执行完整的验签与发布检查。
 源码始终固定到原标签对应的提交；这种恢复不移动标签，也不混用其他版本的安装包。
 

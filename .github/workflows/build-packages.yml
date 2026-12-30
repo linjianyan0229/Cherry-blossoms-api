@@ -33,10 +33,6 @@ jobs:
             arch: arm64
             target: aarch64-apple-darwin
             bundles: app
-          - os: macos-15
-            arch: x64
-            target: x86_64-apple-darwin
-            bundles: app
     defaults:
       run:
         shell: bash
@@ -123,6 +119,7 @@ jobs:
               app="$root/bundle/macos/CC Switch.app"
               exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
               require_file "$app/Contents/MacOS/$exe"
+              test "$(lipo -archs "$app/Contents/MacOS/$exe")" = arm64
               zip="$RUNNER_TEMP/CC-Switch-macOS-$ARCH.zip"
               ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
               files=("$zip")

@@ -1,3 +1,5 @@
+> **macOS 仅支持 Apple Silicon（ARM64），不提供 Intel Mac 版本的安装包。**
+
 # Changelog
 
 All notable changes to CC Switch will be documented in this file.
@@ -5,7 +7,14 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [4.0.84] - 2026-12-30
+## [4.0.85] - 2026-12-30
+
+### Changed / 变更
+
+- The macOS build requires Apple Silicon (ARM64). No installer is available for Intel Macs.
+- macOS 安装包和应用内更新仅面向 Apple Silicon（ARM64）。Windows 和 Linux 仍提供 x64 与 ARM64 版本。
+- This release includes the changes from the unpublished v4.0.84 build.
+- 本版包含未正式发布的 v4.0.84 的全部改动。
 
 ### Added / 新增
 
@@ -14,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Synced 70 upstream commits through `0263bbd14`, including custom privacy filters, pricing from request details and Brazilian Portuguese.
 - 同步上游 70 个提交，新增自定义隐私过滤规则、从请求详情设置模型价格和巴西葡语界面。
 
-See [v4.0.84 release notes](docs/release-notes/v4.0.84-zh.md).
+See [v4.0.85 release notes](docs/release-notes/v4.0.85-zh.md).
 
 ## [4.0.83] - 2026-12-28
 

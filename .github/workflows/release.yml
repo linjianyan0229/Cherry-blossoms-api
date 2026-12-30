@@ -22,14 +22,6 @@ on:
         required: false
         default: ''
         type: string
-      macos_runner:
-        description: "Runner for both macOS compilation and bundling"
-        required: false
-        default: macos-15
-        type: choice
-        options:
-          - macos-15-intel
-          - macos-15
 
 permissions:
   contents: write
@@ -57,7 +49,6 @@ jobs:
       release_tag: ${{ steps.resolve.outputs.release_tag }}
       publish: ${{ steps.resolve.outputs.publish }}
       recovery: ${{ steps.resolve.outputs.recovery }}
-      macos_runner: ${{ steps.resolve.outputs.macos_runner }}
       source_run_id: ${{ steps.resolve.outputs.source_run_id }}
       source_artifact_ids: ${{ steps.resolve.outputs.source_artifact_ids }}
     steps:
@@ -67,7 +58,6 @@ jobs:
         env:
           REQUESTED_TAG: ${{ inputs.release_tag }}
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
-          REQUESTED_MACOS_RUNNER: ${{ inputs.macos_runner }}
           REQUESTED_PUBLISH: ${{ inputs.publish }}
           REF_NAME: ${{ github.ref_name }}
           REF_TYPE: ${{ github.ref_type }}
@@ -76,14 +66,10 @@ jobs:
             const { owner, repo } = context.repo;
             const requestedTag = process.env.REQUESTED_TAG || '';
             const sourceRunId = process.env.SOURCE_RUN_ID || '';
-            const runner = process.env.REQUESTED_MACOS_RUNNER || 'macos-15';
             const tag = requestedTag || process.env.REF_NAME;
             const recovery = sourceRunId !== '';
             const publish = (requestedTag !== '' || process.env.REF_TYPE === 'tag') &&
               (context.eventName === 'push' || process.env.REQUESTED_PUBLISH === 'true');
-            if (!['macos-15', 'macos-15-intel'].includes(runner)) {
-              throw new Error('Unsupported macOS runner.');
-            }
             if (recovery && !requestedTag) {
               throw new Error('source_run_id requires an explicit release_tag.');
             }
@@ -190,10 +176,9 @@ jobs:
             core.setOutput('release_tag', tag);
             core.setOutput('publish', String(publish));
             core.setOutput('recovery', String(recovery));
-            core.setOutput('macos_runner', runner);
             core.setOutput('source_run_id', sourceRunId);
             core.setOutput('source_artifact_ids', artifactIds.join(','));
-            core.info(`Release source: ${tag} at ${sourceSha}; recovery=${recovery}; macOS runner=${runner}`);
+            core.info(`Release source: ${tag} at ${sourceSha}; recovery=${recovery}`);
 
   # 应用内更新摘要（src/whats-new/<版本>.json，见同目录 README）随安装包发出。漏写的话
   # 升级到这一版的用户什么也看不到；结构写坏的话弹窗渲染出错，整个应用落进错误页。
@@ -584,78 +569,15 @@ jobs:
           echo "Listing bundles in src-tauri/target..."
           find src-tauri/target -maxdepth 4 -type f -name "*.*" 2>/dev/null || true
 
-  # macOS 两个架构分两台机器同时编译（以前在一台机器上串行），再由 macos-release 合并签名。
-  # 编译不需要任何 secret；挂 release environment 只是为了和其它平台在开头一起批准一次。
-  macos-binary:
-    name: Build macOS binary (${{ matrix.target }})
-    needs: [release-context, whats-new-check]
-    runs-on: ${{ needs.release-context.outputs.macos_runner }}
-    environment: release
-    strategy:
-      matrix:
-        target: [aarch64-apple-darwin, x86_64-apple-darwin]
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-        with:
-          ref: ${{ needs.release-context.outputs.source_sha }}
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: '20'
-
-      # rust-toolchain.toml 是编译器版本的唯一来源：直接装它，免得先装 stable 再被 rustup 换掉
-      - name: Read pinned Rust toolchain
-        id: rust-toolchain
-        shell: bash
-        run: |
-          channel=$(sed -nE 's/^channel *= *"([^"]+)".*/\1/p' rust-toolchain.toml)
-          test -n "$channel"
-          echo "channel=$channel" >> "$GITHUB_OUTPUT"
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
-        with:
-          toolchain: ${{ steps.rust-toolchain.outputs.channel }}
-          targets: ${{ matrix.target }}
-
-      - name: Setup pnpm
-        env:
-          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
-        run: |
-          corepack enable
-          corepack install
-          node --version
-          pnpm --version
-
-      - name: Install frontend deps
-        run: pnpm install --frozen-lockfile
-
-      # 编译只做一次：编译失败是确定性的，重试没有意义。签名和公证依赖 Apple 的服务，
-      # 在 macos-release 里单独重试，不会再重编。
-      - name: Build Tauri App (${{ matrix.target }})
-        timeout-minutes: 60
-        run: pnpm tauri build --target ${{ matrix.target }} --no-bundle
-
-      - name: Upload binary
-        uses: actions/upload-artifact@v7
-        with:
-          name: macos-binary-${{ matrix.target }}
-          path: src-tauri/target/${{ matrix.target }}/release/cc-switch
-          if-no-files-found: error
-          retention-days: 1
-
-  # 合并成 universal 二进制后打包、签名、公证。不挂 environment：它依赖的 macos-binary
-  # 已经过了 release 的批准，这里再挂会在半路要求第二次批准。secret 都是仓库级的。
+  # 编译、打包和验签共用一台 Apple Silicon 运行器，避免在步骤间重新排队。
   macos-release:
-    name: Bundle macOS release
-    runs-on: ${{ needs.release-context.outputs.macos_runner }}
-    needs: [release-context, macos-binary]
+    name: Build and bundle macOS (Apple Silicon)
+    runs-on: macos-15
+    needs: [release-context, whats-new-check]
+    environment: release
     env:
       RELEASE_TAG: ${{ needs.release-context.outputs.release_tag }}
+      APP_PATH: src-tauri/target/aarch64-apple-darwin/release/bundle/macos/CC Switch.app
 
     steps:
       - name: Checkout
@@ -682,6 +604,7 @@ jobs:
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: ${{ steps.rust-toolchain.outputs.channel }}
+          targets: aarch64-apple-darwin
 
       - name: Setup pnpm
         env:
@@ -694,6 +617,10 @@ jobs:
 
       - name: Install frontend deps
         run: pnpm install --frozen-lockfile
+
+      - name: Build Apple Silicon binary
+        timeout-minutes: 60
+        run: pnpm tauri build --target aarch64-apple-darwin --no-bundle
 
       - name: Prepare Tauri signing key
         uses: ./.github/actions/prepare-tauri-signing-key
@@ -747,26 +674,6 @@ jobs:
           # Cleanup certificate file
           rm -f "$CERT_PATH"
 
-      - name: Download macOS binaries
-        uses: actions/download-artifact@v8
-        with:
-          pattern: macos-binary-*
-          path: macos-binaries
-
-      # tauri bundle 只读这个 universal 二进制（和 tauri build --target universal-apple-darwin
-      # 的 lipo 结果相同），不需要各架构的 target 目录。
-      - name: Merge universal binary
-        shell: bash
-        run: |
-          set -euo pipefail
-          out=src-tauri/target/universal-apple-darwin/release
-          mkdir -p "$out"
-          lipo -create -output "$out/cc-switch" \
-            macos-binaries/macos-binary-aarch64-apple-darwin/cc-switch \
-            macos-binaries/macos-binary-x86_64-apple-darwin/cc-switch
-          chmod +x "$out/cc-switch"
-          lipo -info "$out/cc-switch"
-
       # 只打 .app（连同 updater 的 .app.tar.gz 和 .sig）：发布用的 DMG 在下面由 create-dmg 制作，
       # Tauri 自己的 DMG 从来不上传。失败只重试这一步，不会重编。
       - name: Bundle and sign (macOS)
@@ -781,7 +688,7 @@ jobs:
           set -euo pipefail
           if [ "$MACOS_SIGNING_MODE" = adhoc ]; then
             unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID APPLE_SIGNING_IDENTITY
-            pnpm tauri bundle --target universal-apple-darwin --bundles app \
+            pnpm tauri bundle --target aarch64-apple-darwin --bundles app \
               --config '{"bundle":{"macOS":{"signingIdentity":"-"}}}'
             exit 0
           fi
@@ -789,7 +696,7 @@ jobs:
           for attempt in $(seq 1 "$max_attempts"); do
             echo "=== macOS bundle/notarization attempt ${attempt}/${max_attempts} ==="
             bundle_log="$RUNNER_TEMP/tauri-bundle-macos-${attempt}.log"
-            if pnpm tauri bundle --target universal-apple-darwin --bundles app 2>&1 | tee "$bundle_log"; then
+            if pnpm tauri bundle --target aarch64-apple-darwin --bundles app 2>&1 | tee "$bundle_log"; then
               echo "✅ macOS bundle/notarization succeeded"
               exit 0
             fi
@@ -820,27 +727,11 @@ jobs:
           # e.g., v3.5.0；手动干跑时是分支名，斜杠会被当成目录，换成 -
           VERSION="${RELEASE_TAG//\//-}"
 
-          # Locate bundle artifacts
-          TAR_GZ=""; APP_PATH=""
-          for path in \
-            "src-tauri/target/universal-apple-darwin/release/bundle/macos" \
-            "src-tauri/target/aarch64-apple-darwin/release/bundle/macos" \
-            "src-tauri/target/x86_64-apple-darwin/release/bundle/macos" \
-            "src-tauri/target/release/bundle/macos"; do
-            if [ -d "$path" ]; then
-              [ -z "$TAR_GZ" ]   && TAR_GZ=$(find "$path" -maxdepth 1 -name "*.tar.gz" -type f | head -1 || true)
-              [ -z "$APP_PATH" ] && APP_PATH=$(find "$path" -maxdepth 1 -name "*.app" -type d | head -1 || true)
-            fi
-          done
-
-          if [ -z "$TAR_GZ" ]; then
-            echo "❌ No macOS .tar.gz updater artifact found" >&2
-            exit 1
-          fi
-          if [ -z "$APP_PATH" ]; then
-            echo "❌ No .app found" >&2
-            exit 1
-          fi
+          # Only package the ARM64 app and the updater produced by this build.
+          TAR_GZ="$APP_PATH.tar.gz"
+          test -s "$TAR_GZ"
+          exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_PATH/Contents/Info.plist")
+          test "$(lipo -archs "$APP_PATH/Contents/MacOS/$exe")" = arm64
 
           # stapler fetches the ticket from Apple's CloudKit, which sometimes drops
           # the connection (NSURLError -1005, "Error 68"); retry instead of failing.
@@ -863,9 +754,9 @@ jobs:
           fi
 
           # 1) Collect .tar.gz (updater artifact)
-          NEW_TAR_GZ="CC-Switch-${VERSION}-macOS.tar.gz"
+          NEW_TAR_GZ="CC-Switch-${VERSION}-macOS-arm64.tar.gz"
           cp "$TAR_GZ" "release-assets/$NEW_TAR_GZ"
-          if [ ! -f "$TAR_GZ.sig" ]; then
+          if [ ! -s "$TAR_GZ.sig" ]; then
             echo "❌ Updater signature not found: $TAR_GZ.sig" >&2
             exit 1
           fi
@@ -873,7 +764,7 @@ jobs:
           echo "macOS updater artifact copied: $NEW_TAR_GZ"
 
           # 2) Collect .app as zip
-          NEW_ZIP="CC-Switch-${VERSION}-macOS.zip"
+          NEW_ZIP="CC-Switch-${VERSION}-macOS-arm64.zip"
           ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" "release-assets/$NEW_ZIP"
           echo "macOS zip ready: $NEW_ZIP"
 
@@ -897,7 +788,7 @@ jobs:
           fi
 
           HOMEBREW_NO_AUTO_UPDATE=1 brew install create-dmg
-          NEW_DMG="CC-Switch-${VERSION}-macOS.dmg"
+          NEW_DMG="CC-Switch-${VERSION}-macOS-arm64.dmg"
           DMG_STAGE_DIR="$RUNNER_TEMP/dmg-stage"
           rm -rf "$DMG_STAGE_DIR"
           mkdir -p "$DMG_STAGE_DIR"
@@ -987,22 +878,6 @@ jobs:
             return 1
           }
 
-          # Verify .app (from Tauri bundle)
-          APP_PATH=""
-          for path in \
-            "src-tauri/target/universal-apple-darwin/release/bundle/macos" \
-            "src-tauri/target/aarch64-apple-darwin/release/bundle/macos" \
-            "src-tauri/target/x86_64-apple-darwin/release/bundle/macos" \
-            "src-tauri/target/release/bundle/macos"; do
-            if [ -d "$path" ]; then
-              [ -z "$APP_PATH" ] && APP_PATH=$(find "$path" -maxdepth 1 -name "*.app" -type d | head -1 || true)
-            fi
-          done
-
-          if [ -z "$APP_PATH" ]; then
-            echo "❌ No .app found for verification" >&2
-            exit 1
-          fi
           echo "=== Verifying .app: $APP_PATH ==="
           codesign --verify --deep --strict --verbose=2 "$APP_PATH"
           echo "✅ codesign verification passed"
@@ -1031,10 +906,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          app="src-tauri/target/universal-apple-darwin/release/bundle/macos/CC Switch.app"
-          codesign --verify --deep --strict --verbose=2 "$app"
-          lipo "$app/Contents/MacOS/cc-switch" -verify_arch arm64 x86_64
-          test -s "release-assets/CC-Switch-${RELEASE_TAG//\//-}-macOS.dmg"
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+          test -s "release-assets/CC-Switch-${RELEASE_TAG//\//-}-macOS-arm64.dmg"
 
       - name: List prepared assets
         shell: bash
@@ -1189,7 +1062,7 @@ jobs:
             url="$base_url/$fname"
             sig_content=$(cat "$sig")
             case "$fname" in
-              *.tar.gz)
+              *-macOS-arm64.tar.gz)
                 # 视为 macOS updater artifact
                 mac_url="$url"; mac_sig="$sig_content";;
               *-Windows-arm64.msi)
@@ -1235,12 +1108,8 @@ jobs:
             echo '  "platforms": {'
             first=1
             if [ -n "$mac_url" ] && [ -n "$mac_sig" ]; then
-              # 为兼容 arm64 / x64，重复写入两个键，指向同一 universal 包
-              for key in darwin-aarch64 darwin-x86_64; do
-                [ $first -eq 0 ] && echo ','
-                echo "    \"$key\": {\"signature\": \"$mac_sig\", \"url\": \"$mac_url\"}"
-                first=0
-              done
+              echo "    \"darwin-aarch64\": {\"signature\": \"$mac_sig\", \"url\": \"$mac_url\"}"
+              first=0
             fi
             if [ -n "$win_x64_url" ] && [ -n "$win_x64_sig" ]; then
               [ $first -eq 0 ] && echo ','

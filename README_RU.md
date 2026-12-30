@@ -1,3 +1,5 @@
+> **Версия для macOS поддерживает только Apple Silicon (ARM64). Установочные пакеты для Mac с процессорами Intel не предоставляются.**
+
 <div align="center">
 
 # CC Switch
@@ -271,7 +273,7 @@ TeamoRouter также предлагает корпоративные функ�
 ### Системные требования
 
 - **Windows**: Windows 10 и новее
-- **macOS**: macOS 12 (Monterey) и новее
+- **macOS**: macOS 12 (Monterey) и новее · Apple Silicon (ARM64)
 - **Linux**: x86_64 или ARM64 с glibc 2.35+ и WebKitGTK 4.1 — например, Ubuntu 22.04+, Debian 12+ и свежие выпуски Fedora; RHEL / Rocky / Alma 8–9 пока не поддерживаются
 
 ### Пользователям Windows
@@ -280,23 +282,9 @@ TeamoRouter также предлагает корпоративные функ�
 
 ### Пользователям macOS
 
-**Способ 1: установка через Homebrew (рекомендуется)**
+Скачайте со страницы [Releases](https://github.com/linjianyan0229/Cherry-blossoms-api/releases/latest) `CC-Switch-v{version}-macOS-arm64.dmg` (рекомендуется) или `CC-Switch-v{version}-macOS-arm64.zip`.
 
-```bash
-brew install --cask cc-switch
-```
-
-Обновление:
-
-```bash
-brew upgrade --cask cc-switch
-```
-
-**Способ 2: ручная загрузка**
-
-Скачайте со страницы [Releases](../../releases) `CC-Switch-v{version}-macOS.dmg` (рекомендуется) или `.zip`. Это универсальная сборка, которая нативно работает как на Apple Silicon, так и на Mac с Intel.
-
-> **Примечание**: CC Switch для macOS подписан кодом и нотаризован Apple. Его можно устанавливать и открывать напрямую.
+> Сведения о подписи и нотариальном заверении приложения для macOS приведены в примечаниях к выпуску.
 
 ### Пользователям Arch Linux
 

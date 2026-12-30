@@ -1,3 +1,5 @@
+> **The macOS build requires Apple Silicon (ARM64). No installer is available for Intel Macs.**
+
 <div align="center">
 
 # CC Switch
@@ -272,7 +274,7 @@ AI coding tools like Claude Code, Codex, and Gemini CLI each have their own conf
 ### System Requirements
 
 - **Windows**: Windows 10 and above
-- **macOS**: macOS 12 (Monterey) and above
+- **macOS**: macOS 12 (Monterey) and above · Apple Silicon (ARM64)
 - **Linux**: x86_64 or ARM64 with glibc 2.35+ and WebKitGTK 4.1 — e.g. Ubuntu 22.04+, Debian 12+, and recent Fedora releases; RHEL / Rocky / Alma 8–9 are not supported yet
 
 ### Windows Users
@@ -281,23 +283,9 @@ Download the latest `CC-Switch-v{version}-Windows.msi` installer or `CC-Switch-v
 
 ### macOS Users
 
-**Method 1: Install via Homebrew (Recommended)**
+Download `CC-Switch-v{version}-macOS-arm64.dmg` (recommended) or `CC-Switch-v{version}-macOS-arm64.zip` from the [Releases](https://github.com/linjianyan0229/Cherry-blossoms-api/releases/latest) page.
 
-```bash
-brew install --cask cc-switch
-```
-
-Update:
-
-```bash
-brew upgrade --cask cc-switch
-```
-
-**Method 2: Manual Download**
-
-Download `CC-Switch-v{version}-macOS.dmg` (recommended) or `.zip` from the [Releases](../../releases) page. It's a Universal build that runs natively on both Apple Silicon and Intel Macs.
-
-> **Note**: CC Switch for macOS is code-signed and notarized by Apple. You can install and open it directly.
+> Check the release notes for the signing and notarization status of the macOS build.
 
 ### Arch Linux Users
 

@@ -1,3 +1,5 @@
+> **macOS 僅支援 Apple Silicon（ARM64），不提供 Intel Mac 版安裝包。**
+
 <div align="center">
 
 # CC Switch
@@ -271,7 +273,7 @@ Claude Code、Codex、Gemini CLI 等 AI 程式開發工具各有自己的設定�
 ### 系統需求
 
 - **Windows**：Windows 10 及以上
-- **macOS**：macOS 12（Monterey）及以上
+- **macOS**：macOS 12（Monterey）及以上 · Apple Silicon (ARM64)
 - **Linux**：x86_64 或 ARM64，glibc 2.35+ 並具備 WebKitGTK 4.1——例如 Ubuntu 22.04+、Debian 12+ 與較新的 Fedora 版本；尚不支援 RHEL / Rocky / Alma 8–9
 
 ### Windows 使用者
@@ -280,23 +282,9 @@ Claude Code、Codex、Gemini CLI 等 AI 程式開發工具各有自己的設定�
 
 ### macOS 使用者
 
-**方式一：透過 Homebrew 安裝（建議）**
+從 [Releases](https://github.com/linjianyan0229/Cherry-blossoms-api/releases/latest) 頁面下載 `CC-Switch-v{version}-macOS-arm64.dmg`（建議）或 `CC-Switch-v{version}-macOS-arm64.zip`。
 
-```bash
-brew install --cask cc-switch
-```
-
-更新：
-
-```bash
-brew upgrade --cask cc-switch
-```
-
-**方式二：手動下載**
-
-從 [Releases](../../releases) 頁面下載 `CC-Switch-v{version}-macOS.dmg`（建議）或 `.zip`。這是 Universal 版本，可在 Apple Silicon 與 Intel Mac 上原生執行。
-
-> **注意**：macOS 版 CC Switch 已通過程式碼簽署並經 Apple 公證，可直接安裝並開啟。
+> 請在該版本的發行說明中查看 macOS 簽署與公證狀態。
 
 ### Arch Linux 使用者
 

@@ -1,3 +1,5 @@
+> **A versão para macOS exige Apple Silicon (ARM64). Não há instalador para Macs com processador Intel.**
+
 <div align="center">
 
 # CC Switch
@@ -271,7 +273,7 @@ O **CC Switch** reúne tudo isso em um único aplicativo desktop: escolha uma pr
 ### Requisitos do Sistema
 
 - **Windows**: Windows 10 ou superior
-- **macOS**: macOS 12 (Monterey) ou superior
+- **macOS**: macOS 12 (Monterey) ou superior · Apple Silicon (ARM64)
 - **Linux**: x86_64 ou ARM64 com glibc 2.35+ e WebKitGTK 4.1 — por exemplo, Ubuntu 22.04+, Debian 12+ e versões recentes do Fedora; RHEL / Rocky / Alma 8–9 ainda não são suportados
 
 ### Usuários do Windows
@@ -280,23 +282,9 @@ Baixe o instalador mais recente `CC-Switch-v{version}-Windows.msi` ou a versão 
 
 ### Usuários do macOS
 
-**Método 1: Instalar via Homebrew (Recomendado)**
+Baixe `CC-Switch-v{version}-macOS-arm64.dmg` (recomendado) ou `CC-Switch-v{version}-macOS-arm64.zip` na página de [Releases](https://github.com/linjianyan0229/Cherry-blossoms-api/releases/latest).
 
-```bash
-brew install --cask cc-switch
-```
-
-Atualizar:
-
-```bash
-brew upgrade --cask cc-switch
-```
-
-**Método 2: Download manual**
-
-Baixe `CC-Switch-v{version}-macOS.dmg` (recomendado) ou `.zip` na página de [Releases](../../releases). É uma compilação Universal que roda nativamente em Macs com Apple Silicon e Intel.
-
-> **Nota**: o CC Switch para macOS é assinado e notarizado pela Apple. Você pode instalá-lo e abri-lo diretamente.
+> Consulte as notas da versão para verificar a assinatura e a notarização do pacote para macOS.
 
 ### Usuários do Arch Linux
 

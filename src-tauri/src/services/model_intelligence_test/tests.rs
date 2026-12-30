@@ -290,6 +290,109 @@ async fn run_fixture(
 }
 
 #[tokio::test]
+async fn daily_history_is_per_completed_batch_and_survives_reload() {
+    let (url, server) = server(FakeServer::default()).await;
+    let mut p = provider(&["fixture-model", "other"], true);
+    p.settings_config["base_url"] = json!(url);
+    let db = Arc::new(Database::memory().unwrap());
+    db.save_provider(&AppType::Codex, &p).unwrap();
+    let mut history = Vec::new();
+    for _ in 0..2 {
+        let service = ModelIntelligenceTestService::new(db.clone());
+        let started = service.start_test(p.id.clone(), None, false).await.unwrap();
+        assert!(started.running);
+        assert_eq!(started.daily_history, history);
+        let result = tokio::time::timeout(Duration::from_secs(10), async {
+            loop {
+                let result = service.get_results().unwrap().remove(&p.id).unwrap();
+                if !result.running {
+                    break result;
+                }
+                assert_eq!(result.daily_history, history);
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+        // Only one of the two ranked combinations matches. Both unranked
+        // combinations still contribute to the denominator.
+        history.push(FingerprintRoundSummary {
+            tested_at: result.tested_at,
+            matched: 1,
+            total: 4,
+        });
+        assert_eq!(result.daily_history, history);
+    }
+    server.abort();
+}
+
+#[tokio::test]
+async fn legacy_results_recover_one_round_and_roll_over_on_local_completion_day() {
+    let (service, mut batch) = run_fixture(
+        provider(&["fixture-model"], false),
+        FakeServer::default(),
+        false,
+    )
+    .await;
+    let id = batch.result.provider_id.clone();
+    let mut legacy = serde_json::to_value(&batch).unwrap();
+    legacy["result"]
+        .as_object_mut()
+        .unwrap()
+        .remove("dailyHistory");
+    service
+        .db
+        .set_setting(&storage_key(&id), &legacy.to_string())
+        .unwrap();
+    for _ in 0..2 {
+        let loaded = service.get_results().unwrap().remove(&id).unwrap();
+        assert_eq!(loaded.daily_history, batch.result.daily_history);
+        assert_eq!(loaded.daily_history[0].matched, 1);
+    }
+    let result = &mut batch.result;
+    let yesterday = Local::now() - chrono::Days::new(1);
+    result.finish(yesterday);
+    service.save(&batch, None).await.unwrap();
+    assert!(service.get_results().unwrap()[&id].daily_history.is_empty());
+    // A batch spanning midnight belongs to the day on which it finishes.
+    let result = &mut batch.result;
+    result.models[0]
+        .fingerprint
+        .as_mut()
+        .unwrap()
+        .candidates
+        .clear();
+    result.finish(Local::now());
+    assert_eq!(result.daily_history.len(), 1);
+    assert_eq!(result.daily_history[0].matched, 0);
+    assert_eq!(result.daily_history[0].total, 1);
+}
+
+#[tokio::test]
+async fn only_the_first_candidate_counts_even_without_confidence() {
+    let (_, batch) = run_fixture(
+        provider(&["fixture-model"], false),
+        FakeServer::default(),
+        false,
+    )
+    .await;
+    let mut result = batch.result;
+    let row = &mut result.models[0];
+    row.status = "partial".into();
+    row.success = false;
+    let report = row.fingerprint.as_mut().unwrap();
+    report.decision = lmfpd::Decision::Partial;
+    report.candidates[0].probability = None;
+    result.finish(Local::now());
+    assert_eq!(result.daily_history.last().unwrap().matched, 1);
+    let candidates = &mut result.models[0].fingerprint.as_mut().unwrap().candidates;
+    candidates.push(candidates[0].clone());
+    candidates[0].model = "fixture-model-2".into();
+    result.finish(Local::now());
+    assert_eq!(result.daily_history.last().unwrap().matched, 0);
+}
+
+#[tokio::test]
 async fn every_model_tests_all_keys_concurrently_and_reports_them_separately() {
     let state = FakeServer {
         barrier: Some(Arc::new(tokio::sync::Barrier::new(2))),

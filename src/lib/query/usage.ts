@@ -461,8 +461,10 @@ export function useUpdateModelPricing(scope?: ProviderPricingScope) {
             params.cacheCreationCost,
           ),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: usageKeys.all });
-      if (scope) queryClient.invalidateQueries({ queryKey: ["providers"] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: usageKeys.all }),
+        scope && queryClient.invalidateQueries({ queryKey: ["providers"] }),
+      ]);
     },
   });
 }
@@ -476,8 +478,31 @@ export function useDeleteModelPricing(scope?: ProviderPricingScope) {
         ? usageApi.deleteProviderModelPricing(scope, modelId)
         : usageApi.deleteModelPricing(modelId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: usageKeys.all });
-      if (scope) queryClient.invalidateQueries({ queryKey: ["providers"] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: usageKeys.all }),
+        scope && queryClient.invalidateQueries({ queryKey: ["providers"] }),
+      ]);
     },
+  });
+}
+
+const grokDesktopUsageKey = ["grok-desktop-usage"] as const;
+
+export function useGrokDesktopUsageStatus(enabled: boolean) {
+  return useQuery({
+    queryKey: grokDesktopUsageKey,
+    queryFn: usageApi.getGrokDesktopUsageStatus,
+    enabled,
+  });
+}
+
+export function useSetGrokDesktopUsageEnabled() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: usageApi.setGrokDesktopUsageEnabled,
+    // 失败也重读：多半是 hooks.json 刚被改坏，要显示原因
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: grokDesktopUsageKey }),
   });
 }

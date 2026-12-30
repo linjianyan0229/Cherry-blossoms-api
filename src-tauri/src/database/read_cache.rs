@@ -276,6 +276,7 @@ mod tests {
         db.set_privacy_filter_config(&PrivacyFilterConfig {
             enabled: true,
             filter_tool_results: true,
+            ..Default::default()
         })
         .unwrap();
         assert!(db.get_privacy_filter_config().unwrap().enabled);
@@ -285,6 +286,7 @@ mod tests {
             db.set_privacy_filter_config(&PrivacyFilterConfig {
                 enabled: true,
                 filter_tool_results: true,
+                ..Default::default()
             })
             .unwrap();
             assert!(db.get_privacy_filter_config().unwrap().enabled);

@@ -20,7 +20,7 @@
 
 ### 🌐 唯一の公式サイト：**[ccswitch.io](https://ccswitch.io)**
 
-[简体中文](README.md) | [English](README_EN.md) | [繁體中文](README_ZH-TW.md) | 日本語 | [한국어](README_KO.md) | [Türkçe](README_TR.md) | [Русский](README_RU.md) | [Deutsch](README_DE.md) | [Changelog](CHANGELOG.md)
+[简体中文](README.md) | [English](README_EN.md) | [繁體中文](README_ZH-TW.md) | 日本語 | [한국어](README_KO.md) | [Türkçe](README_TR.md) | [Русский](README_RU.md) | [Deutsch](README_DE.md) | [Português-BR](README_BR.md) | [Changelog](CHANGELOG.md)
 
 **[ダウンロード](#ダウンロード--インストール) · [クイックスタート](#クイックスタート) · [特長](#特長) · [よくある質問](#よくある質問) · [ユーザーマニュアル](docs/user-manual/ja/README.md)**
 
@@ -33,9 +33,9 @@
 <details open>
 <summary>クリックで折りたたむ</summary>
 
-[![Kimi K3.1 Pro](assets/partners/banners/kimi-banner-en.png)](https://platform.kimi.ai?track_id=track-674ed6e2af924a5682a87421f7cf753a&aff=cc-switch)
+[![Kimi K3.2 Flash](assets/partners/banners/kimi-banner-en.png)](https://platform.kimi.ai?track_id=track-674ed6e2af924a5682a87421f7cf753a&aff=cc-switch)
 
-Kimi K3.1 Pro は、Moonshot AI がこれまでに開発した中で最も高性能な 3T クラスのオープンウェイトモデルで、100 万トークンのコンテキストウィンドウに対応しています。Kimi K3 をベースに、より大規模な事後学習の計算資源を投入したことで、コーディング、エージェントワークフロー、3D 制作、推論の各分野で着実に性能が向上しています。CC Switch を使えば、さまざまなエージェントツールで Kimi K3.1 Pro を手軽に設定・切り替えできます。
+Kimi K3.2 Flash は、日常的に頻繁に発生するタスク向けに、高速な応答とコスト効率を重視したモデルです。100 万トークンのコンテキストウィンドウに対応し、画像と動画の入力をネイティブにサポートします。コーディング、推論、エージェントタスクで優れた性能を発揮し、大量処理や高頻度のワークフロー、サブタスクの並列実行に適しています。CC Switch を使えば、さまざまなエージェントツールで Kimi を手軽に設定・切り替えできます。
 
 コーディング作業がメインですか？**Kimi Code プラン**（[中文站](https://www.kimi.com/code?aff=cc-switch) | [Global](https://www.kimi.ai/code?aff=cc-switch)）を試すか、Kimi オープンプラットフォームの **API**（[中文站](https://platform.kimi.com?track_id=track-7cf2b91dcde043eda6ef9a95951a042c&aff=cc-switch) | [Global](https://platform.kimi.ai?track_id=track-674ed6e2af924a5682a87421f7cf753a&aff=cc-switch)）をご利用ください。
 
@@ -97,6 +97,11 @@ Claude Code / Codex / Gemini 公式チャンネルが最安で元価格の 38% /
 <tr>
 <td width="180"><a href="https://modelgo.ai/?utm_source=cc-switch&utm_medium=sponsorship&utm_content=readme&campaign_id=cc-switch&ad_group_id=readme"><img src="assets/partners/logos/modelgo-banner.svg" alt="ModelGo" width="150"></a></td>
 <td>ModelGo のご支援に感謝します！ModelGo はワンストップの AI モデル統合プラットフォームです。1 つの API キーで Claude、GPT、Gemini、DeepSeek などの人気モデルに加え、画像・音声・動画モデルも利用できます。OpenAI と Anthropic のプロトコルに対応し、Claude Code、Codex、Cursor などのツールにシームレスに接続できます。サービス可用性は 99.99% で、24 時間年中無休のテクニカルサポートを提供します。料金は呼び出しごとに確認でき、可視化ダッシュボードや予算・利用上限の管理にも対応しています。🎁 <a href="https://modelgo.ai/?utm_source=cc-switch&utm_medium=sponsorship&utm_content=readme&campaign_id=cc-switch&ad_group_id=readme">こちらのリンク</a>から登録すると、最新の DeepSeek V4.1 Flash（1214 版）が 50% オフになり、初回チャージで最大 25 ドルのボーナスももらえます！</td>
+</tr>
+
+<tr>
+<td width="180"><a href="https://www.wahoai.com/s/3/en"><img src="assets/partners/logos/wahoai-en.gif" alt="WahoAI" width="150"></a></td>
+<td>WahoAI のご支援に感謝します！<strong>100 万トークンあたり、いくら節約できる？</strong> 🎁 <strong><a href="https://www.wahoai.com/s/3/en">登録すると初回チャージが 10% オフ</a></strong><br>WahoAI でお使いのモデルを検索。入力・出力・キャッシュの単価を公式価格と比べ、最初のトークンまでの時間と成功率も確認してからチャネルを選べます。<br><strong>チャネルを替えても、API キーはそのまま。</strong>Claude Code、Codex、Gemini CLI の設定をワンクリックで CC Switch にインポートできます。デバッグでは速度を、リポジトリ全体へのテスト追加ではコストを優先。各リクエストの料金は利用履歴で確認できます。<br>新規の個人アカウントのみ対象。上のリンクから登録すると、チャージ画面でコードが自動入力されます。お一人様 1 回限り。2027 年 1 月 27 日 17:29（UTC+8）まで。</td>
 </tr>
 
 <tr>

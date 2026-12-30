@@ -35,23 +35,13 @@
     "notSet": "未設定",
     "collapse": "折りたたむ",
     "more": "その他",
-    "retry": "再試行",
-    "settings": "設定",
-    "about": "バージョン情報",
-    "success": "成功",
-    "refreshing": "更新中...",
-    "import": "インポート",
-    "search": "検索",
-    "enableAllForApp": "{{app}} ですべて有効化",
-    "disableAllForApp": "{{app}} ですべて無効化",
-    "enabled": "有効",
-    "required": "必須"
+    "retry": "再試行"
   },
   "firstRunNotice": {
     "title": "CC Switch へようこそ",
-    "bodyDefault": "CC Switch は Claude Code、Codex、Gemini CLI などの AI コーディングツールのプロバイダーをワンクリックで切り替え、MCP・Skills・プラグイン・セッションをまとめて管理できるツールです。",
-    "bodyBackup": "すでにこれらのツールを設定済みの場合、CC Switch は現在の設定を「default」という名前のプロバイダーとして自動的に保存するため、既存の設定は失われません。",
-    "bodyOfficial": "「Official（公式）」プリセットも用意されており、いつでも公式設定に戻せます。切り替え時に変更されるのはエンドポイント・キー・モデルだけで、設定ファイル内のほかの設定はそのまま残るため、安心して行き来できます。"
+    "bodyDefault": "Claude Code、Codex などの AI コーディングツールのプロバイダーをワンクリックで切り替え、MCP・Skills・セッションをまとめて管理できます。",
+    "bodyBackup": "既存の設定は「default」という名前のプロバイダーとして自動的に保存され、失われません。",
+    "bodyOfficial": "切り替えで変わるのはエンドポイント・キー・モデルだけで、ほかの設定はそのまま残ります。「Official（公式）」プリセットにはいつでも戻せます。"
   },
   "tutorial": {
     "open": "チュートリアル",
@@ -67,7 +57,7 @@
     },
     "providers": {
       "title": "プロバイダーの切り替えと管理",
-      "body": "カード 1 枚が 1 つのプロバイダーです。カード右側の「切り替え」をクリックすると、そのアプリの設定ファイルに書き込まれます。複数のプロバイダーを同時に使えるアプリ（OpenCode など）では「追加」「削除」ボタンになります。トレイメニューからもすばやく切り替えられます。",
+      "body": "カード右側の「切り替え」をクリックすると、そのプロバイダーに切り替わります。複数のプロバイダーを同時に使えるアプリ（OpenCode など）では「追加」「削除」ボタンになります。",
       "empty": "このアプリにはまだプロバイダーがありません。下の「現在の設定をインポート」または「プロバイダーを追加」から最初のカードを作成し、カード右側の「切り替え」または「追加」で使い始めましょう。"
     },
     "add": {
@@ -78,11 +68,11 @@
       "title": "接続モード：直接接続・ルーティング・集約",
       "body": "対応アプリではページ上部からリクエストの接続方式を切り替えられます：",
       "directTitle": "直接接続",
-      "directDesc": "既定のモード。ローカルプロキシを通さず、アプリが選択中のプロバイダーに直接接続します。",
+      "directDesc": "既定。アプリが選択中のプロバイダーに直接接続します。",
       "routeTitle": "ルーティング",
-      "routeDesc": "このマシン上のローカルルーティングサービスを経由し、ホットスイッチ・キューによるフェイルオーバー・使用量記録を行います。",
+      "routeDesc": "リクエストをこのパソコン経由で送り、ホットスイッチとフェイルオーバーに対応します。",
       "stackTitle": "集約",
-      "stackDesc": "Claude Code・Codex・Antigravity・Claude Desktop では上部タブから直接「集約」に切り替え、複数プロバイダーのモデルをモデル一覧にまとめて表示できます。",
+      "stackDesc": "複数プロバイダーのモデルをモデル一覧にまとめて表示します。",
       "unavailable": "現在のアプリには接続モードの切り替えがありません。Claude Code、Codex、Gemini CLI、Grok Build、Antigravity、Claude Desktop を選ぶとページ上部にモードタブが表示されます。"
     },
     "shared": {
@@ -96,7 +86,7 @@
     },
     "appsPage": {
       "title": "アプリ管理とサイドバー",
-      "body": "対応 CLI ツールの検出・インストール・アップデートをまとめて管理できます。右側のスイッチでアプリの有効・無効を切り替えます。無効にしたアプリはサイドバーとトレイに表示されなくなり、CC Switch はその設定を読み書きしなくなります。インストール済みアプリはドラッグで並び替えられます。",
+      "body": "対応 CLI ツールの検出・インストール・アップデートをまとめて管理できます。右側の「状態」メニューでアプリの有効・無効を切り替えます。無効にしたアプリはサイドバーとトレイに表示されなくなり、CC Switch はその設定を読み書きしなくなります。インストール済みアプリはドラッグで並び替えられます。",
       "callout": "右上からツール更新の確認や「⋯」メニューでの競合診断、手動インストール／アンインストールコマンドの確認ができます。"
     },
     "usage": {
@@ -111,10 +101,10 @@
     },
     "setup": {
       "appsTitle": "管理するアプリ",
-      "appsBody": "サイドバーのこの列は CC Switch が管理するアプリです。選ぶと右側にそのアプリのプロバイダーが表示されます。使うものにチェックを入れてください。チェックしていないアプリは表示されず、CC Switch がその設定を読み書きすることもありません。",
+      "appsBody": "使うアプリにチェックを入れてください。チェックしていないアプリはサイドバーに表示されず、CC Switch がその設定を読み書きすることもありません。",
       "appsCallout": "あとから「アプリ」ページでいつでも変更できます。この手順でチュートリアルをスキップすると、すべてのアプリと機能がオンになります。",
       "featuresTitle": "オンにする機能",
-      "featuresBody": "サイドバーの下のほうにあるのは、各アプリで共通して使う機能です。使わないものはオフにできます。オフにすると入口が消え、CC Switch はその機能のためにアプリのファイルを読み書きしなくなります（「アカウント」は入口を隠すだけです）。",
+      "featuresBody": "使わない機能はオフにできます。オフにすると入口が消え、CC Switch はその機能のためにアプリのファイルを読み書きしなくなります（「アカウント」は入口を隠すだけです）。",
       "featuresCallout": "あとから「設定 → 一般」でいつでも変更できます。この手順でチュートリアルをスキップすると、選んだアプリはそのままで、すべての機能がオンになります。",
       "installed": "インストール済み",
       "detecting": "インストール済みのアプリを検出しています…",
@@ -125,18 +115,19 @@
       "providersOnlyLeaves": "「{{action}}」を選ぶとルーティングもオフになり、使用中のアプリは直接接続に戻ります。",
       "modesBody": "一部のアプリでは、ページ上部でリクエストの接続方式を切り替えられます。ルーティングや集約を使わない場合はチェックを外してください。あとから「設定 → 一般」でいつでも変更できます。",
       "modesCallout": "この手順でチュートリアルをスキップすると、これまでに選んだアプリと機能はそのまま保持されます。",
+      "modesLeaveRoute": "ルーティングや集約をオフにすると、使用中のアプリは直接接続に戻ります。",
       "providersPending": "このアプリにはまだプロバイダーがありません。チュートリアルの最後に保存すると、各アプリの既存の設定がプロバイダーのカードとして取り込まれます。カード右側の「切り替え」または「追加」で使い始められます。",
       "finishCallout": "選んだアプリ・機能・接続モードは、保存すると有効になります。",
       "finish": "保存して使い始める",
       "failed": "初期設定を保存できませんでした",
       "featureDesc": {
-        "mcp": "各アプリにある MCP サーバーをインポートし、まとめて管理・同期します。",
-        "skills": "Skills をインストール・管理し、各アプリのスキルフォルダーに同期します。",
-        "prompts": "各アプリのプロンプトファイル（CLAUDE.md、AGENTS.md など）を管理します。",
-        "plugins": "各アプリの公式プラグインをインストールし、オン・オフを切り替えます。",
-        "sessions": "各アプリの過去のセッションを閲覧・検索・再開します。",
-        "auth": "公式アカウントのログインと管理。API キーだけを使うならオフにできます。",
-        "usage": "セッションログからトークン使用量と費用を集計します。",
+        "mcp": "既存の MCP サーバーをインポートし、各アプリに同期",
+        "skills": "Skills をインストールし、各アプリに同期",
+        "prompts": "CLAUDE.md、AGENTS.md など",
+        "plugins": "公式プラグインのインストールとオン・オフ",
+        "sessions": "過去のセッションの閲覧と再開",
+        "auth": "公式アカウントのログイン。API キーだけを使うならオフにできます",
+        "usage": "トークン使用量と費用を集計",
         "routing": "リクエストをこのパソコン経由で送ります。フェイルオーバーと形式変換に対応し、一部のプロバイダーには必須です。",
         "stack": "複数のプロバイダーのモデルをクライアントのモデル一覧にまとめます。ルーティングが必要です。"
       }
@@ -160,25 +151,15 @@
     "disableAutoUpgradeHelp": "Claude Code を現在のバージョンのままにし、自動更新しません。必要なときは claude update を手動で実行します。グローバル設定。",
     "disableAutoModeServer": "auto mode のサーバー側チェックを無効化",
     "disableAutoModeServerHelp": "ゲートウェイはサーバー側チェックに対応していないため、auto mode はセッションごとに一度「対象外」の通知で止まり、Enter を押すとローカルチェックに切り替わります。オンにすると最初からローカルチェックを使い、Enter を押す必要はありません。Claude Code のローカルチェックは 2027 年 2 月 16 日までに終了し、それ以降この設定は効かなくなります。公式エンドポイントではオンにしないでください。",
-    "keyFieldsHint": "エンドポイント、キー、モデル、コンテキストウィンドウ、互換スイッチはプロバイダーの切り替えに従います。それ以外のフィールドは Claude Code のグローバル設定で、保存するとすべてのプロバイダーに適用されます。",
+    "keyFieldsHint": "エンドポイント、キー、モデルなどはプロバイダーに合わせて切り替わります。それ以外はグローバル設定で、保存するとすべてのプロバイダーに適用されます。",
     "inactiveFieldsHint": "旧バージョンがこのプロバイダーに保存した設定で、切り替えでは反映されなくなりました。クリックすると上に追加され、保存後はすべてのプロバイダーに適用されます。",
-    "addToGlobalSettings": "グローバル設定に追加",
-    "configLabel": "Claude Code settings.json (JSON) *",
-    "fullSettingsHint": "Claude Code の settings.json 全文"
+    "addToGlobalSettings": "グローバル設定に追加"
   },
   "header": {
     "windowMinimize": "ウィンドウを最小化",
     "windowMaximize": "ウィンドウを最大化",
     "windowRestore": "ウィンドウを元に戻す",
-    "windowClose": "ウィンドウを閉じる",
-    "viewOnGithub": "GitHub で見る",
-    "toggleDarkMode": "ダークモードに切り替え",
-    "toggleLightMode": "ライトモードに切り替え",
-    "addProvider": "プロバイダーを追加",
-    "switchToChinese": "中国語に切り替え",
-    "switchToEnglish": "英語に切り替え",
-    "enterEditMode": "編集モードに入る",
-    "exitEditMode": "編集モードを終了"
+    "windowClose": "ウィンドウを閉じる"
   },
   "provider": {
     "connectivityCheck": "接続チェック",
@@ -240,9 +221,9 @@
     "terminalOpenFailed": "ターミナルを開けませんでした",
     "openTerminalDialog": {
       "title": "どのフォルダでターミナルを開きますか？",
-      "description": "選んだフォルダでターミナルを開き、「{{name}}」の設定で {{app}} を起動します。通常はプロジェクトのフォルダを選びます。",
+      "description": "「{{name}}」の設定で {{app}} を起動します。",
       "isolationTitle": "このターミナルは分離されています",
-      "isolationBody": "常に「{{name}}」を使います。あとで CC Switch でプロバイダーを切り替えても影響を受けず、CC Switch で使用中のプロバイダーも変更しません。",
+      "isolationBody": "常に「{{name}}」を使います。CC Switch での切り替えとは互いに影響しません。",
       "noDir": "フォルダが未選択です",
       "choose": "フォルダを選択…",
       "change": "変更…",
@@ -274,7 +255,7 @@
       "agy": {
         "endpointHelp": "空欄なら Google の既定の API を使います。ドメインかパスのプレフィックスまでを入力してください。/v1beta や /v1 は agy が付け足します。",
         "modelHelp": "モデル一覧の表示名を入力してください（「モデル一覧を取得」から選べます）。そのセッションにのみ適用されます。",
-        "keyFieldsHint": "gateway、models、caCertPath は上のオプションで決まり、ここで変更しても保存されません。それ以外は agy のグローバル設定で、保存するとすべてのカードに適用されます。デスクトップ版は再起動後に反映されます。",
+        "keyFieldsHint": "ここで gateway、models、caCertPath を変更しても保存されません。それ以外はグローバル設定で、すべてのカードに適用されます。デスクトップ版は再起動が必要です。",
         "configJson": "設定ファイル（config.json）",
         "configJsonHelp": "このカードに切り替えた後の ~/.gemini/config/config.json です。agy CLI と Antigravity デスクトップ版の両方がこのファイルを読みます。MCP は MCP パネルで管理します。",
         "configJsonInvalid": "config.json は JSON オブジェクトである必要があります",
@@ -292,7 +273,8 @@
         "displayName": "表示名",
         "limitsHelp": "agy がコンテキストを把握しているのは Gemini・GPT・Claude 系のモデルだけです。それ以外のモデル（DeepSeek、Kimi、Qwen など）はコンテキストウィンドウを設定しないと、会話のたびにエラーになります。コンテキストだけを設定した場合、出力は 4096 トークンです。出力上限はコンテキストウィンドウと一緒に設定し、コンテキストは出力の 2 倍以上にしてください。一覧からモデルを選ぶと、判明している値が自動入力されます。",
         "effortVariants": "思考レベル",
-        "effortVariantsHelp": "選んだ段階が、agy のモデルメニューで切り替えられる思考レベルになります。ルーティングと集約モードで有効です。直接接続では Gemini 4（Argon、Carbon、Hydrogen、Neon）のみ有効で、xhigh は Gemini ネイティブプロトコルの Hydrogen と Neon だけ、max は使えません。一覧からモデルを選ぶと自動で入力されます。",
+        "effortVariantsHelp": "選んだ段階が、agy のモデルメニューで切り替えられる思考レベルになります。ルーティングと集約モードで有効です。直接接続では Gemini 4（Argon、Carbon、Hydrogen、Neon）、gemini-helium、gemini-3.8-flash でのみ有効です。xhigh は Gemini ネイティブプロトコルの Hydrogen、Neon、Helium でのみ使えます。直接接続では max は使えません。一覧からモデルを選ぶと自動で入力されます。",
+        "effortHeliumIdHint": "直接接続で思考レベルを切り替えるには、gemini-helium を使用してください。",
         "imageInput": "画像入力に対応",
         "imageInputHelp": "agy はモデル ID に gemini・claude・gpt を含むモデルにしか画像を読ませず、それ以外は「not supported by the current model」で失敗します。上流モデルが画像を扱えるならオンにしてください。一覧から画像対応と判明しているモデルを選ぶと、自動でオンになります。",
         "imageInputGenaiOnly": "OpenAI 互換プロトコルでは agy が画像を上流に送らないため、このスイッチは Gemini ネイティブプロトコルでのみ有効です。",
@@ -302,17 +284,13 @@
         "contextRequired": "agy はこのモデルを認識しません。コンテキストウィンドウを設定しないと、会話のたびにエラーになります",
         "caCertPath": "CA 証明書（任意）",
         "caCertPathHelp": "エンドポイントが自己署名証明書や社内証明書を使う場合は、PEM ファイルのパスを入力します。",
-        "caCertDirectOnly": "設定すると、このカードは直接接続のみになり、ルートにも集約にも使えません。",
-        "account": "アカウント",
-        "accountFollow": "agy の現在のログインに従う",
-        "accountHelp": "新しいアカウントの紐付けを保存すると、以降に起動する agy はそのアカウントを使います。このカードからターミナルを開くときも、紐付けたアカウントに切り替わります。アカウントは認証センターで追加します。"
+        "caCertDirectOnly": "設定すると、このカードは直接接続のみになり、ルートにも集約にも使えません。"
       },
       "gemini": {
         "model": "モデル",
         "oauthTitle": "OAuth 認証モード",
         "oauthHint": "Google 公式は OAuth 個人認証を使用するため API Key は不要です。初回利用時にブラウザが開きます。",
-        "oauthHintGeminiCli": "2026 年 6 月 18 日から、Google は個人アカウント（無料、Google AI Pro、Google AI Ultra）向けの Gemini CLI の提供を終了しました。このカードは Gemini Code Assist Standard / Enterprise の OAuth ログインでのみ使えます。個人アカウントでは Antigravity を使うか、別のプリセットを選んで API キーを入力してください。",
-        "apiKeyPlaceholder": "Gemini API Key を入力"
+        "oauthHintGeminiCli": "個人アカウント（無料、Pro、Ultra）では Gemini CLI を使えなくなりました。Antigravity か、API キーを入力するプリセットを使ってください。このカードは Gemini Code Assist Standard / Enterprise のログイン専用です。"
       },
       "managedAccount": {
         "label": "ログイン方法",
@@ -339,11 +317,7 @@
         }
       },
       "grokAccount": {
-        "xaiAccount": "xAI アカウント",
-        "default": "Grok CLI のログインに従う",
-        "defaultDescription": "Grok CLI で現在ログインしているアカウントを使います",
-        "manage": "xAI アカウントを追加・管理",
-        "help": "このカードに切り替えると、Grok CLI のログイン（~/.grok/auth.json）が選択したアカウントに替わります。それまでのアカウントは先に認証センターへ保存され、「Grok CLI のログインに従う」カードに戻すと元に戻ります。"
+        "xaiAccount": "xAI アカウント"
       },
       "grokDesktopAccount": {
         "default": "デスクトップ版と連携しない",
@@ -354,15 +328,15 @@
         "cardHint": "デスクトップ版：{{account}}"
       },
       "officialManaged": {
-        "addDescription": "公式アカウントは認証センターで一元設定・管理されます。アカウントを追加すると、プロバイダーページに個別のカードとして自動的に表示され、すぐに切り替えられます。",
+        "addDescription": "認証センターでログインすると、アカウントがプロバイダー一覧に自動で表示されます。",
         "manageAccounts": "認証センターでアカウントを管理",
         "accountLabel": "公式アカウント",
         "unboundAccount": "公式アカウントが連携されていません",
         "openAuthCenter": "認証センターを開く",
-        "editBoundHelp": "このカードはこの公式アカウントに固定されており、カード内でのアカウント切り替えには対応していません。別のアカウントを使う場合は、対応するカードを直接切り替えるか認証センターで管理してください。",
-        "editUnboundHelp": "各公式アカウントは個別のカードとして表示され、カード内でのアカウント切り替えには対応していません。認証センターで公式アカウントにサインインまたは管理してください。",
+        "editBoundHelp": "このカードはこのアカウントに固定されています。別のアカウントを使うには、そのアカウントのカードに切り替えてください。",
+        "editUnboundHelp": "公式アカウントごとに 1 枚のカードがあり、カード内ではアカウントを切り替えられません。",
         "bindOnce": "認証センターのアカウントに紐付け",
-        "bindOnceHelp": "このカードはアップグレード前からあり、アカウントが紐付いていません。一度だけ紐付けでき、保存後は変更できません。アカウントの追加と削除は認証センターで行ってください。",
+        "bindOnceHelp": "このカードはアップグレード前からあり、アカウントが紐付いていません。一度だけ紐付けでき、保存後は変更できません。",
         "deleteHint": "公式アカウントの追加と削除は認証センターで行ってください"
       }
     },
@@ -377,59 +351,20 @@
     "backToList": "プロバイダー一覧に戻る",
     "editProviderNamed": "{{name}} を編集",
     "formSubtitleStack": "{{app}}（集約モード）",
-    "editCurrentNoticeFile": "使用中のプロバイダーです。保存するとすぐに",
+    "editCurrentNoticeFile": "使用中です。保存すると",
     "editCurrentNoticeFileEnd": " に書き込まれ、次のリクエストから反映されます。",
-    "editCurrentNotice": "使用中のプロバイダーです。保存するとすぐに反映され、次のリクエストから新しい設定が使われます。",
+    "editCurrentNotice": "使用中です。保存すると次のリクエストから反映されます。",
     "collapseProviders": "折りたたみ",
     "collapseHint": "折りたたむプロバイダーを選択してください。選択を外すと元に戻ります。",
     "showCollapsed": "折りたたんだプロバイダーを表示（{{count}} 件）",
-    "hideCollapsed": "再び折りたたむ（{{count}} 件）",
-    "tabProvider": "プロバイダー",
-    "tabUniversal": "統一プロバイダー",
-    "currentlyUsing": "現在使用中",
-    "inUse": "使用中",
-    "needsRouting": "ルーティングが必要",
-    "directProvider": "直接接続",
-    "stackBadgeHint": "{{client}} のモデル選択で選べます：{{models}}",
-    "stackDefaultCannotRemove": "デフォルトのプロバイダーは削除できません。先に別のプロバイダーをデフォルトに設定してください",
-    "stackDefaultHint": "デフォルトのプロバイダーです：Claude Code は起動時に一覧の先頭のモデルを使います",
-    "blockedByProxyHint": "ルーティングモードでは公式プロバイダーに切り替えできません",
-    "editProvider": "プロバイダーを編集",
-    "editProviderHint": "保存すると現在のプロバイダーにすぐ反映されます。",
-    "deleteProvider": "プロバイダーを削除",
-    "addFooterHint": "💡 プリセットを選んだら、下のフィールド（API Key など）を入力してください",
-    "addClaudeProvider": "Claude Code プロバイダーを追加",
-    "addCodexProvider": "Codex プロバイダーを追加",
-    "addGeminiProvider": "Gemini プロバイダーを追加",
-    "addOpenCodeProvider": "OpenCode プロバイダーを追加",
-    "addToConfig": "追加",
-    "removeFromConfig": "削除",
-    "setAsDefault": "デフォルトに設定",
-    "isDefault": "現在のデフォルト",
-    "inConfig": "追加済み",
-    "addProviderHint": "一覧にすばやく切り替えられるよう、ここに情報を入力してください。",
-    "editClaudeProvider": "Claude Code プロバイダーを編集",
-    "editCodexProvider": "Codex プロバイダーを編集",
-    "configError": "設定エラー",
-    "applyToClaudePlugin": "Claude プラグインに適用",
-    "removeFromClaudePlugin": "Claude プラグインから解除",
-    "dragToReorder": "ドラッグで並べ替え",
-    "managedByHermes": "Hermes 管理",
-    "configJsonHint": "Claude Code の設定をすべて入力してください",
-    "geminiConfig": "Gemini 設定",
-    "geminiConfigHint": ".env 形式で Gemini を設定してください"
+    "hideCollapsed": "再び折りたたむ（{{count}} 件）"
   },
   "codex": {
     "openAiAccount": "OpenAI アカウント",
     "chooseAccount": "アカウントを選択",
     "accountStatusUnavailable": "アカウント情報を読み込めません",
     "boundAccountUnavailable": "連携済みアカウントを利用できません",
-    "accountLoading": "アカウントを読み込み中…",
-    "needsRouting": "ルーティングが必要",
-    "officialRouting": "公式アカウントルーティング",
-    "nativeLogin": "Codex ログイン",
-    "followCodexLogin": "Codex のログインに追従",
-    "accountNotSelected": "アカウントが選択されていません"
+    "accountLoading": "アカウントを読み込み中…"
   },
   "claudeDesktop": {
     "modelConfigTitle": "モデル設定",
@@ -437,9 +372,9 @@
     "modelModeDirect": "直接接続",
     "modelModeProxy": "モデルマッピング",
     "officialNotice": "Claude Desktop の公式プロバイダーは内蔵の 1P サインインを使用します。API キーやエンドポイントの設定は不要です。",
-    "modelModeHint": "プロバイダーがネイティブの Claude モデルを提供している場合は「直接接続」を使えます。DeepSeek や Kimi などのサードパーティモデルの場合は「モデルマッピング」を使ってください。",
+    "modelModeHint": "プロバイダーがネイティブの Claude モデルを提供しているなら「直接接続」、DeepSeek や Kimi などのサードパーティモデルなら「モデルマッピング」を選びます。",
     "routeMapTitle": "モデルマッピング",
-    "routeMapHint": "Sonnet・Opus・Haiku の各区分に実際のリクエストモデルを入力してください。DeepSeek や Kimi などのブランド名はメニュー表示名に入れられます。空欄の区分は Sonnet（または最初に入力した区分）のモデルを引き継ぐため、サブ agent が呼び出す Haiku が常に利用可能になります。",
+    "routeMapHint": "Sonnet・Opus・Haiku の各区分に実際にリクエストするモデルを入力します。空欄の区分は Sonnet（または最初に入力した区分）のモデルを使います。メニュー表示名には DeepSeek などのブランド名を入れられます。",
     "routeModelLabel": "モデル役割",
     "routeRoleSonnet": "Sonnet",
     "routeRoleOpus": "Opus",
@@ -450,7 +385,7 @@
     "supports1mLabel": "1M 対応を宣言",
     "supports1mShort": "1M",
     "directModelListTitle": "モデル一覧",
-    "directModelListHint": "Claude Desktop で使用できる Sonnet、Opus、Haiku モデルを設定します。直接接続では空欄にすると Claude Desktop が /v1/models を自動取得します。ルーティングモードでは空欄だと既定の Claude モデル名しか表示されないため、プロバイダーのモデルを使うにはここに入力してください。1M をオンにすると 1M コンテキスト対応を宣言します。",
+    "directModelListHint": "Sonnet、Opus、Haiku のモデル名を入力します。空欄の場合、直接接続では /v1/models を自動取得し、ルーティングモードでは既定の Claude モデル名だけになります。",
     "directModelInvalid": "直結モデルは Claude Desktop が認識できる Sonnet / Opus / Haiku モデル ID を使う必要があります",
     "addModel": "モデルを追加",
     "routesRequired": "少なくとも 1 つのモデルマッピングが必要です",
@@ -459,20 +394,7 @@
     "statusStaleRawModels": "Claude Desktop profile に Sonnet / Opus / Haiku の役割ファミリー以外のモデル ID が含まれています。新しい Claude Desktop では拒否される可能性があります。現在のプロバイダーへ再度切り替えると修復できます。",
     "statusMissingRouteMappings": "ルーティング先に有効なモデルマッピングがありません。編集して、少なくとも 1 つのマッピングを追加してください。",
     "statusGatewayTokenMissing": "ローカルルーティング token がまだ生成されていません。このプロバイダーへ再度切り替えると新しい token が書き込まれます。",
-    "statusBaseUrlMismatch": "Claude Desktop profile の URL が現在のプロバイダーと一致しません。現在: {{actual}}、期待値: {{expected}}。現在のプロバイダーへ再度切り替えると修復できます。",
-    "mode": "モデル処理方式",
-    "modeDirect": "直結",
-    "modeProxy": "ルーティング必要",
-    "modelMappingToggle": "モデルマッピングが必要",
-    "directModelListCollapsedHint": "ネイティブ Claude モデルのプロバイダーでは通常不要です。Claude Desktop が /v1/models を自動取得します。",
-    "addRoute": "モデルを追加",
-    "routeInvalid": "モデル役割を選択し、リクエストモデルを入力してください",
-    "route": {
-      "tooltip": {
-        "active": "Claude Desktop ローカルルーティングは起動中です - {{address}}:{{port}}",
-        "inactive": "モデルマッピングや形式変換が必要なプロバイダー向けに Claude Desktop ローカルルーティングを起動します。設定アドレス: {{address}}:{{port}}"
-      }
-    }
+    "statusBaseUrlMismatch": "Claude Desktop profile の URL が現在のプロバイダーと一致しません。現在: {{actual}}、期待値: {{expected}}。現在のプロバイダーへ再度切り替えると修復できます。"
   },
   "notifications": {
     "providerAdded": "プロバイダーを追加しました",
@@ -529,7 +451,6 @@
       "migrationFailed": "古いセッションの移行に失敗しました：{{error}}。次回 CC Switch の起動時に自動で再試行します。"
     },
     "agyRestartRequired": "切り替えました。新しく起動した agy にはすぐ反映されます。Antigravity デスクトップ版は再起動後に反映されます",
-    "saveFailed": "保存に失敗しました: {{error}}",
     "grokBuildDesktop": {
       "restartRequired": "Grok Build Desktop の設定を更新しました。再起動すると反映されます。",
       "running": "Grok Build Desktop が起動中のため、ログイン中のアカウントは切り替わっていません。終了してから「再試行」をクリックしてください。",
@@ -571,11 +492,6 @@
     "autoSync": {
       "title": "自動同期を有効にする",
       "message": "自動同期を有効にすると、データベースの変更ごとに WebDAV サーバーへ自動アップロードされます。\n\nネットワークトラフィックが大幅に増加する可能性があります。ネットワーク環境と WebDAV サービスが頻繁なデータ転送に対応できることをご確認ください。",
-      "confirm": "理解しました、有効にする"
-    },
-    "proxy": {
-      "title": "ローカルルーティングの有効化",
-      "message": "ローカルルーティングは上級機能です。有効にする前に、その仕組みを理解していることをご確認ください。\n\n適切な設定方法については、関連ドキュメントまたはプロバイダーにご相談ください。",
       "confirm": "理解しました、有効にする"
     }
   },
@@ -619,8 +535,7 @@
     },
     "advanced": {
       "failover": {
-        "title": "自動フェイルオーバー",
-        "description": "フェイルオーバーキューとサーキットブレーカー戦略を設定"
+        "title": "自動フェイルオーバー"
       },
       "globalProxy": {
         "title": "グローバル送信プロキシ",
@@ -644,29 +559,133 @@
         "enabled": "整流器を有効化",
         "requestGroup": "リクエスト整流",
         "thinkingSignature": "Thinking 署名整流",
-        "thinkingSignatureDescription": "Anthropic タイプのプロバイダーが thinking 署名の非互換性や不正なリクエストエラーを返した場合、互換性のない thinking 関連ブロックを自動削除し、同じプロバイダーで 1 回リトライします",
+        "thinkingSignatureDescription": "プロバイダーが thinking 署名の非互換エラーを返したとき、互換性のない thinking ブロックを取り除き、同じプロバイダーで 1 回リトライします。",
         "thinkingBudget": "Thinking Budget 整流",
-        "thinkingBudgetDescription": "Anthropic タイプのプロバイダーが budget_tokens 制約エラー（例: 1024 以上）を返した場合、thinking を enabled に正規化し、thinking 予算を 32000 に設定し、必要に応じて max_tokens を 64000 に引き上げて 1 回リトライします",
+        "thinkingBudgetDescription": "プロバイダーが budget_tokens エラーを返したとき、thinking 予算を 32000 に設定し、必要なら max_tokens を 64000 に引き上げて 1 回リトライします。",
         "mediaFallback": "非対応画像フォールバック",
-        "mediaFallbackDescription": "プロバイダーが画像入力に対応していない場合（テキストのみの能力が宣言されている、または上流が画像非対応エラーを返した場合）、画像ブロックを [Unsupported Image] マーカーに自動置換し、会話を中断させません",
+        "mediaFallbackDescription": "プロバイダーが画像に対応していないとき、画像を [Unsupported Image] に置き換えて会話を続けます。",
         "mediaHeuristic": "テキスト専用モデルの事前判定",
-        "mediaHeuristicDescription": "送信前に、内蔵の確認済みテキスト専用モデル登録に基づいて画像を除去します。オフにしても無効になるのはプロキシの登録ベース事前処理だけで、宣言済みテキスト専用モデルの処理と上流エラー時のフォールバックは残り、Codex モデルカタログの能力宣言は変わりません"
+        "mediaHeuristicDescription": "送信前に、内蔵リストにあるテキスト専用モデルの画像を取り除きます。オフにしても、テキスト専用と宣言したモデルの処理と上流エラー時の処理は有効です。"
       },
       "privacyFilter": {
         "title": "プライバシーフィルター",
         "description": "オンにすると、プロキシはリクエストを転送する前に、ユーザー入力とシステムプロンプト内の個人情報（メール、電話番号、身分証番号、銀行カード、IP）とシークレット（API キー、トークン、パスワード、秘密鍵など）を [メール]、[シークレット] などのプレースホルダーに置き換えます。オフのときはそのまま転送します。プレースホルダーは表示言語に合わせて切り替わります。ローカルのルールベース処理で、置き換えは元に戻せません。ルーティングモードと集約モードで有効です。直接接続モードではリクエストが CC Switch を経由しないため、フィルタされません。モデルの応答・思考ブロック・ツール呼び出しの引数・画像は変更しません。ツールの実行結果は既定では変更せず、下のスイッチで対象に含められます。ループバックアドレス（127.0.0.1 など）は IP として扱いません。packyme/privacy-filter から移植。",
         "enabled": "プライバシーフィルターを有効化",
         "filterToolResults": "ツールの実行結果もフィルタする",
-        "filterToolResultsDescription": "ファイル内容やコマンド出力などのツール実行結果も置き換えます。モデルにはプレースホルダーしか見えないため、Edit / apply_patch が元のテキストと一致せず失敗したり、ファイル全体の書き直しでプレースホルダーが実際のファイルに書き込まれたりすることがあります。これを許容できる場合のみオンにしてください。"
+        "filterToolResultsDescription": "ファイル内容やコマンド出力などのツール実行結果も置き換えます。モデルにはプレースホルダーしか見えないため、Edit / apply_patch が元のテキストと一致せず失敗したり、ファイル全体の書き直しでプレースホルダーが実際のファイルに書き込まれたりすることがあります。これを許容できる場合のみオンにしてください。",
+        "rulesLabel": "フィルタールール",
+        "rulesSummaryDefault": "組み込みルールを使用中（カスタムルールなし）",
+        "rulesSummaryCustom": "有効なカスタムルール {{customCount}} 件・変更済み組み込みルール {{builtinCount}} 件",
+        "manageRules": "ルールを管理",
+        "placeholders": {
+          "email": "[メール]",
+          "phone": "[電話番号]",
+          "idCard": "[身分証]",
+          "bankCard": "[銀行カード]",
+          "ip": "[IP]",
+          "secret": "[シークレット]",
+          "custom": "[マスク済]"
+        },
+        "builtinRules": {
+          "email": {
+            "name": "メールアドレス",
+            "description": "SSH や git のリモート対象を除き、メールアドレスを検出します。"
+          },
+          "phone": {
+            "name": "電話番号",
+            "description": "中国本土の携帯電話番号（+86 プレフィックス任意）を検出します。"
+          },
+          "idCard": {
+            "name": "身分証番号",
+            "description": "18 桁の居民身分証番号を検出します。"
+          },
+          "bankCard": {
+            "name": "銀行カード番号",
+            "description": "Luhn チェックと BIN プレフィックスまたはカード文脈を満たす 13〜19 桁の番号を検出します。"
+          },
+          "ip": {
+            "name": "IPv4 アドレス",
+            "description": "ループバック・未指定・ブロードキャストを除き IPv4 アドレスを検出します。"
+          },
+          "contextSecret": {
+            "name": "文脈ベースのシークレット",
+            "description": "password・token・secret・api_key などに続く代入値をマスクします。"
+          },
+          "highEntropy": {
+            "name": "高エントロピートークン",
+            "description": "ランダム生成された認証情報らしい長い高エントロピー文字列をマスクします。"
+          }
+        },
+        "editor": {
+          "title": "プライバシーフィルタールール",
+          "tabsLabel": "ルールセクション",
+          "tabCustom": "カスタムルール",
+          "tabBuiltin": "組み込みルール",
+          "addRule": "ルールを追加",
+          "addFirstRule": "最初のルールを追加",
+          "resetAllBuiltin": "すべて既定に戻す",
+          "customHint": "一致範囲が重なる場合はカスタムルールが優先されます。プレースホルダーを空にすると言語に応じた既定値が使われます。プロジェクト名やフォルダ名をキーワードにすると、システムプロンプト内の作業ディレクトリパス（例：/Users/me/[マスク済]/src）も置換され、ファイル参照に影響する場合があります。",
+          "emptyTitle": "カスタムルールがありません",
+          "emptyDescription": "機密プロジェクト名用のキーワードや、独自形式トークン用の正規表現を追加できます。",
+          "toggleCustomRule": "カスタムルール {{name}} を有効化",
+          "matchTypeLabel": "一致方式",
+          "matchKeyword": "キーワード",
+          "matchRegex": "正規表現",
+          "ruleNameLabel": "ルールメモ",
+          "ruleNamePlaceholder": "メモ（任意）",
+          "caseInsensitive": "大文字・小文字を区別しない",
+          "regexHelpTitle": "正規表現の構文",
+          "regexHelpBody": "Rust regex 構文を使用します（先読み・後読みは非対応）。大文字・小文字を区別しない場合は (?i) を使います。キャプチャグループ (...) が空でない文字列に一致した場合、最初の非空グループのみ置換します。",
+          "deleteRule": "ルールを削除",
+          "keywordLabel": "キーワード（文字列一致）",
+          "keywordPlaceholder": "例：ProjectPhoenix",
+          "regexLabel": "正規表現",
+          "regexPlaceholder": "例：CORP-[A-Z0-9]{8} または key=([A-Za-z0-9_-]+)",
+          "replacementLabel": "置換プレースホルダー",
+          "defaultPlaceholderHint": "既定：{{placeholder}}",
+          "patternEmpty": "パターンを入力してください",
+          "errorRegexMatchesEmpty": "空文字に一致する正規表現は使用できません",
+          "errorInvalidRegex": "無効な正規表現：{{detail}}",
+          "errorUnknownBuiltin": "不明な組み込みルール ID です",
+          "searchPlaceholder": "組み込みルール・正規表現・キーワードを検索...",
+          "clearSearch": "検索をクリア",
+          "categoryLabel": "ルール分類",
+          "categoryAll": "すべて",
+          "categoryPii": "個人情報",
+          "categorySecret": "ヒューリスティック",
+          "categoryGitleaks": "Gitleaks",
+          "statusLabel": "ルール状態",
+          "statusAll": "すべて",
+          "statusModified": "変更済み ({{count}})",
+          "loadingBuiltins": "組み込みルールを読み込み中...",
+          "noMatchingBuiltins": "条件に一致する組み込みルールはありません。",
+          "badgeModified": "変更済み",
+          "badgeDisabled": "無効",
+          "resetRule": "既定に戻す",
+          "editRule": "ルールを編集",
+          "collapseRule": "編集を閉じる",
+          "keywordsHint": "事前フィルタキーワード：{{keywords}}",
+          "previewTitle": "テストプレビュー",
+          "previewChecking": "検証中...",
+          "previewHits": "{{count}} 件置換",
+          "previewErrors": "エラー {{count}} 件",
+          "previewInputLabel": "サンプル入力",
+          "previewInputPlaceholder": "現在のルールでどのようにマスクされるか確認するテキストを入力...",
+          "previewOutputLabel": "マスク結果",
+          "previewOutputPlaceholder": "プレビューがここに表示されます",
+          "saveSuccess": "プライバシーフィルタールールを保存しました",
+          "discardTitle": "未保存の変更を破棄しますか？",
+          "discardMessage": "プライバシーフィルタールールへの変更がまだ保存されていません。",
+          "discardConfirm": "変更を破棄"
+        }
       },
       "optimizer": {
         "title": "Bedrock リクエストオプティマイザー",
-        "description": "リクエスト送信前に Thinking と Cache の設定を自動最適化（Bedrock プロバイダーのみ有効）",
         "enabled": "オプティマイザーを有効化",
         "thinkingOptimizer": "Thinking 最適化",
-        "thinkingOptimizerDescription": "Opus/Sonnet に Adaptive Thinking を自動的に有効化し、レガシーモデルに Extended Thinking を注入",
+        "thinkingOptimizerDescription": "Opus / Sonnet で Adaptive Thinking を有効にし、旧モデルには Extended Thinking を追加します。",
         "cacheInjection": "Cache 注入",
-        "cacheInjectionDescription": "リクエストの重要な位置に標準の 5 分間 Cache ブレークポイントを自動注入し、重複トークンの課金を削減"
+        "cacheInjectionDescription": "リクエストに 5 分間のキャッシュブレークポイントを追加し、重複トークンの課金を減らします。"
       },
       "logConfig": {
         "title": "アプリ診断ログ",
@@ -691,22 +710,6 @@
           "debug": "SSE ストリームとリクエスト/レスポンスを含む詳細情報",
           "trace": "すべてのログ、最も詳細"
         }
-      },
-      "configDir": {
-        "title": "設定ディレクトリ",
-        "description": "対応アプリの設定保存パスを管理"
-      },
-      "proxy": {
-        "title": "ローカルルーティング",
-        "description": "ルーティングサービスの切り替え、ステータスとポート情報を表示",
-        "enableStackMode": "メインページに集約モードのスイッチを表示",
-        "enableFailoverToggle": "メインページにフェイルオーバー切り替えを表示",
-        "running": "実行中",
-        "stopped": "停止中"
-      },
-      "pricing": {
-        "title": "コスト計算",
-        "description": "各モデルのトークン料金ルールを管理"
       }
     },
     "language": "言語",
@@ -715,7 +718,7 @@
     "themeDark": "月の裏側",
     "themeSystem": "システムに合わせる",
     "importExport": "SQL インポート/エクスポート",
-    "importExportHint": "移行や復元用にデータベースの SQL バックアップをインポート/エクスポートします（インポートは CC Switch がエクスポートしたバックアップのみ対応）。",
+    "importExportHint": "インポートできるのは CC Switch がエクスポートしたバックアップだけです。",
     "exportConfig": "SQL バックアップをエクスポート",
     "selectConfigFile": "SQL ファイルを選択",
     "import": "インポート",
@@ -743,7 +746,7 @@
       "retainLabel": "バックアップ保持数",
       "maxTotalLabel": "バックアップ合計サイズ上限",
       "maxTotalUnlimited": "無制限",
-      "maxTotalHint": "既定では無制限です。設定すると、バックアップフォルダーがこのサイズを超えたときに、古いバックアップから削除します。最新のバックアップと復元で使用中のバックアップは常に保持するため、1 つのバックアップが上限より大きい場合は、フォルダーが上限を超えたままになることがあります。次回のバックアップ時または毎日のメンテナンス時に適用されます。",
+      "maxTotalHint": "この上限を超えると古いバックアップから削除し、最新の 1 件は常に残します。次回のバックアップまたは毎日のメンテナンス時に適用されます。",
       "intervalDisabled": "無効",
       "intervalHours": "{{hours}} 時間",
       "intervalDays": "{{days}} 日",
@@ -760,8 +763,7 @@
       "deleteSuccess": "バックアップを削除しました",
       "deleteFailed": "削除に失敗しました",
       "deleteConfirmTitle": "バックアップの削除を確認",
-      "deleteConfirmMessage": "このバックアップは完全に削除されます。この操作は取り消せません。",
-      "description": "以前の状態に復元するための自動データベーススナップショット"
+      "deleteConfirmMessage": "このバックアップは完全に削除されます。この操作は取り消せません。"
     },
     "backupStorage": {
       "title": "その他のバックアップ",
@@ -848,10 +850,9 @@
       "remoteRoot": "リモートルートディレクトリ",
       "profile": "同期プロファイル名",
       "autoSync": "自動同期",
-      "autoSyncHint": "有効にすると、データベース変更のたびに WebDAV へ自動アップロードします。",
+      "autoSyncHint": "データが変わるたびにアップロード",
       "encryptionKey": "クラウドデータ暗号化キー",
-      "encryptionKeyHint": "アップロード前に同期データを暗号化（空欄で無効）",
-      "encryptionKeyPlaceholder": "暗号化キーを入力（任意）",
+      "encryptionKeyPlaceholder": "空欄の場合は暗号化せずにアップロード",
       "encryptionKeyMismatch": "この端末のクラウドデータ暗号化キーがリモートの暗号化データと一致しません。他の端末と同じキーを入力してください。",
       "encryptionMissingKey": "リモートの同期データは暗号化されています。先にクラウドデータ暗号化キーを入力してください。",
       "encryptionUnsupported": "リモートの同期データは未対応または無効な暗号化形式を使用しています。CC Switch を更新して再試行してください。",
@@ -873,7 +874,7 @@
       "downloadFailed": "ダウンロードに失敗しました：{{error}}",
       "lastSync": "前回の同期：{{time}}",
       "autoSyncLastErrorTitle": "前回の自動同期に失敗しました",
-      "autoSyncLastErrorHint": "ネットワークまたは WebDAV 設定を確認してください。次回の変更時に自動再試行されます。",
+      "autoSyncLastErrorHint": "次回のデータ変更時に自動で再試行します。",
       "missingUrl": "WebDAV サーバー URL を入力してください",
       "presets": {
         "label": "サービス",
@@ -892,7 +893,6 @@
       "unsaved": "未保存",
       "saved": "保存済み",
       "unsavedChanges": "先に設定を保存してください",
-      "saveBeforeSync": "アップロード/ダウンロードを有効にするには、先に設定を保存してください。",
       "clear": "設定をクリア",
       "clearing": "クリア中...",
       "clearSuccess": "この端末の WebDAV 設定をクリアしました",
@@ -942,19 +942,15 @@
       "presets": {
         "label": "サービス",
         "awsS3": "AWS S3",
-        "awsS3Hint": "IAM Access Keyを使用。s3:PutObject/GetObject/HeadObject権限が必要です。Region例: us-east-1, ap-northeast-1",
+        "awsS3Hint": "IAM Access Key を使用します。s3:PutObject、GetObject、HeadObject 権限が必要です。",
         "minio": "MinIO",
-        "minioHint": "カスタムEndpointが必要です（例: http://minio.local:9000）。Regionは us-east-1 に設定可能",
+        "minioRegionPlaceholder": "us-east-1 で可",
         "r2": "Cloudflare R2",
-        "r2Hint": "Endpoint: https://<account_id>.r2.cloudflarestorage.com、Regionは auto に設定",
+        "r2RegionPlaceholder": "auto と入力",
         "oss": "Alibaba Cloud OSS",
-        "ossHint": "Endpoint: https://oss-<region>.aliyuncs.com、Region例: cn-hangzhou, cn-shanghai",
         "cos": "Tencent Cloud COS",
-        "cosHint": "Endpoint: https://cos.<region>.myqcloud.com、Region例: ap-guangzhou, ap-beijing",
         "obs": "Huawei OBS",
-        "obsHint": "Endpoint: https://obs.<region>.myhuaweicloud.com、Region例: cn-north-4, cn-east-3",
-        "custom": "S3互換サービス（カスタム）",
-        "customHint": "任意のS3互換サービス。カスタムEndpointが必要です"
+        "custom": "S3互換サービス（カスタム）"
       },
       "region": "リージョン",
       "bucket": "バケット",
@@ -964,14 +960,12 @@
       "secretAccessKey": "Secret Access Key",
       "secretAccessKeyPlaceholder": "既存のシークレットを保持する場合は変更しないでください",
       "endpoint": "エンドポイント（AWSは空欄可）",
-      "endpointHint": "多くの S3 互換サービスでは必須です",
       "endpointPlaceholder": "例: https://s3-compatible.example.com",
       "remoteRoot": "リモートルートディレクトリ",
       "profile": "同期プロファイル名",
       "autoSync": "自動同期",
-      "autoSyncHint": "有効にすると、データベース変更のたびに S3 へ自動アップロードします。",
+      "autoSyncHint": "データが変わるたびにアップロード",
       "enabled": "S3 同期を有効化",
-      "enabledHint": "S3 のアップロード/ダウンロードと自動同期を有効にします。",
       "mutualExclusionTitle": "同期方式の切り替え",
       "mutualExclusionMessage": "S3同期を有効にすると、現在のWebDAV同期が無効になります。続行しますか？",
       "mutualExclusionFailed": "同期方式の切り替えに失敗しました：{{error}}",
@@ -995,7 +989,7 @@
       "downloadFailed": "S3 ダウンロードに失敗しました：{{error}}",
       "lastSync": "前回の同期：{{time}}",
       "autoSyncLastErrorTitle": "前回の S3 自動同期に失敗しました",
-      "autoSyncLastErrorHint": "ネットワークまたは S3 設定を確認してください。次回の変更時に自動再試行されます。",
+      "autoSyncLastErrorHint": "次回のデータ変更時に自動で再試行します。",
       "missingBucket": "S3 バケットを入力してください",
       "noRemoteData": "S3 バケットに同期データが見つかりません",
       "incompatibleVersion": "リモートデータに互換性がありません（バージョン {{version}}）。このクライアントは protocol v2 / db-v6 をサポートしています。",
@@ -1011,7 +1005,6 @@
         "confirm": "クリア"
       },
       "unsavedChanges": "先に設定を保存してください",
-      "saveBeforeSync": "アップロード/ダウンロードを有効にするには、先に設定を保存してください。",
       "fetchingRemote": "リモート情報を取得中...",
       "fetchRemoteFailed": "リモート情報の取得に失敗しました。設定とネットワークを確認してください。",
       "confirmDownload": {
@@ -1033,11 +1026,7 @@
         "createdAt": "アップロード日時",
         "warning": "この S3 パスにある既存の同期データが上書きされます",
         "confirm": "アップロードを実行"
-      },
-      "regionPlaceholder": "例: us-east-1",
-      "testConnection": "接続テスト",
-      "notConfigured": "S3同期が設定されていません",
-      "disabled": "S3同期が無効です"
+      }
     },
     "autoReload": "データを更新しました",
     "languageOptionChinese": "简体中文",
@@ -1048,6 +1037,7 @@
     "languageOptionKorean": "한국어",
     "languageOptionRussian": "Русский",
     "languageOptionGerman": "Deutsch",
+    "languageOptionPortuguese": "Português-BR",
     "launchOnStartup": "起動時に自動実行",
     "silentStartup": "サイレント起動",
     "silentStartupDescription": "起動時にメインウィンドウを表示せず、トレイのみで起動",
@@ -1106,9 +1096,7 @@
       "showProfileSwitcher": "プロジェクト切り替えを表示",
       "showProfileSwitcherDescription": "メイン画面上部にプロジェクト切り替えを表示します",
       "showProviderSearch": "プロバイダー検索を表示",
-      "showProviderSearchDescription": "プロバイダー画面の上部に検索ボタンを表示し、名前・メモ・公式サイト・API アドレスで検索できます。非表示にしても ⌘F / Ctrl+F で検索を開けます",
-      "title": "ホームページ表示",
-      "description": "ホームページに表示するアプリを選択"
+      "showProviderSearchDescription": "プロバイダー画面の上部に検索ボタンを表示し、名前・メモ・公式サイト・API アドレスで検索できます。非表示にしても ⌘F / Ctrl+F で検索を開けます"
     },
     "terminal": {
       "title": "優先ターミナル",
@@ -1143,8 +1131,7 @@
           "wezterm": "WezTerm",
           "foot": "foot"
         }
-      },
-      "description": "ターミナルボタンをクリックした時に使用するターミナルアプリを選択"
+      }
     },
     "configDirectoryDescription": "WSL などで Claude Code や Codex を使う場合、ここで設定ディレクトリを WSL 側に合わせるとデータを揃えられます。",
     "appConfigDir": "CC Switch 設定ディレクトリ",
@@ -1189,12 +1176,12 @@
     "starPrompt": "CC Switch がお役に立てたなら、GitHub でスターをお願いします。私たちにとって大きな励みになります",
     "starOnGithub": "GitHub でスター",
     "manualUninstallCommands": "手動アンインストールコマンド",
-    "manualUninstallHint": "アプリを選択して、実行環境に応じたアンインストールコマンドを確認します（既定で自動検出され、手動切替も可能です）。元のインストール方法に対応するコマンドをコピーしてターミナルで実行し、完了後に「更新を確認」をクリックして状態を更新してください。",
+    "manualUninstallHint": "元のインストール方法に対応するコマンドをコピーしてターミナルで実行し、完了後に「更新を確認」をクリックしてください。",
     "manualUninstallBunLauncherHint": "Bun では OpenClaw ランチャーが残る場合があります。「OpenClaw Bun launcher」の記述とパッケージパスを確認してから、そのファイルのみ削除し、共有 bin ディレクトリは保持してください。",
     "manualUninstallOpenClawHint": "先に openclaw uninstall --service --yes --non-interactive を正常に完了させ、設定とワークスペースを保持したまま Gateway サービスを削除してください。その後、下のコマンドで CLI を削除します。",
     "manualUninstallEnvironment": "実行環境",
-    "manualUninstallEnvironmentHint": "インストール時と同じ Node 環境とパッケージマネージャーを使用してください。--prefix は確認済みの npm グローバルインストール先にのみ指定します。WSL のアプリは対応するディストリビューション内で実行してください。",
-    "manualUninstallOtherMethods": "公式のインストール手順で確認できた方法のみ表示します。設定とセッションデータは保持されます。スクリプト管理のインストールや手動ダウンロードなどは元のインストーラーの手順に従い、グローバル npm コマンドで代用しないでください。",
+    "manualUninstallEnvironmentHint": "インストール時と同じ環境で実行してください（WSL のアプリは対応するディストリビューション内で）。設定とセッションデータは保持されます。ほかの方法でインストールした場合は元のインストーラーの手順でアンインストールし、npm コマンドで代用しないでください。",
+    "manualUninstallNoCommands": "ここには確認済みのアンインストールコマンドがありません。元のインストーラーの手順に従い、グローバル npm コマンドで代用しないでください。",
     "copyToolUninstallCommand": "{{tool}} のアンインストールコマンドをコピー",
     "uninstallCommandCopied": "アンインストールコマンドをコピーしました",
     "uninstallCommandCopyFailed": "コピーに失敗しました。コマンドを選択して手動でコピーしてください。",
@@ -1281,7 +1268,7 @@
     "restartFailed": "アプリの再起動に失敗しました。手動で閉じて再度開いてください。",
     "devModeRestartHint": "開発モードでは自動再起動をサポートしていません。手動で再起動してください。",
     "globalProxy": {
-      "hint": "すべてのリクエスト（API、Skills ダウンロードなど）をプロキシ経由で送信します。ローカルルーティング有効時、アプリのリクエストもこのプロキシを経由します。空欄で直接接続。",
+      "hint": "すべてのリクエスト（API、Skills ダウンロードなど）をプロキシ経由で送信します。ローカルルーティング有効時、アプリのリクエストもこのプロキシを経由します。空欄の場合はシステムの HTTP(S) プロキシに従い、設定がなければ直接接続します。システムで SOCKS または自動プロキシ（PAC）のみを使用している場合は、ここに HTTP(S) プロキシのアドレスを入力してください。",
       "username": "ユーザー名（任意）",
       "password": "パスワード（任意）",
       "test": "接続テスト",
@@ -1299,8 +1286,7 @@
       "pricingModelSourceResponse": "レスポンスモデル",
       "pricingSaved": "課金設定を保存しました",
       "pricingSaveFailed": "課金設定の保存に失敗しました: {{error}}",
-      "pricingLoadFailed": "課金設定の読み込みに失敗しました: {{error}}",
-      "label": "グローバルプロキシ"
+      "pricingLoadFailed": "課金設定の読み込みに失敗しました: {{error}}"
     },
     "saveFailedGeneric": "保存に失敗しました。もう一度お試しください",
     "sections": {
@@ -1323,16 +1309,16 @@
     },
     "ipDiagnostics": {
       "title": "IP 診断",
-      "scope": "選択した通信経路の出口情報を確認します。DNS やブラウザーの隔離を検証したり、アカウント制限を予測したりするものではありません。",
-      "exitScope": "表示されるのは、CC Switch が選択した経路で検査サービスに接続したときの出口で、他のアプリの出口と同じとは限りません。直接接続モードでは、Claude Code や Codex などのクライアントは各自のプロキシ設定を使います。また、プロキシツールがドメインごとに振り分けている場合、AI サービスと検査サービスで異なるノードを通ることがあります。",
+      "scope": "調べるのは CC Switch 自身の出口で、他のアプリの出口ではありません。直接接続モードでは各クライアントが自分のプロキシ設定を使い、ドメインごとの振り分けでは別のノードを通ることもあります。DNS の検証やアカウント制限の予測はできません。",
+      "exitScope": "これは CC Switch の出口です。他のアプリでは異なる場合があります。",
       "route": "通信経路",
       "saved": "保存済みのグローバルプロキシ",
       "custom": "一時プロキシ",
       "proxyUrl": "一時プロキシの URL",
-      "explicitRoute": "保存済みの設定を変更せず、このプロキシで検査します。プロキシが失敗しても直接接続には切り替えません。",
-      "systemRoute": "プロキシ未指定：CC Switch のシステムプロキシ動作に従います。システムプロキシまたは直接接続を使用します。",
+      "explicitRoute": "このプロキシだけを使い、失敗しても直接接続には切り替えません。",
+      "systemRoute": "プロキシ未設定：システムプロキシを使い、なければ直接接続します。",
       "settingsError": "保存済みのプロキシを読み込めません。再試行するか、一時プロキシを選択してください。",
-      "privacy": "検査ボタンを押したときだけ実行します。icanhazip.com と ipify.org に接続し、観測した IP を ipwho.is に送信して位置とネットワーク情報を取得します。",
+      "privacy": "クリックすると icanhazip.com と ipify.org に接続し、IP を ipwho.is に送って位置を調べます。",
       "run": "IP を検査",
       "running": "検査中…",
       "invalidProxy": "無効なプロキシ URL です。HTTP、HTTPS、SOCKS5、SOCKS5H を使用してください。",
@@ -1360,49 +1346,6 @@
         "invalidResponse": "サービスが無効なデータを返しました",
         "unavailable": "サービスからデータを取得できません"
       }
-    },
-    "title": "設定",
-    "tabGeneral": "一般",
-    "tabAuth": "認証",
-    "tabAdvanced": "詳細",
-    "tabProxy": "ルーティング",
-    "languageHint": "切り替えるとすぐにプレビューされ、保存後に永続化されます。",
-    "themeHint": "アプリのテーマを選択します。すぐに反映されます。",
-    "noFileSelected": "ファイルが選択されていません。",
-    "syncLiveFailed": "インポートしましたが、現在のプロバイダーへの同期に失敗しました。手動で再選択してください。",
-    "windowBehavior": "ウィンドウ動作",
-    "windowBehaviorHint": "最小化動作や Claude プラグイン連携を設定します。",
-    "launchOnStartupDescription": "システム起動時に CC Switch を自動起動します",
-    "minimizeToTrayDescription": "チェックすると閉じるボタンでトレイに隠し、オフならアプリを終了します。",
-    "codexAuth": "Codex アプリ拡張",
-    "claudeConfigDirDescription": "Claude の設定ディレクトリ（settings.json）を上書きします。カスタムディレクトリでは .claude.json（MCP）をその中に保存し、既定の ~/.claude では Claude Code の既定どおり ~/.claude.json を使います。",
-    "codexConfigDirDescription": "Codex の設定ディレクトリを上書きします。",
-    "geminiConfigDirDescription": "Gemini の設定ディレクトリ（.env）を上書きします。",
-    "grokConfigDirDescription": "Grok Build の設定ディレクトリ（config.toml）を上書きします。",
-    "opencodeConfigDirDescription": "OpenCode の設定ディレクトリ（opencode.json / opencode.jsonc）を上書きします。",
-    "openclawConfigDirDescription": "OpenClaw の設定ディレクトリ（openclaw.json）を上書きします。",
-    "hermesConfigDirDescription": "Hermes の設定ディレクトリ（config.yaml）を上書きします。",
-    "piConfigDirDescription": "Pi の設定ディレクトリ（models.json、指示ファイル、プロンプト、Skills、セッション）を上書きします。",
-    "aboutHint": "バージョン情報と更新状況を表示します。",
-    "updateBadge": "更新あり",
-    "viewReleaseNotes": "このバージョンのリリースノートを見る",
-    "viewCurrentReleaseNotes": "現在のバージョンのリリースノートを見る",
-    "manualUninstallMethod": "インストール方法",
-    "localEnvCheck": "ローカル環境チェック",
-    "currentVersion": "現在のバージョン",
-    "latestVersion": "最新バージョン",
-    "updateAvailableShort": "更新あり",
-    "toolReady": "準備完了",
-    "installedNotRunnable": "インストール済み・実行不可",
-    "toolCheckEnv": "実行環境を確認",
-    "toolDiagnosing": "診断中…",
-    "toolConflictTitle": "複数のインストールを検出",
-    "toolConflictHint": "コマンドラインは「既定」のものを使用します。更新が別の場所に適用された可能性があります。",
-    "toolConflictDefault": "既定",
-    "wslShellFlag": "フラグ",
-    "saving": "保存中...",
-    "routing": {
-      "service": "サービス"
     },
     "features": {
       "title": "機能",
@@ -1440,8 +1383,6 @@
     "agy": "Antigravity",
     "copilot": "Copilot CLI",
     "omp": "Oh My Pi",
-    "claudeCode": "Claude Code",
-    "claudeDesktop": "Claude Desktop",
     "stepcode": "Step Code"
   },
   "mcode": {
@@ -1460,8 +1401,7 @@
       "providerKeyHint": "小文字・数字・ハイフンのみ。models.json のどのエントリがこのプロバイダーのものかを示します。",
       "providerKeyLockedHint": "キーは models.json のエントリに記録されるため、作成後は変更できません。",
       "url": "リクエスト URL",
-      "urlHint": "OpenAI 互換 Chat Completions の完全な URL（通常 /chat/completions で終わる）。",
-      "apiKeyHint": "このマシンの models.json に保存されます。${ENV_VAR} 形式の参照は WorkBuddy が展開します。",
+      "urlHint": "完全なパスを入力します。通常は /chat/completions で終わります。",
       "vendor": "ベンダー表示名",
       "modelsHint": "モデルを 1 つ以上追加してください。モデル ID はそのまま API に送られます。WorkBuddy は現在、同じモデルを複数回追加できないため、1 つのモデル ID は 1 枚のカードにしか入れられません。名前を空にすると、WorkBuddy のメニューには「ベンダー表示名:モデル ID」と表示されます。",
       "maxInputTokens": "最大入力トークン",
@@ -1489,24 +1429,7 @@
       "otherEditionChip": "{{app}}",
       "otherEditionHint": "このアカウントは {{app}} 用です。先に「アプリ」ページでエディションを切り替えてください。",
       "accountRemoved": "このアカウントは認証センターから削除されました",
-      "unboundManaged": "公式アカウントが連携されていません。認証センターからサインインしてください",
-      "account": "WorkBuddy アカウント",
-      "chooseAccount": "アカウントを選択",
-      "noAccounts": "取り込み済みのアカウントはまだありません",
-      "accountHelp": "カードはこのアカウントを紐付けるだけで、WorkBuddy のモデル設定には書き込みません。プロバイダー一覧でこのカードの「追加」を押すと、WorkBuddy のログインがこのアカウントに切り替わります。追加済みにできる公式カードは同時に 1 枚だけです。",
-      "accountDeleted": "アカウントが削除されました。選び直してください",
-      "accountUnset": "アカウントが選択されていません",
-      "emptyTitle": "WorkBuddy アカウントがまだありません",
-      "emptyBody": "「別のアカウントでログイン」をクリックして WorkBuddy でログインすると、アカウントが自動でここに取り込まれます。",
-      "addAnotherTitle": "別のアカウントを使いますか？",
-      "addAnotherBody": "WorkBuddy を完全に終了してから「別のアカウントでログイン」を押してください（このコンピューター上で WorkBuddy をログイン画面で開くだけで、サーバー側で現在のアカウントをログアウトしません）。WorkBuddy でログインすると、自動で一覧に表示されます。",
-      "addAnotherRunning": "WorkBuddy が実行中です。完全に終了してから（メニューバー／トレイを含む）「別のアカウントでログイン」を押してください。",
-      "preparedNewLogin": "現在のアカウントを取り込みました。WorkBuddy はログイン画面で開きます。別のアカウントでログインすると、自動でアカウント一覧に表示されます。",
-      "emptyBodyEdition": "「別のアカウントでログイン」をクリックして {{app}} でログインすると、アカウントが自動でここに取り込まれます。",
-      "notInstalledTitle": "{{app}} クライアントが検出されません",
-      "notInstalledBody": "{{app}}（{{dir}}）のインストールまたはログイン記録が見つかりません。インストールしてログインした後、ここに戻って「アカウントを追加」をクリックするか、「アプリ」ページでエディションを切り替えてください。",
-      "addAnotherRunningEdition": "{{app}} が実行中です。完全に終了（メニューバー/トレイを含む）してから「別のアカウントでサインイン」をクリックしてください。",
-      "preparedNewLoginEdition": "現在のアカウントを取り込みました。{{app}} はログイン画面で開きます。別のアカウントでログインすると、自動でアカウント一覧に表示されます。"
+      "unboundManaged": "公式アカウントが連携されていません。認証センターからサインインしてください"
     },
     "quota": {
       "credits": "クレジット",
@@ -1529,13 +1452,11 @@
       "noExpiry": "期限なし",
       "expiryTitle": "クレジットの有効期限",
       "expiryShowAll": "各クレジットの有効期限を表示",
-      "inTime": "{{time}}後",
-      "title": "クォータ"
+      "inTime": "{{time}}後"
     },
     "edition": "WorkBuddy エディション",
     "globalEdition": "国際版",
-    "chinaEdition": "中国版",
-    "editionHint": "{{app}} を管理しています。エディションは「アプリ」ページで切り替えます。"
+    "chinaEdition": "中国版"
   },
   "pi": {
     "empty": {
@@ -1587,9 +1508,7 @@
       "optionKey": "オプション",
       "optionValue": "値",
       "removeCompatibilityOption": "互換性オプションを削除",
-      "effectiveApiRequired": "モデル {{id}} には、直接またはプロバイダーから継承した API が必要です",
-      "credentialRequired": "このプリセットの API キーを入力してください",
-      "models": "モデル設定"
+      "effectiveApiRequired": "モデル {{id}} には、直接またはプロバイダーから継承した API が必要です"
     },
     "current": {
       "readFailed": "Pi のプロバイダー設定を読み込めません",
@@ -1679,15 +1598,13 @@
     "defaultModelHint": "Grok Build がデフォルトでリクエストするモデルです。いつでも変更できます。",
     "reasoningEffortHint": "上流が low/high/max などの思考深度に対応しているときにオンにします。思考モードも同時にオンになり、リクエストの reasoning effort を上流の Chat パラメーターに変換します。",
     "maxOutputTokensHint": "既定の上限は 32000 で、思考もこれに含まれます。ゲートウェイの出力上限がこれより低いと 400 が返るので、対応する値をここに入力してください。この値が Anthropic の max_tokens として送られます。",
-    "keyFieldsHint": "デフォルトモデル（models.default）とそれが指すモデルテーブルはプロバイダーに合わせて切り替わります。それ以外は Grok Build のグローバル設定で、保存するとすべてのプロバイダーに適用されます。",
+    "keyFieldsHint": "デフォルトモデルとそのモデルテーブルはプロバイダーに合わせて切り替わります。それ以外はグローバル設定で、保存するとすべてのプロバイダーに適用されます。",
     "inactiveFieldsHint": "旧バージョンがこのプロバイダーに保存した設定で、切り替えでは反映されなくなりました。クリックすると TOML をコピーできるので、必要なら上に貼り付けてください。",
     "inactiveFieldCopied": "コピーしました",
     "routeOnlySettingsHint": "以下の設定はルーティングモードでのみ有効です。",
-    "apiBackend": "API Backend",
-    "profile": "クライアントモデルプロファイル",
     "desktopSync": {
       "label": "Grok Build Desktop に同期",
-      "description": "このプロバイダーに切り替えると、URL と API キーをデスクトップ版にも書き込みます。デスクトップ版の再起動後に反映されます。デスクトップ版のリクエストはキーも含めて Grok Build のサーバーを経由し、Plus プランでは使えません。後からデスクトップ版で追加したキーは、次の切り替え時に置き換えられることがあります。オフの場合は Grok Build CLI だけが切り替わります。",
+      "description": "このプロバイダーに切り替えると、URL と API キーをデスクトップ版にも書き込みます。デスクトップ版の再起動後に反映されます。リクエストはキーも含めて Grok Build のサーバーを経由し、デスクトップ版で追加したキーは置き換えられることがあります。Plus プランでは使えません。",
       "chip": "デスクトップ版に同期",
       "chipTitle": "このプロバイダーに切り替えると、URL と API キーを Grok Build Desktop にも書き込みます。"
     }
@@ -1842,7 +1759,6 @@
     "consequenceClaude": "セッションファイルと同名の付属ディレクトリを削除します。Claude Code の Agents パネルには記録が残ることがあります。",
     "consequenceCodex": "このセッションファイルだけを削除します。Codex デスクトップ版のタスク一覧には残ることがあり、開くと続行できないと表示されます。",
     "consequenceGrok": "このセッションのディレクトリ全体を削除します。",
-    "consequenceGeneric": "{{app}} のローカル記録から完全に削除します。",
     "sessionDeletedNamed": "セッション「{{title}}」を削除しました",
     "remoteImage": "リモート画像",
     "reader": {
@@ -1984,22 +1900,7 @@
       "expandContent": "全文を表示",
       "collapseContent": "折りたたむ"
     },
-    "copilotDeleteHint": "セッションストアの整合性を保つため、このセッションは GitHub Copilot CLI で削除してください",
-    "roleSystem": "システム",
-    "roleTool": "ツール",
-    "expandContent": "全文を表示",
-    "collapseContent": "折りたたむ",
-    "copyPathAria": "パス {{path}} をコピー",
-    "copyPathTitle": "パスをコピー",
-    "messageCount": "{{count}} 件のメッセージ",
-    "onlyChat": "会話のみ",
-    "questions": "質問",
-    "questionsMenu": "質問へ移動",
-    "toolCalls": "ツール呼び出し：",
-    "toolOutput": "ツール出力 ・{{size}} 文字",
-    "toolOutputRegion": "ツール出力",
-    "toolOutputMore": "残り {{count}} 行",
-    "showAll": "すべて表示"
+    "copilotDeleteHint": "セッションストアの整合性を保つため、このセッションは GitHub Copilot CLI で削除してください"
   },
   "providerForm": {
     "billingMultiplier": "プロバイダーの料金倍率",
@@ -2009,7 +1910,7 @@
     "peakPricingHelp": "このプロバイダーの DeepSeek モデルにピークとオフピークの 2 つの料金がある場合にオンにします。ピーク時の単価はオフピークの 2 倍です。DeepSeek 公式のピーク時間は北京時間の月〜金 9:00〜12:00 と 14:00〜18:00（中国の祝日を除く）で、別の時間帯を使うことが分かっているプロバイダーはその時間帯で計算します。直結・ルーティングの両方で有効で、今後のリクエストにのみ適用されます。DeepSeek 公式、OpenCode Go、Ollama Cloud など、この料金体系を確認済みのプロバイダーでは既定でオンです。",
     "nativeConfig": {
       "title": "設定ファイル {{path}}（このプロバイダーのみ）",
-      "hint": "このプロバイダーの部分をアプリ本来の形式で表示し、保存時にこのファイルへ書き込みます。デフォルトモデルなどのグローバル設定はここにはありません。ここに書いたコメントは保存されません。",
+      "hint": "ここに書いたコメントは保存されません。",
       "invalid": "{{format}} の形式が正しくありません：{{error}}",
       "scope": "ここには {{section}} ノードだけを書けます。プロバイダーキーは上の欄で変更してください。",
       "schema": "型が正しくない項目があります。上のフォームと照らし合わせて確認してください。"
@@ -2070,11 +1971,11 @@
       "modelflare": "Modelflare は安定・低コストの AI モデルゲートウェイで、1 つのキーで GPT、Claude、Gemini、Grok などの主要モデルを利用できます。CC Switch ユーザー限定特典：初回チャージ時にクーポンコード \"CCSWITCH\" を入力すると 10% オフ！",
       "layso": "LAYSO AI は安定性とコストパフォーマンスに優れた AI API プロバイダーです。100 以上の主要モデルに対応し、GPT は最低 0.025 倍の倍率、中国系モデルは公式価格の 25% から、GPT のコンテキストに追加の 2 倍課金はありません。CC Switch ユーザー専用プロモコード「ccswitch」で、新規ユーザーは初回チャージが 10% オフ！",
       "modelgo": "初回チャージで最大 25 ドルのボーナス、DeepSeek V4.1 Flash 1214 が 50% オフ",
+      "wahoai": "WahoAI に登録すると、個人の初回チャージが 10% オフ。この入口から登録した新規ユーザーは、チャージ画面でクーポンコードが自動入力されます。お一人様 1 回限り、2027 年 1 月 27 日 17:29（UTC+8）まで。",
       "alltokens": "AllTokens は「安定を基に、誠実を本に」を掲げ、すべての AI 呼び出しを安定的で正直、安心して任せられるものにすることを目指しています。信頼できるサービスと透明な課金で、GPT、Claude、Gemini、Grok、DeepSeek、GLM、Kimi などの主要モデルを 1 つのプラットフォームで利用でき、従量課金と利用上限の設定に対応しています。登録で 1 ドル分のお試しクレジットを進呈！",
       "alltokens_si": "AllTokens SI は「安定を基に、誠実を本に」を掲げる、企業向けの AI トークン中継・チーム協業プラットフォームです。メンバー、キー、使用量、残高を企業コンソールで一元管理し、明確な権限と利用上限の設定により、チームの利用を追跡可能で安心して管理できます。",
       "openmodel": "OpenModel は Codex と Claude Code 向けにクライアント専用割引を提供し、対応モデルを Codex 経由で最大 90% オフ、Claude Code 経由で最大 60% オフで利用できます。CC Switch ユーザーはこのリンクから登録し、プロモコード \"cc-switch\" を使うと初回チャージが 10% オフになります！",
-      "buytoken": "BuyToken は Claude Code、Codex、DeepSeek などの中継サービスを提供し、エンタープライズ級の同時実行と迅速な請求書発行に対応、安定して長く続くサービスを目指しています。CC Switch ユーザーはこのリンクから登録すると 3 元分のお試しクレジットを受け取れ、初回チャージは 10% オフになります！",
-      "grooroute": "GrooRoute Pro は OpenAI、Claude、DeepSeek などの主要モデルに対応する信頼性の高い AI API 中継プラットフォームで、従量課金とサブスクリプションに対応しています。CC Switch ユーザーはこのリンクから登録すると 5 元分の無料お試しクレジットがもらえます！"
+      "buytoken": "BuyToken は Claude Code、Codex、DeepSeek などの中継サービスを提供し、エンタープライズ級の同時実行と迅速な請求書発行に対応、安定して長く続くサービスを目指しています。CC Switch ユーザーはこのリンクから登録すると 3 元分のお試しクレジットを受け取れ、初回チャージは 10% オフになります！"
     },
     "presets": {
       "ucloud": "Compshare",
@@ -2092,7 +1993,7 @@
     "parameterConfig": "パラメーター設定 - {{name}} *",
     "apiHint": "💡 Claude API 互換サービスのエンドポイントを入力してください。末尾にスラッシュを付けないでください",
     "apiHintOAI": "💡 OpenAI Chat Completions 互換サービスのエンドポイントを入力してください。末尾にスラッシュを付けないでください",
-    "apiHintGeminiNative": "💡 Gemini Native では https://generativelanguage.googleapis.com または https://generativelanguage.googleapis.com/v1beta のような base URL を推奨します。プロキシが models/*:generateContent を自動補完します",
+    "apiHintGeminiNative": "Gemini Native の base URL を入力します。例: https://generativelanguage.googleapis.com（/v1beta の有無は問いません）。models/*:generateContent はルーティングが自動で補完します。",
     "codexApiHint": "💡 OpenAI Response 互換のサービスエンドポイントを入力してください",
     "fillSupplierName": "プロバイダー名を入力してください",
     "fillParameter": "{{label}} を入力してください",
@@ -2173,7 +2074,7 @@
     "fetchModelsSuccess": "{{count}}件のモデルを取得",
     "modelMetadataFilled": "{{model}} のコンテキスト長などのパラメータを補完しました（出典：{{source}}）。内容をご確認ください",
     "modelMetadataFilledMany": "{{count}} 件のモデルのコンテキスト長などのパラメータを補完しました（出典：{{source}}）。内容をご確認ください",
-    "gptContextWindowHint": "中継サービスの GPT は多くが ChatGPT サブスクリプション由来で、ウィンドウは 272K しかありません。大きく設定すると圧縮が遅れ、上流に拒否された時点でそのターンが失敗します。このプロバイダーが対応している場合のみ設定してください。",
+    "gptContextWindowHint": "中継サービスの GPT のウィンドウは多くが 272K です。大きく設定すると圧縮が遅れ、上限を超えた時点でそのターンが失敗します。このプロバイダーが対応している場合のみ設定してください。",
     "modelMetadataSourcePreset": "プリセット",
     "modelMetadataSourceBoth": "プリセットと {{source}}",
     "modelPicker": {
@@ -2237,40 +2138,6 @@
     "sessionIdRotationLimit": "セッション ID ごとのモデルステップ数",
     "sessionIdRotationHelp": "ローカルプロキシでのみ有効です。送信したモデルのコピーごとに、失敗・キャンセル・ツール結果後の継続も含めて1ステップと数えます。内部再試行はそのコピーのステップと ID を再利用します。ツール実行・補助リクエスト・SSE チャンクは数えません。N ステップ後、次のコピーは新しい ID を使い、ローカル履歴は維持します。安定したクライアントセッション ID が必要で、上流の数え方は異なる場合があります。",
     "sessionIdRotationInvalid": "1 から 4294967295 までの整数を入力してください。",
-    "supplierName": "プロバイダー名",
-    "supplierNameRequired": "プロバイダー名 *",
-    "supplierNamePlaceholder": "例: Anthropic Official",
-    "configContent": "設定内容",
-    "cnOfficialApiKeyHint": "💡 API Key のみ入力すれば OK。エンドポイントはプリセット済みです",
-    "aggregatorApiKeyHint": "💡 API Key のみ入力すれば OK。エンドポイントはプリセット済みです",
-    "thirdPartyApiKeyHint": "💡 API Key のみ入力すれば OK。エンドポイントはプリセット済みです",
-    "customApiKeyHint": "💡 カスタム設定では必要な項目をすべて手動で入力してください",
-    "omoHint": "💡 OMO 設定は Agent のモデル割り当てを管理し、oh-my-openagent.jsonc / oh-my-opencode.jsonc の両方に対応します",
-    "officialHint": "💡 公式プロバイダーはブラウザログインで、API Key は不要です",
-    "mainModel": "メインモデル（任意）",
-    "mainModelPlaceholder": "例: GLM-4.6",
-    "fastModel": "高速モデル（任意）",
-    "fastModelPlaceholder": "例: GLM-4.5-Air",
-    "modelHint": "💡 空欄ならプロバイダーのデフォルトモデルを使用します",
-    "fillConfigContent": "設定内容を入力してください",
-    "fillTemplateValue": "{{label}} を入力してください",
-    "authJsonRequired": "auth.json は JSON オブジェクトで入力してください",
-    "authJsonError": "auth.json の形式が正しくありません。JSON を確認してください",
-    "fillAuthJson": "auth.json の設定を入力してください",
-    "fillApiKey": "OPENAI_API_KEY を入力してください",
-    "visitWebsite": "{{url}} を開く",
-    "anthropicModel": "メインモデル",
-    "anthropicSmallFastModel": "高速モデル",
-    "codexApiFormatResponses": "OpenAI Responses API（ネイティブ）",
-    "codexApiFormatOpenAIChat": "OpenAI Chat Completions（ルーティングが必要）",
-    "codexApiFormatHint": "このプロバイダーが実際に対応している Codex API フォーマットを選択します。新しい Codex との互換性のため設定は Responses のままにし、Chat Completions はローカルルーティングで変換します。",
-    "anthropicDefaultHaikuModel": "既定 Haiku モデル",
-    "anthropicDefaultSonnetModel": "既定 Sonnet モデル",
-    "anthropicDefaultOpusModel": "既定 Opus モデル",
-    "smallModelPlaceholder": "",
-    "haikuModelPlaceholder": "",
-    "modelHelper": "任意: 既定で使いたい Claude モデルを指定。空欄ならシステム既定を使用します。",
-    "stackModelDefault": "デフォルトモデル",
     "requestConcurrency": "並列リクエスト",
     "requestConcurrencyCount": "並列リクエスト数",
     "requestConcurrencyHelp": "ローカルプロキシでのみ有効です。各モデルリクエストのコピーを同じキーで同時に送信し、最初の有効な成功応答を返して残りをキャンセルします。コピーごとにモデルステップを数え、補助リクエストは複製しません。利用量と料金が増える場合があり、キャンセルしても上流の課金が止まるとは限りません。",
@@ -2280,7 +2147,6 @@
   },
   "copilot": {
     "automaticFormat": "モデルに応じてルーティングが自動選択",
-    "automaticFormatHint": "Copilot の上流形式はモデルに応じてルーティングが自動選択し、手動設定は適用されません。",
     "loginWithGitHub": "GitHub でログイン",
     "githubAccount": "GitHub アカウント",
     "manageAccounts": "アカウント管理",
@@ -2305,7 +2171,6 @@
       "officialTitle": "Copilot CLI 自身の GitHub ログインを使用",
       "officialHint": "「ターミナルを開く」はこのカードのモデルで copilot を起動します。認証センターのアカウントを紐付けると、そのアカウントで起動します。",
       "byokTitle": "追加すると Copilot の providers.json に書き込まれます",
-      "byokHint": "「追加」はこのプロバイダーとモデルを Copilot 自身の providers.json（このマシンの現在のユーザーのみ読み取り可）に書き込みます。以後どの方法で起動した copilot でも /model で「カード ID/モデル」を選べます。「削除」はこのプロバイダーのエントリだけを消し、ファイルのほかの内容はそのまま残します。",
       "apiFormat": "API 形式",
       "baseUrl": "API エンドポイント",
       "baseUrlHint": "OpenAI 互換エンドポイントは通常 /v1 で終わります（例：Ollama http://localhost:11434/v1）。Anthropic はホストのみ（https://api.anthropic.com）。",
@@ -2316,37 +2181,18 @@
       "reasoningEffortHint": "ターミナルを開くときに --reasoning-effort として渡します。none を選ぶと、Copilot は Responses リクエストに reasoning.summary を付けません（このフィールドを受け付けない中継があります）。",
       "maxPromptTokens": "最大入力トークン",
       "byokModelsHint": "各モデルは Copilot の /model に「{{id}}/モデル ID」として表示されます。少なくとも 1 つ必要です。モデル ID はそのままエンドポイントに送る名前になります。異なる場合は行を展開して「上流のモデル名」を入力してください。このカードからターミナルを開くと先頭のモデルを使います。",
-      "providerIdHint": "Copilot でのプロバイダー名でもあり、/model には「{{id}}/モデル」と表示されます。保存後は変更できません。英字、数字、ドット、アンダースコア、ハイフンのみ使用できます。",
+      "providerIdHint": "英字、数字、ドット、アンダースコア、ハイフンのみ。保存後は変更できません。",
       "wireModel": "上流のモデル名",
       "wireModelHint": "エンドポイントに送るモデル名（wireModel）。空欄ならモデル ID を使います。",
       "azureApiVersion": "Azure API バージョン",
-      "tokenLimitTooLarge": "{{max}} を超えることはできません",
-      "followCliLogin": "Copilot CLI 自身のログインに従う"
+      "tokenLimitTooLarge": "{{max}} を超えることはできません"
     },
     "quota": {
       "accountNotInAuthCenter": "Copilot CLI でログイン中のアカウント {{login}} が認証センターにありません。認証センターに追加するか、このカードでアカウントを紐付けてください。",
       "notSignedIn": "Copilot CLI にログインしていません。copilot を実行して /login でログインするか、このカードで認証センターのアカウントを紐付けてください。"
     },
     "defaultCannotRemove": "Copilot の既定モデルがこのプロバイダーのものなので、削除できません。先に copilot の /model でほかのプロバイダーのモデルに切り替えてください。",
-    "terminalNeedsAdd": "ターミナルでモデルを選べるよう、先にこのプロバイダーを Copilot に追加してください。",
-    "authSection": "GitHub Copilot 認証",
-    "authStatus": "認証状態",
-    "authenticated": "認証済み: {{username}}",
-    "notAuthenticated": "未認証",
-    "waitingForAuth": "認証を待っています...",
-    "enterCode": "ブラウザで以下のコードを入力してください：",
-    "logout": "ログアウト",
-    "authSuccess": "GitHub Copilot 認証に成功しました",
-    "authFailed": "認証に失敗しました: {{error}}",
-    "authTimeout": "認証がタイムアウトしました。もう一度お試しください",
-    "tokenExpired": "トークンの有効期限が切れました。再認証してください",
-    "accountCount": "{{count}} アカウント",
-    "selectAccount": "アカウントを選択",
-    "defaultAccount": "デフォルト",
-    "selected": "選択中",
-    "removeAccount": "アカウントを削除",
-    "setAsDefault": "デフォルトに設定",
-    "copyCode": "コードをコピー"
+    "terminalNeedsAdd": "ターミナルでモデルを選べるよう、先にこのプロバイダーを Copilot に追加してください。"
   },
   "codexOauth": {
     "loginRequired": "先に ChatGPT にログインしてください",
@@ -2364,27 +2210,11 @@
     "duplicateAccount": "この ChatGPT アカウントは追加済みです。既存のアカウントを使用してください。",
     "retry": "再試行",
     "fastMode": "FAST モード",
-    "fastModeDescription": "低遅延のため service_tier=\"priority\" を送信します。既定ではオフ——オンにすると ChatGPT のクォータがより速く消費されます。",
+    "fastModeDescription": "遅延は小さくなりますが、ChatGPT のクォータがより速く消費されます。",
     "loginMethod": "ログイン方法",
     "browserLogin": "ブラウザでログイン",
     "deviceCodeLogin": "デバイスコードでログイン",
-    "loginExpired": "ログインの有効期限が切れました。もう一度お試しください。",
-    "authStatus": "認証状態",
-    "notAuthenticated": "未認証",
-    "statusUnavailable": "状態を取得できません",
-    "waitingForAuth": "認証を待機中...",
-    "enterCode": "ブラウザで以下のコードを入力してください：",
-    "accountCount": "{{count}} アカウント",
-    "signInMethod": "ログイン方法",
-    "manageAccounts": "アカウント管理",
-    "explicitSelectionRequired": "ログイン方法を選択してください",
-    "noneOptionLabel": "Codex のログインに追従",
-    "defaultAccount": "デフォルト",
-    "selected": "選択中",
-    "removeAccount": "アカウントを削除",
-    "setAsDefault": "デフォルトに設定",
-    "logoutAll": "すべてのアカウントをログアウト",
-    "copyCode": "コードをコピー"
+    "loginExpired": "ログインの有効期限が切れました。もう一度お試しください。"
   },
   "xaiOauth": {
     "authStatus": "xAI OAuth 認証",
@@ -2448,18 +2278,13 @@
     "pleaseAddEndpoint": "まずエンドポイントを追加してください",
     "noResult": "結果がありません",
     "testFailed": "速度テストに失敗しました: {{error}}",
-    "empty": "エンドポイントがありません",
-    "done": "完了"
+    "empty": "エンドポイントがありません"
   },
   "codexConfig": {
     "authJson": "auth.json (JSON)",
     "authJsonPlaceholder": "{\n  \"OPENAI_API_KEY\": \"sk-your-api-key-here\"\n}",
-    "authJsonHint": "Codex の auth.json 設定内容",
-    "authJsonStorageHint": "ルーティングモード中は保存済みの auth を表示しており、実際の auth.json ではありません。",
     "configToml": "config.toml (TOML)",
-    "configTomlHint": "Codex の config.toml 設定内容",
-    "managedRouteHint": "公式プロバイダーのルーティング項目（model_provider、openai_base_url、生成された model_providers テーブル）は CC Switch が管理します。保存できない変更は保存時に通知されます。他の設定は編集できます。",
-    "configTomlStorageHint": "ルーティングモード中は保存済みの config を表示しており、実際の config.toml ではありません。",
+    "managedRouteHint": "公式プロバイダーの model_provider、openai_base_url、model_providers テーブルは CC Switch が生成します。変更すると保存に失敗します。",
     "proxyTakeoverStorageNotice": "💡 このアプリはルーティングモードです。ここで編集しているのは保存済みのプロバイダー設定で、実際の live 設定は一時的にルーティングサービスが管理しています。",
     "enableRemoteCompaction": "リモート圧縮を有効化",
     "remoteCompactionHint": "有効にすると、現在の model_providers エントリの name を OpenAI に設定し、Codex がリモート圧縮を試行できるようにします。",
@@ -2506,7 +2331,7 @@
     "autoReviewModelHint": "Codex の自動承認（Approve for me）が有効なとき、操作を許可するかどうかの判断に使うモデルです。承認リクエストは会話と同じプロバイダーに送られるため、このカードのモデル一覧から選びます。集約モードでは無効で、集約タブの「集約設定」の自動承認モデルが使われます。変更後は Codex を再起動してください。",
     "autoReviewModelCodexDefault": "Codex の既定（codex-auto-review）",
     "autoReviewModelMainDefault": "メインモデル自身が承認（既定）",
-    "autoReviewModelNoList": "このカードにはモデル一覧がありません。Codex は公式の codex-auto-review で承認しますが、これを受け付けるのは ChatGPT アカウントへ転送する一部の中継だけで、それ以外では 404 になります。上のモデル一覧にモデルを追加すると選べます。",
+    "autoReviewModelNoList": "モデル一覧がない場合、Codex は公式の codex-auto-review で承認し、対応していない中継では 404 になります。上でモデルを追加すると選べます。",
     "catalogFastLabel": "Fast",
     "catalogLiteLabel": "Lite",
     "catalogFastHint": "オンにすると、Codex でこのモデルに Fast 速度ティアを選べるようになり、リクエストに service_tier=priority が付きます。公式 GPT モデルは公式のティアをそのまま使います。受け付けるのは公式 ChatGPT アカウントへ転送する中継（CPA など）だけで、利用枠の消費も速くなります。それ以外の上流ではエラーになったり、より高い料金で課金されたりすることがあります。Codex デスクトップ版は ChatGPT にサインインしているときだけ Fast を表示します。デスクトップ版でサインインし、設定の「直接切替時に公式ログインを保持」をオンにすれば（またはルーティングモードを使えば）使え、リクエストは引き続きこのカードに送られます。サインインしていない場合は CLI 版（/fast）でのみ使えます。公式カードで選んだ Fast はこのプロバイダーですぐに有効になります。集約モードでも有効です。変更後は Codex を再起動してください。",
@@ -2546,21 +2371,18 @@
     "thinkingParamHint": "上流に思考のオン / オフを伝えるリクエストフィールドです。上流が reasoning_effort だけを受け付け、thinking フィールドを拒否する場合は「送信しない」を選びます。",
     "thinkingParamNone": "送信しない",
     "reasoningGroupTitle": "思考能力",
-    "keyFieldsHint": "エンドポイント、キー、モデル、推論レベル、コンテキストウィンドウ、互換スイッチはプロバイダーに合わせて切り替わります。それ以外は Codex のグローバル設定で、保存するとすべてのプロバイダーに適用されます。",
+    "keyFieldsHint": "エンドポイント、キー、モデルなどはプロバイダーに合わせて切り替わります。それ以外はグローバル設定で、保存するとすべてのプロバイダーに適用されます。",
     "inactiveFieldsHint": "旧バージョンがこのプロバイダーに保存した設定で、切り替えでは反映されなくなりました。クリックすると TOML をコピーできるので、必要なら上に貼り付けてください。",
     "inactiveFieldCopied": "コピーしました",
     "upstreamFormatCopilotRouteHint": "どのモードでもルーティングが必要で、ルーティングが Copilot アカウントの認証情報を注入します。手動指定したプロトコルにモデルが対応していないとエラーになります。",
     "maxOutputTokensWarning": "モデルやゲートウェイの実際の出力上限を超えないでください。超えると 400 が返ります。",
-    "routeOnlySettingsHint": "以下の設定はルーティングモードと集約モードでのみ有効です。",
-    "saveFailed": "保存に失敗しました: {{error}}",
-    "autoCompactLimitPlaceholder": "例: 90000"
+    "routeOnlySettingsHint": "以下の設定はルーティングモードと集約モードでのみ有効です。"
   },
   "geminiConfig": {
     "envFile": "環境変数 (.env)",
-    "envFileHint": ".env 形式で Gemini の環境変数を設定",
     "configJson": "設定ファイル (settings.json)",
-    "configJsonHint": "Gemini CLI の settings.json（MCP サーバーは MCP パネルで管理します）",
-    "keyFieldsHint": "エンドポイント、キー、モデル名、認証方式はプロバイダーに合わせて切り替わります。その他の環境変数と settings.json は Gemini CLI のグローバル設定で、保存するとすべてのプロバイダーに適用されます。",
+    "configJsonHint": "MCP サーバーは MCP パネルで管理します。",
+    "keyFieldsHint": "エンドポイント、キー、モデル名、認証方式はプロバイダーに合わせて切り替わります。それ以外はグローバル設定で、保存するとすべてのプロバイダーに適用されます。",
     "inactiveFieldsHint": "旧バージョンがこのプロバイダーに保存した設定で、切り替えでは反映されなくなりました。クリックすると上に追加され、保存後はすべてのプロバイダーに適用されます。",
     "addToGlobalSettings": "グローバル設定に追加"
   },
@@ -2583,8 +2405,8 @@
     "toggleModelDetails": "モデル詳細を開閉",
     "providerKey": "プロバイダーキー",
     "providerKeyPlaceholder": "my-provider",
-    "providerKeyHint": "設定ファイルの一意の識別子です。小文字、数字、ハイフンのみ使用できます。",
-    "providerKeyLockedHint": "このプロバイダーは既にアプリ設定へ追加されているため、キーは変更できません。",
+    "providerKeyHint": "小文字、数字、ハイフンのみ。追加後は変更できません。",
+    "providerKeyLockedHint": "追加後は変更できません。",
     "providerKeyRequired": "プロバイダーキーを入力してください",
     "providerKeyDuplicate": "このキーは既に使用されています",
     "providerKeyInvalid": "無効な形式です。小文字、数字、ハイフンのみ使用できます。",
@@ -2598,7 +2420,7 @@
     "removeHeader": "ヘッダーを削除",
     "noHeaders": "カスタムヘッダーはありません",
     "extraOptions": "追加オプション",
-    "extraOptionsHint": "timeout、setCacheKey などの SDK オプションを設定。値は自動的に適切な型（数値、真偽値など）に変換されます。",
+    "extraOptionsHint": "timeout、setCacheKey など。値は数値や真偽値などに自動で変換されます。",
     "addExtraOption": "追加",
     "extraOptionKey": "キー名",
     "extraOptionValue": "値",
@@ -2690,16 +2512,7 @@
       "intl": "グローバル"
     },
     "planLabel": "プラン",
-    "regionLabel": "地域",
-    "label": "プロバイダータイプ",
-    "other": "その他",
-    "hint": "プリセットを選んだ後でも、下のフィールドで調整できます。",
-    "searchTooltip": "プリセットを検索",
-    "sortAriaLabel": "プリセットの並び順を切り替え",
-    "sortNameAscTooltip": "名前順 A-Z で並び替え",
-    "sortOriginalTooltip": "元の順序に戻す",
-    "noSearchResults": "一致するプロバイダープリセットがありません。",
-    "version": {}
+    "regionLabel": "地域"
   },
   "usage": {
     "export": {
@@ -2708,15 +2521,14 @@
       "description": "ローカルの使用量データベースから使用量統計とリクエストログをエクスポートします。形式と範囲を選び、保存先を指定してください。",
       "formatLabel": "ファイル形式",
       "formatExcel": "Excel ワークブック (.xlsx)",
-      "formatExcelHint": "概要、リクエストログ、プロバイダー統計、モデル統計、日別統計、エクスポート情報を含みます。",
+      "formatExcelHint": "統計サマリー＋リクエストログの明細",
       "formatCsv": "CSV ファイル (.csv)",
-      "formatCsvHint": "リクエストログの行のみ。Excel との互換性のため BOM 付き UTF-8 で書き出します。",
+      "formatCsvHint": "リクエストログの明細のみ",
       "scopeLabel": "エクスポート範囲",
       "scopeFiltered": "現在のフィルターに一致するレコード",
       "scopeAll": "利用可能なすべての履歴レコード",
-      "scopeAllHint": "アプリ、プロバイダー、モデル、ステータス、期間のフィルターを無視します。",
       "currentFilters": "現在のフィルター",
-      "privacyNote": "ローカルでのみエクスポートします。API キー、プロンプト、リクエスト本文は含まれません。エラーメッセージ列にはプロバイダーが返したエラーの原文が入り、認証情報は自動的に取り除かれます。",
+      "privacyNote": "API キー、プロンプト、リクエスト本文は含まれません。プロバイダーが返したエラーの原文は含まれます（認証情報は除去済み）。",
       "action": "エクスポート",
       "exporting": "エクスポート中…",
       "success": "{{count}} 件のリクエストレコードを {{path}} にエクスポートしました",
@@ -2759,34 +2571,23 @@
     },
     "appFilter": {
       "all": "すべて",
-      "label": "アプリで絞り込み",
-      "claude": "Claude Code",
-      "codex": "Codex",
-      "gemini": "Gemini",
-      "opencode": "OpenCode",
-      "grokbuild": "Grok Build",
-      "pi": "Pi",
-      "mcode": "MiniMax Code"
+      "label": "アプリで絞り込み"
     },
     "rawInputLabel": "原始",
     "sessionSync": {
       "syncNow": "今すぐ同期",
       "syncCompleted": "同期完了：{{imported}} 件追加、{{files}} ファイルをスキャン、エラー {{errors}} 件",
-      "syncFailed": "セッション使用量の同期に失敗しました：{{error}}",
-      "title": "セッションログの自動スキャン",
-      "description": "各クライアントのローカルセッションログを定期的にスキャンして使用量を集計します。オフにすると手動同期時のみスキャンします"
+      "syncFailed": "セッション使用量の同期に失敗しました：{{error}}"
     },
     "rebuildCodex": {
       "title": "Codex 使用量メンテナンス",
       "description": "ローカルの rollout ログから Codex セッション使用量を再構築します",
-      "warning": "最初にデータベースを自動バックアップします。元の JSONL が削除済みの履歴は再インポートできません。",
       "confirmTitle": "Codex 使用量を再構築しますか？",
       "confirmMessage": "既存の Codex セッション明細と集計を削除し、ローカルの Codex ログから再インポートします。\n\n削除済みログの履歴は失われます。親 rollout がない fork は保留されます。",
       "confirmAction": "バックアップして再構築",
       "completed": "再構築完了：{{imported}} 件インポート、{{errors}} 件エラー、重複候補 {{suspected}} 件、保留ファイル {{deferred}} 件",
       "failed": "Codex 使用量の再構築に失敗しました：{{error}}",
-      "actionEllipsis": "Codex 使用量を再構築",
-      "action": "Codex 使用量を再構築"
+      "actionEllipsis": "Codex 使用量を再構築…"
     },
     "totalRecords": "全 {{total}} 件",
     "pageSize": "{{count}} 件/ページ",
@@ -2880,7 +2681,7 @@
     "modelsDevImported": "{{name}} の価格をインポートしました",
     "modelsDevNoResults": "一致するモデルがありません",
     "modelsDevTruncated": "{{total}} 件中、先頭 {{shown}} 件のみ表示しています。検索条件を絞り込んでください",
-    "modelsDevDefaultHint": "最新リリース順に {{shown}} 件を表示しています（全 {{total}} 件）。キーワード入力で全件検索できます",
+    "modelsDevDefaultHint": "最新の {{shown}} 件のみ表示（全 {{total}} 件）",
     "modelsDevAutoSync": {
       "title": "{{source}} 料金の自動同期",
       "enabled": "有効",
@@ -2892,11 +2693,10 @@
       "configureTitle": "料金を自動同期するモデルを選択",
       "configureDescription": "検索とプロバイダーの絞り込みで自動更新するモデルを選択します。選択内容はローカルに保存されます。",
       "commonModels": "よく使うモデルを自動的に含める",
-      "commonModelsDescription": "最近の Claude、GPT、Gemini、Grok、DeepSeek、Qwen、MiMo、LongCat、Kimi、MiniMax、GLM から {{count}} モデルを選択します。",
+      "commonModelsDescription": "Claude、GPT、Gemini など主要ベンダーの最近のモデル {{count}} 件",
       "selectFiltered": "絞り込み結果を選択（{{count}}）",
       "clearFiltered": "絞り込み結果を解除",
       "selectedCount": "{{count}} モデルを選択中",
-      "selectionHint": "正規化後のモデル ID が同じ項目は一度だけインポートされます。",
       "commonBadge": "よく使う",
       "selectionSaved": "自動料金同期の選択を保存しました",
       "syncSuccess": "料金同期が完了しました：{{imported}} モデルを確認、{{changed}} モデルを更新",
@@ -2910,9 +2710,7 @@
       "reloadLocalFile": "ファイルを再読み込み",
       "localFileReloaded": "ローカル料金ファイルを再読み込みしました",
       "localFileReloadFailed": "ローカル料金ファイルの再読み込みに失敗しました：{{error}}",
-      "syncNow": "今すぐ同期",
-      "description": "有効にすると、CC Switch の起動時に選択したモデルの最新料金を定期的に取得し、ローカル料金ファイルに保存します。",
-      "lastSync": "最終同期"
+      "syncNow": "今すぐ同期"
     },
     "cacheReadCostPerMillion": "キャッシュ読み取りコスト（100万トークンあたり、USD）",
     "cacheCreationCostPerMillion": "キャッシュ書き込みコスト（100万トークンあたり、USD）",
@@ -2931,20 +2729,18 @@
       "title": "表示",
       "currency": "通貨",
       "rate": "為替レート",
+      "rateHelp": "レートは表示の換算にのみ使い、費用は引き続き米ドルで記録されます。換算した金額はホバーで米ドルの値を確認できます。「自動取得」では 1 日 1 回更新されます。",
       "rateSource": "レートの取得方法",
       "rateSources": {
         "auto": "自動取得",
         "manual": "手動入力"
       },
-      "rateAutoHint": "1 日 1 回自動で取得し、表示の換算にのみ使います。費用は引き続き米ドルで記録されます。",
       "rateAutoUpdated": "最終更新：{{time}}。",
       "rateAutoNever": "レートをまだ取得していません。",
       "rateAutoFailed": "自動取得に失敗しました。前回のレートを使用します。",
       "rateAttribution": "為替レートの提供：{{provider}}。",
       "rateRefresh": "今すぐ更新",
-      "rateHint": "手動で入力し、表示の換算にのみ使います。費用は引き続き米ドルで記録されます。",
       "rateInvalid": "0 より大きい数値を入力してください",
-      "approxNote": "換算した金額はホバーで米ドルの値を確認できます。",
       "sidebarToday": "サイドバーの「今日」",
       "sidebarTodayItems": {
         "cost": "金額",
@@ -2980,13 +2776,12 @@
     },
     "heatmap": {
       "title": "使用量ヒートマップ",
-      "subtitle": "過去 53 週間の日別使用量。展開すると 53 週間ずつさかのぼり、色の濃さは期間をまたいで比較できます",
+      "help": "1 マスが 1 日の使用量で、既定では過去 53 週間を表示します。展開すると 53 週間ずつさかのぼり、色の濃さは期間をまたいで比較できます。Shift+クリックで範囲を選択できます。",
       "spanSummary": "{{tokens}} トークン · {{requests}} リクエスト · {{cost}}",
       "showMore": "もっと見る",
       "showLess": "折りたたむ",
       "less": "少",
       "more": "多",
-      "rangeHint": "Shift+クリックで範囲選択",
       "dayCount": "{{count}} 日間",
       "applyRange": "フィルターに適用",
       "closeDetail": "詳細を閉じる",
@@ -3088,6 +2883,12 @@
       "on": "オン",
       "off": "オフ",
       "editLogging": "「リクエストの使用量を記録」を変更",
+      "grokDesktopTitle": "Grok Build Desktop の使用量",
+      "grokDesktopHelpTitle": "デスクトップ版の使用量の記録方法",
+      "grokDesktopHelp": "オンにすると ~/.cursor/hooks.json に hook を 1 つ追加し、ターンごとにモデルとトークン数を記録します。会話の内容は記録しません。ご自身の hook には影響せず、オフにするとこの hook は削除されます。",
+      "grokDesktopNote": "オンにした時点から集計します。サブエージェントの使用量は一部漏れることがあり、自分の API キーで動くサブエージェントは集計されません。",
+      "grokDesktopBlocked": "~/.cursor/hooks.json の形式を認識できないため、ファイルは変更していません。デスクトップ版の使用量は記録できません。",
+      "grokDesktopFailed": "設定を変更できませんでした：{{error}}",
       "codexHelpTitle": "Codex 使用量メンテナンスとは",
       "lastSynced": "前回の同期：{{time}}"
     },
@@ -3135,8 +2936,8 @@
     "nextMonth": "翌月",
     "settings": {
       "title": "使用量の設定",
-      "pricingSummary": "モデルごとに 100 万トークンあたりの料金を設定します。models.dev / modelinfo.dev から同期することもできます",
-      "exportSummary": "現在の絞り込み結果またはすべての履歴を Excel / CSV ファイルに保存します",
+      "pricingSummary": "モデルごとの料金を設定。自動同期もできます",
+      "exportSummary": "Excel または CSV ファイルに保存します",
       "managePricing": "料金を管理…"
     },
     "upstream": {
@@ -3183,46 +2984,6 @@
         "error": "結果の概要"
       }
     },
-    "title": "利用統計",
-    "today": "24時間",
-    "last7days": "7日間",
-    "last30days": "30日間",
-    "perMillion": "(100万あたり)",
-    "trends": "利用トレンド",
-    "rangeToday": "直近24時間 (時間別)",
-    "rangeLast7Days": "過去7日間",
-    "rangeLast30Days": "過去30日間",
-    "totalTokens": "新規トークン (Input+Output)",
-    "cacheTokens": "キャッシュトークン",
-    "realTotalHint": "Input + Output + キャッシュ書込 + キャッシュ命中",
-    "billingModel": "課金モデル",
-    "cacheCreationTokens": "キャッシュ作成",
-    "timingInfo": "応答時間/TTFT",
-    "status": "ステータス",
-    "multiplier": "倍率",
-    "responseModel": "レスポンスモデル",
-    "stream": "ストリーム",
-    "nonStream": "非ストリーム",
-    "source": "ソース",
-    "requestsLabel": "リクエスト",
-    "costLabel": "合計コスト",
-    "goToPage": "移動",
-    "modelPricingDesc": "各モデルのトークンコストを設定",
-    "refreshUsage": "利用状況を更新",
-    "appType": "アプリ種別",
-    "allSources": "すべてのソース",
-    "filterBySource": "ソースで絞り込む",
-    "filterByModel": "モデルで絞り込む",
-    "baseCost": "基本",
-    "tokenUsage": "Token 使用量",
-    "cacheCreationCost": "キャッシュ作成コスト",
-    "costBreakdown": "コスト明細",
-    "performance": "パフォーマンス",
-    "latency": "レイテンシー",
-    "avgLatency": "平均レイテンシ",
-    "never": "なし",
-    "invalidTimeRange": "開始/終了時刻を完全に選択してください",
-    "timeRangeTooLarge": "時間範囲が大きすぎます。範囲を縮小してください",
     "sessions": {
       "title": "セッション統計",
       "help": "ローカルルーティング経由で送信中または受信中のリクエストがあるセッションをリアルタイムで表示します。期間指定は適用されません。詳細には保持中の最近のリクエストを表示します。",
@@ -3257,8 +3018,8 @@
     "copilotAutoAuth": "OAuth 認証を自動使用、手動設定不要",
     "tokenPlanHint": "プロバイダーのAPI KeyとBase URLを使用してToken Planクォータを自動クエリ",
     "balanceHint": "プロバイダーのAPI Keyを使用してアカウント残高を自動クエリ",
-    "officialSubscriptionHint": "ローカル CLI の OAuth 認証情報を読み取り、公式 API でサブスクリプション枠を照会します。既定では無効で、有効化した後のみリクエストします。",
-    "officialSubscriptionHintAgy": "agy 組み込みの /usage コマンドを実行して、ログイン中のアカウントの枠を照会します。ログイン認証情報は読み取りません。1 回の照会に約 10 秒かかります。既定では無効で、有効化した後のみ実行します。",
+    "officialSubscriptionHint": "ローカル CLI の OAuth 認証情報を読み取り、公式 API でサブスクリプション枠を照会します。",
+    "officialSubscriptionHintAgy": "agy 組み込みの /usage コマンドを実行して、ログイン中のアカウントの枠を照会します。ログイン認証情報は読み取りません。1 回の照会に約 10 秒かかります。",
     "resetDate": "リセット日",
     "premiumRequests": "Credits",
     "credentialsConfig": "認証情報",
@@ -3273,9 +3034,9 @@
     "userIdPlaceholder": "例: 114514",
     "accessKeyId": "AccessKey ID",
     "secretAccessKey": "SecretAccessKey",
-    "volcengineAkSkHint": "Volcengine の使用量照会にはアカウントレベルの AccessKey ID / Secret が必要です（推論 API キーとは別物）。Volcengine コンソール右上のアカウントメニュー →「API アクセスキー」で作成してください。",
+    "volcengineAkSkHint": "ここにはアカウントレベルのアクセスキーを入力します。推論用の API キーではありません。",
     "volcengineKeyConsoleLink": "キー作成ページ：",
-    "zhipuTeamHint": "智譜チームプランの使用量照会には、チーム API キー（このプロバイダーの認証情報を流用）+ 組織 ID + プロジェクト ID が必要です（リクエストヘッダー bigmodel-organization / bigmodel-project として送信）。組織 ID とプロジェクト ID はチーム管理コンソールの使用量ページの URL で確認できます。",
+    "zhipuTeamHint": "組織 ID とプロジェクト ID はチームの使用量ページの URL にあります。API キーはこのプロバイダーのものを使い、チームキーである必要があります。",
     "zhipuTeamConsoleLink": "チーム使用量ページ：",
     "organizationId": "組織 ID",
     "organizationIdPlaceholder": "例: org-xxxxxx",
@@ -3290,7 +3051,7 @@
     "intervalMustBeInteger": "間隔は整数で入力してください（小数は切り捨て）",
     "intervalCannotBeNegative": "間隔は負の値にできません",
     "intervalAdjusted": "間隔を {{value}} 分に調整しました",
-    "scriptHelp": "スクリプトの書き方:",
+    "scriptHelp": "スクリプトの書き方",
     "configFormat": "設定の形式:",
     "extractorFormat": "抽出関数の返却形式（すべて任意）:",
     "tips": "💡 ヒント:",
@@ -3317,20 +3078,7 @@
     "fieldExtra": "• extra: String。自由記述の追加テキスト",
     "tip1": "• 変数 {{apiKey}} と {{baseUrl}} は自動で置換されます",
     "tip2": "• 抽出関数はサンドボックスで実行され、ES2020+ の構文を使えます",
-    "tip3": "• 全体を () で囲み、オブジェクトリテラル式にしてください",
-    "requestUrl": "リクエスト URL",
-    "requestUrlPlaceholder": "例: https://api.example.com",
-    "method": "HTTP メソッド",
-    "queryScript": "照会スクリプト (JavaScript)",
-    "headers": "ヘッダー",
-    "body": "ボディ",
-    "timeoutHint": "範囲: 2〜30 秒",
-    "autoQueryInterval": "自動照会間隔（分）",
-    "autoQueryIntervalHint": "0 で無効。推奨 5〜60 分",
-    "commentOptional": "任意",
-    "commentResponseIsJson": "response は API から返る JSON データです",
-    "variablesHint": "使用可能な変数: {{apiKey}}, {{baseUrl}} | extractor 関数には API 応答の JSON オブジェクトが渡されます",
-    "scriptConfig": "リクエスト設定"
+    "tip3": "• 全体を () で囲み、オブジェクトリテラル式にしてください"
   },
   "dbUpgrade": {
     "title": "データベースのバージョンが新しすぎます",
@@ -3358,45 +3106,15 @@
     "reloadInterface": "画面を再読み込み"
   },
   "presetSelector": {
-    "custom": "カスタム",
-    "title": "設定タイプを選択",
-    "presetDescription": "プリセットを使用。API Key だけ入力すれば OK"
+    "custom": "カスタム"
   },
   "mcp": {
     "unifiedPanel": {
-      "searchAriaLabel": "管理中の MCP サーバーを検索",
-      "title": "MCP サーバー管理",
-      "deleteConfirm": "サーバー「{{id}}」を削除しますか？この操作は元に戻せません。",
-      "enabledApps": "有効なアプリ",
-      "importSuccess": "{{count}} 個の MCP サーバーをインポートしました",
-      "searchPlaceholder": "MCP の名前、説明、タグ、コマンドを検索...",
-      "noSearchResults": "検索に一致する MCP サーバーがありません",
-      "apps": {
-        "claude": "Claude",
-        "codex": "Codex",
-        "gemini": "Gemini",
-        "grokbuild": "Grok Build",
-        "opencode": "OpenCode",
-        "openclaw": "OpenClaw",
-        "hermes": "Hermes",
-        "mcode": "MiniMax Code"
-      }
+      "searchAriaLabel": "管理中の MCP サーバーを検索"
     },
     "loading": "読み込み中...",
     "wizard": {
-      "urlRequired": "URL を入力してください",
-      "title": "MCP 設定ウィザード",
-      "hint": "MCP サーバーを素早く設定し JSON を自動生成します",
-      "type": "タイプ",
-      "command": "コマンド",
-      "commandPlaceholder": "npx または uvx",
-      "args": "引数",
-      "env": "環境変数",
-      "url": "URL",
-      "urlPlaceholder": "https://api.example.com/mcp",
-      "headers": "ヘッダー（任意）",
-      "preview": "設定プレビュー",
-      "apply": "設定を反映"
+      "urlRequired": "URL を入力してください"
     },
     "error": {
       "idRequired": "識別子を入力してください",
@@ -3406,95 +3124,25 @@
       "piSseUnsupported": "Pi は SSE 接続の MCP サーバーに対応していません。HTTP（streamable HTTP）を使用してください",
       "piInvalidName": "Pi の MCP サーバー名に使えるのは英数字、_、- のみです：{{id}}",
       "piNameConflict": "Pi は - と _ だけが異なるサーバー名を同一とみなします：{{id}} は既存の {{other}} と競合しています",
-      "saveFailed": "保存に失敗しました",
-      "deleteFailed": "削除に失敗しました"
+      "agySseUnsupported": "Antigravity は SSE 接続の MCP サーバーに対応していません。HTTP（streamable HTTP）を使用してください",
+      "saveFailed": "保存に失敗しました"
     },
     "presets": {
       "fetch": {
-        "description": "汎用 HTTP リクエストツール。GET/POST などに対応し、API テストや Web データ取得に最適です",
-        "name": "mcp-server-fetch"
+        "description": "汎用 HTTP リクエストツール。GET/POST などに対応し、API テストや Web データ取得に最適です"
       },
       "time": {
-        "description": "現在時刻、タイムゾーン変換、日付計算を提供する時間クエリツール",
-        "name": "mcp-server-time"
+        "description": "現在時刻、タイムゾーン変換、日付計算を提供する時間クエリツール"
       },
       "memory": {
-        "description": "エンティティ・関係・観測を扱うナレッジグラフ型メモリ。会話の重要情報を AI に記憶させます",
-        "name": "@modelcontextprotocol/server-memory"
+        "description": "エンティティ・関係・観測を扱うナレッジグラフ型メモリ。会話の重要情報を AI に記憶させます"
       },
       "sequential-thinking": {
-        "description": "複雑な問題をステップに分解して深く考えるためのシーケンシャル思考ツール",
-        "name": "@modelcontextprotocol/server-sequential-thinking"
+        "description": "複雑な問題をステップに分解して深く考えるためのシーケンシャル思考ツール"
       },
       "context7": {
-        "description": "最新のライブラリドキュメントとコード例を提供する Context7 ドキュメント検索ツール。キー設定で上限が拡張されます",
-        "name": "@upstash/context7-mcp"
-      },
-      "title": "MCP タイプを選択",
-      "enable": "有効化",
-      "enabled": "有効",
-      "installed": "インストール済み",
-      "docs": "ドキュメント"
-    },
-    "title": "MCP 管理",
-    "import": "インポート",
-    "importExisting": "既存をインポート",
-    "addMcp": "MCPを追加",
-    "claudeTitle": "Claude Code MCP 管理",
-    "codexTitle": "Codex MCP 管理",
-    "geminiTitle": "Gemini MCP 管理",
-    "userLevelPath": "ユーザーレベルの MCP 設定パス",
-    "serverList": "サーバー一覧",
-    "empty": "MCP サーバーがありません",
-    "emptyDescription": "右上のボタンから最初の MCP サーバーを追加してください",
-    "add": "MCP を追加",
-    "addServer": "MCP を追加",
-    "editServer": "MCP を編集",
-    "addClaudeServer": "Claude Code MCP を追加",
-    "editClaudeServer": "Claude Code MCP を編集",
-    "addCodexServer": "Codex MCP を追加",
-    "editCodexServer": "Codex MCP を編集",
-    "configPath": "設定パス",
-    "serverCount": "MCP サーバー: {{count}} 件",
-    "enabledCount": "{{count}} 件が有効",
-    "template": {
-      "fetch": "クイックテンプレート: mcp-fetch"
-    },
-    "form": {
-      "title": "MCP タイトル（一意）",
-      "name": "表示名",
-      "namePlaceholder": "例: mcp-server-time",
-      "enabledApps": "適用するアプリ",
-      "description": "説明",
-      "descriptionPlaceholder": "任意の説明",
-      "tags": "タグ（カンマ区切り）",
-      "tagsPlaceholder": "stdio, time, utility",
-      "homepage": "ホームページ",
-      "docs": "ドキュメント",
-      "tomlConfig": "TOML 全設定"
-    },
-    "id": "識別子（ユニーク）",
-    "type": "タイプ",
-    "command": "コマンド",
-    "validateCommand": "コマンドを検証",
-    "args": "引数",
-    "argsPlaceholder": "例: mcp-server-fetch --help",
-    "env": "環境変数（1 行に 1 件、KEY=VALUE）",
-    "envPlaceholder": "FOO=bar\nHELLO=world",
-    "reset": "リセット",
-    "msg": {
-      "saved": "保存しました",
-      "deleted": "削除しました",
-      "enabled": "有効化しました",
-      "disabled": "無効化しました"
-    },
-    "validation": {
-      "ok": "コマンドが見つかりました",
-      "fail": "コマンドが見つかりません"
-    },
-    "confirm": {
-      "deleteTitle": "MCP サーバーを削除",
-      "deleteMessage": "MCP サーバー「{{id}}」を削除してもよろしいですか？この操作は元に戻せません。"
+        "description": "最新のライブラリドキュメントとコード例を提供する Context7 ドキュメント検索ツール。キー設定で上限が拡張されます"
+      }
     }
   },
   "prompts": {
@@ -3616,8 +3264,7 @@
       "imported": "{{path}} の内容を取り込みました。ファイルは変更していません",
       "importedPi": "AGENTS.md をライブラリに保存しました。ファイルは変更していません",
       "copied": "「{{name}}」を {{apps}} にコピーしました"
-    },
-    "confirm": {}
+    }
   },
   "profiles": {
     "switcherAriaLabel": "プロジェクト：{{name}}",
@@ -3688,16 +3335,12 @@
       "noSearchResults": "検索に一致するデイリーメモリーはありません。",
       "searching": "検索中...",
       "searchFailed": "検索に失敗しました",
-      "matchCount": "{{count}}件一致",
-      "createFailed": "デイリーメモリーファイルの作成に失敗しました"
-    },
-    "title": "ワークスペースファイル",
-    "manage": "ワークスペース"
+      "matchCount": "{{count}}件一致"
+    }
   },
   "openclaw": {
     "apiProtocol": "API プロトコル",
     "selectProtocol": "API プロトコルを選択",
-    "apiProtocolHint": "プロバイダーの API と互換性のあるプロトコルタイプを選択してください。ほとんどのプロバイダーは OpenAI Completions 形式を使用します。",
     "baseUrl": "API エンドポイント",
     "models": "モデル設定",
     "addModel": "モデルを追加",
@@ -3718,19 +3361,15 @@
     "cacheReadCost": "キャッシュ読み取り",
     "cacheWriteCost": "キャッシュ書き込み",
     "userAgent": "User-Agent を送信",
-    "userAgentHint": "一部のプロバイダーはブラウザの User-Agent ヘッダーが必要です。",
+    "userAgentHint": "一部のプロバイダーはブラウザの User-Agent がないリクエストを拒否します。アクセスを拒否されたときだけオンにしてください。",
     "env": {
       "title": "環境変数",
-      "editorHint": "env セクション全体を JSON として編集します。env.vars や env.shellEnv などのネストしたオブジェクトにも対応しています。",
+      "editorHint": "openclaw.json の env セクション（JSON）。env.vars や env.shellEnv などのネストしたオブジェクトも書けます。",
       "objectRequired": "OpenClaw の env は JSON オブジェクトである必要があります。",
       "invalidJson": "OpenClaw の env は有効な JSON である必要があります。",
       "empty": "OpenClaw の env は空にできません。空オブジェクトの場合は {} を使用してください。",
       "saveSuccess": "環境変数を保存しました",
-      "saveFailed": "環境変数の保存に失敗しました",
-      "keyPlaceholder": "変数名",
-      "valuePlaceholder": "値",
-      "add": "変数を追加",
-      "loadFailed": "環境変数の読み込みに失敗しました"
+      "saveFailed": "環境変数の保存に失敗しました"
     },
     "tools": {
       "title": "ツール権限",
@@ -3749,15 +3388,12 @@
       "addAllow": "許可を追加",
       "addDeny": "拒否を追加",
       "saveSuccess": "ツール権限を保存しました",
-      "saveFailed": "ツール権限の保存に失敗しました",
-      "loadFailed": "ツール権限の読み込みに失敗しました"
+      "saveFailed": "ツール権限の保存に失敗しました"
     },
     "agents": {
       "title": "Agents 設定",
-      "description": "openclaw.json の agents.defaults 設定を管理（デフォルトモデル、ランタイムパラメータなど）",
       "modelSection": "モデル設定",
       "primaryModel": "デフォルトモデル",
-      "primaryModelHint": "設定済みプロバイダのモデルから選択してください",
       "notSet": "未設定",
       "fallbackModels": "フォールバックモデル",
       "fallbackModelsHint": "プライマリモデルが利用不可の場合、優先度順にフォールバックが試行されます",
@@ -3772,8 +3408,7 @@
       "legacyTimeoutTitle": "旧タイムアウト設定を検出しました",
       "legacyTimeoutDescription": "この設定ではまだ agents.defaults.timeout を使用しています。ここで保存すると timeoutSeconds に移行されます。",
       "saveSuccess": "Agents 設定を保存しました",
-      "saveFailed": "Agents 設定の保存に失敗しました",
-      "loadFailed": "Agents 設定の読み込みに失敗しました"
+      "saveFailed": "Agents 設定の保存に失敗しました"
     },
     "health": {
       "title": "OpenClaw 設定の警告を検出しました",
@@ -3782,8 +3417,7 @@
       "stringifiedEnvVars": "env.vars はオブジェクトである必要がありますが、現在の値は文字列化または破損しているようです。",
       "stringifiedShellEnv": "env.shellEnv はオブジェクトである必要がありますが、現在の値は文字列化または破損しているようです。",
       "parseFailed": "openclaw.json を有効な JSON5 として解析できませんでした。ここで編集する前にファイルを修正してください。"
-    },
-    "backupCreated": "バックアップを作成しました: {{path}}"
+    }
   },
   "hermes": {
     "form": {
@@ -3801,7 +3435,7 @@
       "baseUrlInvalid": "API エンドポイントは有効な URL ではありません",
       "models": "モデル一覧",
       "addModel": "モデルを追加",
-      "noModels": "モデル未設定。このプロバイダーに切り替えてもデフォルトモデルは更新されません。",
+      "noModels": "モデル未設定。デフォルトに設定してもデフォルトモデルは更新されません。",
       "modelId": "モデル ID",
       "modelIdPlaceholder": "anthropic/claude-opus-5",
       "modelName": "表示名",
@@ -3809,9 +3443,9 @@
       "supportsVision": "画像入力に対応",
       "toggleModelDetails": "モデル詳細を展開または折りたたむ",
       "removeModel": "モデルを削除",
-      "modelsHint": "現在のプロバイダーとして有効にすると、最初のモデルが Hermes のデフォルトモデルになります。",
+      "modelsHint": "デフォルトに設定すると、最初のモデルが Hermes のデフォルトモデルになります。",
       "rateLimitDelay": "リクエスト間隔（秒）",
-      "rateLimitDelayHint": "連続したリクエスト間の最小待機秒数（任意）。空欄の場合は制限なし。"
+      "rateLimitDelayPlaceholder": "空欄で制限なし"
     },
     "webui": {
       "offline": "Hermes Web UI が起動していません。まず `hermes dashboard` を実行してください。",
@@ -3820,8 +3454,7 @@
       "launchConfirmMessage": "ターミナルを開いて `hermes dashboard` を実行しますか？\n\n起動完了後、ブラウザが自動的に開きます。\n\nターミナルに `hermes` が見つからない、または web 依存が不足するというエラーが表示される場合は、まず次を実行してください：\npip install hermes-agent[web]",
       "launchConfirmAction": "ターミナルを開いて起動",
       "launching": "ターミナルで hermes dashboard を起動しました。",
-      "launchFailed": "ターミナルを開けませんでした",
-      "open": "Hermes Web UI を開く"
+      "launchFailed": "ターミナルを開けませんでした"
     },
     "memory": {
       "disabledHint": "再度有効化するまで Hermes はこの記憶をスキップします",
@@ -3971,18 +3604,14 @@
       "addSuccess": "リポジトリ {{owner}}/{{name}} を追加しました。検出スキル: {{count}} 件",
       "addFailed": "追加に失敗しました",
       "removeSuccess": "リポジトリ {{owner}}/{{name}} を削除しました",
-      "skillCount": "{{count}} 件のスキルを検出",
-      "description": "GitHub / GitLab / Gitea のスキルリポジトリソースを追加または削除します",
-      "path": "スキルパス"
+      "skillCount": "{{count}} 件のスキルを検出"
     },
     "installedSearchAriaLabel": "インストール済みスキルを検索",
     "skillssh": {
       "installs": "{{count}} インストール",
       "loading": "skills.sh を検索中...",
       "error": "skills.sh の検索に失敗しました",
-      "poweredBy": "Powered by skills.sh",
-      "searchPlaceholder": "skills.sh を検索（2文字以上）...",
-      "noResults": "\"{{query}}\" に該当するスキルがありません"
+      "poweredBy": "Powered by skills.sh"
     },
     "importSuccess": "{{count}} 件のスキルをインポートしました",
     "noUnmanagedFound": "インポートするスキルが見つかりませんでした。すべてのスキルは CC Switch で管理されています。",
@@ -4002,19 +3631,14 @@
       "deleteConfirmTitle": "バックアップを削除",
       "deleteConfirmMessage": "スキルバックアップ「{{name}}」を削除しますか？この操作は元に戻せません。",
       "success": "スキル {{name}} をバックアップから復元しました",
-      "failed": "バックアップからの復元に失敗しました",
-      "button": "バックアップから復元",
-      "description": "Skills バックアップを選択して、ローカルにファイルを復元し、現在の一覧へ戻します。",
-      "path": "バックアップパス"
+      "failed": "バックアップからの復元に失敗しました"
     },
     "installFromZip": {
       "noSkillsFound": "ZIP ファイルにスキルが見つかりません（SKILL.md が必要です）",
       "skippedTitle": "{{count}} 個の Skill をスキップ：フォルダ名が使用中",
       "allSkipped": "インストールしませんでした：ZIP 内の {{count}} 個の Skill のフォルダ名はすべて使用中です",
       "skippedItem": "{{directory}}（{{name}} が使用中）",
-      "skippedBody": "{{list}}。ZIP 内のバージョンを使うには、先に同名の Skill をアンインストールしてください。",
-      "button": "ZIP からインストール",
-      "installing": "インストール中..."
+      "skippedBody": "{{list}}。ZIP 内のバージョンを使うには、先に同名の Skill をアンインストールしてください。"
     },
     "moreActions": "Skills のその他の操作",
     "storageSheet": {
@@ -4022,7 +3646,7 @@
       "open": "保存と同期",
       "resync": "今すぐ再同期",
       "resyncing": "再同期中…",
-      "resyncHint": "変更はこの後に有効化または更新した Skill にのみ適用されます。有効な Skill も現在の方式に切り替えるには「今すぐ再同期」を押してください。",
+      "resyncHint": "有効な Skill は、再同期してから現在の方式に切り替わります。",
       "resyncDone": "現在の方式で Skill を各アプリに再同期しました",
       "resyncPartial": "{{count}} 個のアプリで同期が完了しませんでした：{{apps}}",
       "resyncSkillItem": "{{directory}}：{{error}}",
@@ -4042,68 +3666,11 @@
       "syncTitle": "各アプリへの同期方式",
       "syncAuto": "自動：シンボリックリンクを優先し、失敗したらコピー（推奨）",
       "syncSymlink": "シンボリックリンクのみ",
-      "syncSymlinkDesc": "Windows で開発者モードがオフのときはディレクトリ ジャンクション（junction）を使います（管理者権限は不要）",
+      "syncSymlinkDesc": "開発者モードがオフのときはディレクトリ ジャンクション（junction）を使います",
       "syncCopy": "コピーのみ",
-      "syncCopyDesc": "ディスク容量を多く使い、更新のたびにコピーし直します",
-      "moveHint": "場所を切り替えると {{count}} 個の Skill を移動します。"
+      "syncCopyDesc": "ディスク容量を多く使い、更新のたびにコピーし直します"
     },
-    "updatesIncomplete": "更新は見つかりませんでしたが、{{count}} 個のリポジトリを読み込めませんでした",
-    "manage": "Skills",
-    "title": "Skills 管理",
-    "description": "人気リポジトリからスキルを探してインストールし、Claude Code/Codex/Gemini を拡張",
-    "refresh": "更新",
-    "refreshing": "更新中...",
-    "repoManager": "リポジトリ管理",
-    "count": "{{count}} 個のスキル",
-    "empty": "スキルがありません",
-    "emptyDescription": "スキルリポジトリを追加して探索してください",
-    "installed": "インストール済み",
-    "installing": "インストール中...",
-    "uninstalling": "アンインストール中...",
-    "view": "表示",
-    "noDescription": "説明なし",
-    "loadFailed": "読み込みに失敗しました",
-    "installSuccess": "スキル {{name}} をインストールしました",
-    "uninstallFailed": "アンインストールに失敗しました",
-    "updating": "更新中...",
-    "updateAll": "すべて更新 ({{count}})",
-    "updatingAll": "更新中...",
-    "search": "スキルを検索",
-    "searchPlaceholder": "スキル名またはリポジトリで検索...",
-    "installedSearchPlaceholder": "インストール済みスキルの名前、説明、リポジトリを検索...",
-    "noInstalledSearchResults": "検索に一致するインストール済みスキルがありません",
-    "searchSource": {
-      "repos": "リポジトリ",
-      "skillssh": "skills.sh"
-    },
-    "filter": {
-      "placeholder": "状態で絞り込み",
-      "all": "すべて",
-      "installed": "インストール済み",
-      "uninstalled": "未インストール",
-      "repo": "リポジトリで絞り込み"
-    },
-    "noResults": "一致するスキルが見つかりませんでした",
-    "noInstalled": "インストールされたスキルがありません",
-    "noInstalledDescription": "リポジトリからスキルを発見してインストールするか、既存のスキルをインポートしてください",
-    "discover": "スキルを発見",
-    "import": "既存をインポート",
-    "importDescription": "CC Switch 統合管理にインポートするスキルを選択してください",
-    "importSelected": "選択をインポート ({{count}})",
-    "unmanagedAvailable": "インポート可能なスキルがあります",
-    "foundIn": "発見場所",
-    "local": "ローカル",
-    "uninstallConfirm": "「{{name}}」をアンインストールしますか？すべてのアプリからこのスキルが削除され、削除前にローカルバックアップが自動作成されます。",
-    "uninstallInMainPanel": "メインパネルからスキルをアンインストールしてください",
-    "notFound": "スキルが見つかりません",
-    "apps": {
-      "claude": "Claude",
-      "codex": "Codex",
-      "gemini": "Gemini",
-      "opencode": "OpenCode",
-      "openclaw": "OpenClaw"
-    },
-    "backToInstalled": "インストール済みに戻る"
+    "updatesIncomplete": "更新は見つかりませんでしたが、{{count}} 個のリポジトリを読み込めませんでした"
   },
   "deeplink": {
     "confirmImport": "プロバイダーのインポートを確認",
@@ -4136,7 +3703,6 @@
     "notes": "メモ",
     "import": "インポート",
     "importing": "インポート中...",
-    "warning": "インポート前に内容を確認してください。後から一覧で編集・削除できます。",
     "providerEnabledWarning": "インポート後すぐにこのプロバイダーへ切り替わり、クライアントのリクエストは上記のエンドポイントに送られます",
     "apiFormat": "API 形式",
     "switchAfterImport": "インポート後にこのプロバイダーへ切り替える",
@@ -4202,8 +3768,7 @@
       "privateEndpoint": "このアドレスはローカルホストまたは内部ネットワークを指しています。自分で立てたローカルサービス以外はインポートしないでください。",
       "shellCommand": "この設定はシェル経由でコマンド全体を実行します。実際に動作する内容は引数にあります。1 行ずつ確認してください。",
       "mcpDangerousField": "この MCP 設定には、ホストの環境変数の読み取り（bearer_token_env_var、env_http_headers、env_vars など）、ヘルパーコマンドの実行（http_headers_helper）、または作業ディレクトリの変更（cwd）を行える高リスク項目が含まれています。完全に信頼できる提供元の場合のみインポートしてください。"
-    },
-    "icon": "アイコン"
+    }
   },
   "iconPicker": {
     "search": "アイコンを検索",
@@ -4234,20 +3799,13 @@
       "tooLarge": "画像が 2 MB を超えています",
       "decodeFailed": "この画像を読み込めませんでした。別の画像をお試しください",
       "dimensions": "画像が大きすぎます（幅・高さは 4096 ピクセル以下）"
-    },
-    "category": {
-      "cloud": "クラウドプラットフォーム",
-      "tool": "開発ツール",
-      "other": "その他"
     }
   },
   "providerIcon": {
     "selectIcon": "アイコンを選択",
     "clickToChange": "クリックでアイコンを変更",
     "clickToSelect": "クリックでアイコンを選択",
-    "change": "アイコンを変更",
-    "label": "アイコン",
-    "preview": "プレビュー"
+    "change": "アイコンを変更"
   },
   "migration": {
     "success": "設定の移行が完了しました",
@@ -4258,25 +3816,14 @@
   "health": {
     "operational": "正常",
     "degraded": "低下",
-    "circuitOpen": "サーキットオープン",
-    "failed": "失敗",
-    "consecutiveFailures": "{{count}} 回連続失敗"
+    "circuitOpen": "サーキットオープン"
   },
   "failover": {
     "enabled": "{{app}} フェイルオーバーが有効になりました",
     "disabled": "{{app}} フェイルオーバーが無効になりました",
     "toggleFailed": "操作に失敗しました: {{detail}}",
     "queueAddFailed": "キューへの追加に失敗しました: {{detail}}",
-    "queueRemoveFailed": "キューからの削除に失敗しました: {{detail}}",
-    "inQueue": "キュー内",
-    "addQueue": "追加",
-    "priority": {
-      "tooltip": "フェイルオーバー優先度 {{priority}}"
-    },
-    "tooltip": {
-      "enabled": "{{app}} フェイルオーバーが有効\nキューの優先度（P1→P2→...）で使用します",
-      "disabled": "{{app}} フェイルオーバーを有効にする\nキューの P1 に即時切替し、失敗時は次を順に試行します"
-    }
+    "queueRemoveFailed": "キューからの削除に失敗しました: {{detail}}"
   },
   "proxy": {
     "settings": {
@@ -4285,77 +3832,12 @@
         "saveFailed": "保存に失敗しました: {{error}}"
       },
       "invalidPort": "無効なポートです。1024〜65535 の数値を入力してください",
-      "invalidAddress": "無効なアドレスです。IPv4（例: 127.0.0.1）、IPv6（例: ::1）、または localhost を入力してください",
-      "title": "ルーティングサービス設定",
-      "description": "ローカルルーティングサーバーのリッスンアドレス、ポート、実行パラメータを設定します。保存後すぐに反映されます。",
-      "basic": {
-        "title": "基本設定",
-        "description": "ルーティングサービスのリッスンアドレスとポートを設定します。"
-      },
-      "advanced": {
-        "title": "詳細パラメータ",
-        "description": "リクエストの安定性とログ記録を制御します。"
-      },
-      "timeout": {
-        "title": "タイムアウト設定",
-        "description": "ストリーミングと非ストリーミングリクエストのタイムアウトを設定します。"
-      },
-      "fields": {
-        "listenAddress": {
-          "label": "リッスンアドレス",
-          "placeholder": "127.0.0.1",
-          "description": "ルーティングサーバーがリッスンするIPアドレス（推奨: 127.0.0.1）"
-        },
-        "listenPort": {
-          "label": "リッスンポート",
-          "placeholder": "15721",
-          "description": "ルーティングサーバーがリッスンするポート番号（1024 ~ 65535）"
-        },
-        "maxRetries": {
-          "label": "最大リトライ回数",
-          "placeholder": "3",
-          "description": "リクエスト失敗時のリトライ回数（0 ~ 10）"
-        },
-        "requestTimeout": {
-          "label": "リクエストタイムアウト（秒）",
-          "placeholder": "0（無制限）または 300",
-          "description": "単一リクエストの最大待機時間（0 = 無制限、または 10 ~ 600 秒）"
-        },
-        "enableLogging": {
-          "label": "リクエスト使用量を記録",
-          "description": "ルーティングリクエストの使用量と状態をローカル統計データベースに保存"
-        },
-        "streamingFirstByteTimeout": {
-          "label": "ストリーミング初回バイトタイムアウト（秒）",
-          "description": "最初のデータチャンクを待つ最大時間"
-        },
-        "streamingIdleTimeout": {
-          "label": "ストリーミングアイドルタイムアウト（秒）",
-          "description": "データチャンク間の最大間隔"
-        },
-        "nonStreamingTimeout": {
-          "label": "非ストリーミングタイムアウト（秒）",
-          "description": "非ストリーミングリクエストの総タイムアウト"
-        }
-      },
-      "actions": {
-        "save": "設定を保存"
-      },
-      "configSaved": "ルーティング設定を保存しました",
-      "configSaveFailed": "設定の保存に失敗しました",
-      "restartRequired": "アドレスまたはポートの変更を反映するにはルーティングサービスの再起動が必要です"
+      "invalidAddress": "無効なアドレスです。IPv4（例: 127.0.0.1）、IPv6（例: ::1）、または localhost を入力してください"
     },
     "takeover": {
       "enabled": "{{app}} ルーティング有効",
       "disabled": "{{app}} ルーティング無効",
-      "failed": "ルーティングの切り替えに失敗しました: {{detail}}",
-      "ariaLabel": "{{appLabel}} ローカルルーティング",
-      "hint": "ルーティングするアプリを選択します。有効にすると、そのアプリのリクエストはローカルルーティング経由で転送されます",
-      "tooltip": {
-        "active": "{{appLabel}} がルーティング中 - {{address}}:{{port}}\nプロバイダを切り替えるとルートだけが変わり、直接接続のプロバイダはそのままです",
-        "broken": "{{appLabel}} がルーティング中ですが、ルーティングサービスが実行されていません",
-        "inactive": "{{appLabel}} のリクエストをローカルルーティング経由でルーティング"
-      }
+      "failed": "ルーティングの切り替えに失敗しました: {{detail}}"
     },
     "stackMode": {
       "enabled": "{{app}} を集約モードにしました",
@@ -4364,9 +3846,9 @@
         "authTitle": "Codex が以前のアカウントをキャッシュしている可能性があります。新しいログインを読み込むにはバックグラウンドサーバーを再起動してください",
         "title": "Codex が古いモデル一覧を使っているため、切り替え後のモデルが表示されません",
         "unverifiedTitle": "切り替え前から開いている Codex は、以前のアカウントやモデル一覧を使い続けている可能性があります",
-        "unverifiedHint": "CC Switch からはデスクトップ版やエディター拡張が起動中かどうか確認できません。開いていなければ、この通知を閉じてください。",
+        "unverifiedHint": "デスクトップ版もエディター拡張も開いていなければ、この通知を閉じてください。",
         "daemon": "CLI：codex を開き直すだけでは反映されません。バックグラウンドのデーモンを再起動する必要があります。",
-        "others": "デスクトップ版：完全に終了してから開き直してください（macOS では ⌘Q。ウィンドウを閉じるだけでは不十分です）。エディター拡張：エディターのウィンドウを開き直してください。",
+        "others": "デスクトップ版：完全に終了してから開き直します（macOS では ⌘Q）。エディター拡張：ウィンドウを開き直します。",
         "restart": "Codex デーモンを再起動",
         "restartDesktop": "Codex デスクトップを再起動",
         "confirmTitle": "Codex デーモンを再起動しますか？",
@@ -4375,40 +3857,37 @@
         "restarted": "Codex デーモンを再起動しました。codex を開き直して現在のアカウントとモデル一覧を読み込んでください",
         "notRunning": "Codex デーモンは動いていません。次に起動したときに現在のログインとモデル一覧が読み込まれます",
         "failed": "Codex デーモンの再起動に失敗しました：{{error}}"
-      },
-      "ariaLabel": "{{appLabel}} の集約モード"
+      }
     },
     "autoFailover": {
-      "info": "フェイルオーバーキューに複数のプロバイダーが設定されている場合、リクエストが失敗すると優先度順に試行します。プロバイダーが連続失敗のしきい値に達すると、サーキットブレーカーが開き、一時的にスキップされます。",
       "configSaved": "自動フェイルオーバー設定を保存しました",
       "configSaveFailed": "保存に失敗しました",
       "validationFailed": "以下のフィールドが有効範囲外です: {{fields}}",
       "retrySettings": "リトライとタイムアウト設定",
       "failureThreshold": "失敗しきい値",
-      "failureThresholdHint": "この回数連続で失敗するとサーキットブレーカーが開きます（推奨: 3-10）",
+      "failureThresholdHint": "推奨: 3–10",
       "timeout": "回復待ち時間（秒）",
-      "timeoutHint": "サーキットが開いた後、回復を試みるまでの待ち時間（推奨: 30-120）",
+      "timeoutHint": "推奨: 30–120",
       "circuitBreakerSettings": "サーキットブレーカー設定",
+      "circuitBreakerHelp": "連続失敗が失敗しきい値に達するか、最小リクエスト数に達した後でエラー率がしきい値を超えると、そのプロバイダーを一時的にスキップします。回復待ち時間の後に試行リクエストを通し、成功回数が回復成功しきい値に達すると復帰します。",
       "successThreshold": "回復成功しきい値",
-      "successThresholdHint": "半開状態でこの回数成功するとサーキットブレーカーが閉じます",
+      "successThresholdHint": "1–10",
       "errorRate": "エラー率しきい値 (%)",
-      "errorRateHint": "この値を超えるとサーキットブレーカーが開きます",
+      "errorRateHint": "0–100",
       "minRequests": "最小リクエスト数",
-      "minRequestsHint": "エラー率を計算する前の最小リクエスト数",
+      "minRequestsHint": "5–100",
       "maxRetries": "最大リトライ回数",
       "timeoutSettings": "タイムアウト設定",
       "streamingFirstByte": "ストリーミング最初のバイトタイムアウト",
       "streamingIdle": "ストリーミングアイドルタイムアウト",
       "nonStreaming": "非ストリーミングタイムアウト",
-      "maxRetriesHint": "リクエスト失敗時のリトライ回数（0-10）",
-      "streamingFirstByteHint": "最初のデータチャンクを待つ最大時間、範囲 1-120 秒、デフォルト 60 秒",
-      "streamingIdleHint": "データチャンク間の最大間隔、範囲 60-600 秒、0 で無効化（途中停止を防止）",
-      "nonStreamingHint": "非ストリーミングリクエストの合計タイムアウト、範囲 60-1200 秒、デフォルト 600 秒（10 分）"
+      "maxRetriesHint": "0–10",
+      "streamingFirstByteHint": "1–120 秒、デフォルト 60",
+      "streamingIdleHint": "60–600 秒、0 で無制限",
+      "nonStreamingHint": "60–1200 秒、デフォルト 600"
     },
     "logging": {
-      "failed": "ログ状態の切り替えに失敗しました",
-      "enabled": "ログ記録が有効になりました",
-      "disabled": "ログ記録が無効になりました"
+      "failed": "ログ状態の切り替えに失敗しました"
     },
     "server": {
       "started": "ルーティングサービスが開始されました - {{address}}:{{port}}",
@@ -4417,31 +3896,7 @@
       "stopFailed": "ルーティングサービスの停止に失敗しました: {{detail}}"
     },
     "stoppedWithRestore": "ルーティングサービスを停止し、すべてのアプリを直接接続に戻しました",
-    "stopWithRestoreFailed": "停止に失敗しました: {{detail}}",
-    "panel": {
-      "openSettings": "ルーティングサービスを設定",
-      "stats": {
-        "activeConnections": "アクティブ接続",
-        "totalRequests": "総リクエスト数",
-        "successRate": "成功率",
-        "uptime": "稼働時間"
-      }
-    },
-    "switchFailed": "切り替えに失敗しました: {{error}}",
-    "failover": {
-      "proxyRequired": "フェイルオーバーを設定するには、ルーティングサービスを先に起動する必要があります"
-    },
-    "failoverQueue": {
-      "title": "フェイルオーバーキュー",
-      "description": "各アプリのプロバイダーのフェイルオーバー順序を管理します",
-      "info": "自動フェイルオーバーを有効にすると、キューの優先度順（P1 優先）でプロバイダーを使用します。失敗時はキュー内の次のプロバイダーを順に試行します。",
-      "empty": "フェイルオーバーキューが空です。自動フェイルオーバーを有効にするにはプロバイダーを追加してください。",
-      "toggleEnabled": "有効/無効",
-      "addSuccess": "フェイルオーバーキューに追加しました",
-      "addFailed": "追加に失敗しました",
-      "removeSuccess": "フェイルオーバーキューから削除しました",
-      "toggleFailed": "状態の更新に失敗しました"
-    }
+    "stopWithRestoreFailed": "停止に失敗しました: {{detail}}"
   },
   "streamCheck": {
     "reachable": "{{providerName}} は接続可能 ({{responseTimeMs}}ms)",
@@ -4517,9 +3972,7 @@
     "savedAndSynced": "すべてのアプリに保存・同期されました",
     "savedButSyncFailed": "統合プロバイダーを保存しましたが、同期に失敗しました",
     "configJsonPreview": "設定 JSON プレビュー",
-    "configJsonPreviewHint": "以下は各アプリに同期される設定内容です（表示されているフィールドのみ上書きされ、他のカスタム設定は保持されます）",
-    "added": "統合プロバイダーを追加しました",
-    "hint": "クロスアプリ統合設定。Claude/Codex/Gemini に自動同期します"
+    "configJsonPreviewHint": "以下は各アプリに同期される設定内容です（表示されているフィールドのみ上書きされ、他のカスタム設定は保持されます）"
   },
   "omo": {
     "mainAgents": "メインエージェント",
@@ -4630,57 +4083,7 @@
       "designer": "モダンなレスポンシブデザイン、CSS/Tailwindの専門知識",
       "fixer": "コード実装、リファクタリング、テスト、検証",
       "council": "複数モデルの合議エージェント。複数の読み取り専用 councillor を並列実行し、master が最終回答を統合します。"
-    },
-    "editProfile": "OMO 設定を編集",
-    "newProfile": "新規 OMO 設定",
-    "profileName": "名前",
-    "noCustomAgents": "カスタムエージェントなし",
-    "globalConfig": "OMO グローバル設定",
-    "globalConfigShort": "OMO 設定",
-    "addProfile": "OMO プロバイダーを追加",
-    "disabledItems": "無効項目設定",
-    "profileCreated": "OMO 設定を作成しました",
-    "profileUpdated": "OMO 設定を更新しました",
-    "confirmDelete": "設定を削除",
-    "confirmDeleteMsg": "「{{name}}」を削除しますか？",
-    "profileDeleted": "設定を削除しました",
-    "imported": "「{{name}}」としてインポートしました",
-    "import": "インポート",
-    "global": "グローバル",
-    "empty": "OMO 設定がありません。+ 追加またはローカルからインポートしてください。",
-    "applied": "適用済み",
-    "apply": "適用",
-    "enable": "有効化",
-    "enabled": "有効中",
-    "selectPlaceholder": "選択してください...",
-    "clear": "クリア",
-    "clearWrapped": "(クリア)",
-    "selectEnabledModel": "設定済みモデルを選択",
-    "selectModelFirst": "先にモデルを選択",
-    "noVariantsForModel": "このモデルには思考レベルがありません",
-    "modelNamePlaceholder": "model-name",
-    "searchOrType": "検索またはカスタム値を入力...",
-    "noMatches": "一致する項目がありません",
-    "jsonInvalid": "{{field}} に無効な JSON が含まれています",
-    "importGlobalSuccess": "ローカルファイルからグローバル設定を読み込みました（未保存）",
-    "importGlobalFailed": "ローカルファイルの読み込みに失敗しました: {{error}}",
-    "saveGlobalConfig": "グローバル設定を保存",
-    "schemaUrl": "$schema",
-    "resetDefault": "デフォルトに戻す",
-    "sisyphusAgentConfig": "Sisyphus Agent 設定",
-    "disabledAgents": "Agents",
-    "disabledAgentsPlaceholder": "無効化する Agents",
-    "disabledMcps": "MCPs",
-    "disabledMcpsPlaceholder": "無効化する MCPs",
-    "disabledHooks": "Hooks",
-    "disabledHooksPlaceholder": "無効化する Hooks",
-    "disabledSkills": "Skills",
-    "disabledSkillsPlaceholder": "無効化する Skills",
-    "advancedLsp": "LSP 設定",
-    "advancedExperimental": "実験的機能",
-    "advancedBackgroundTask": "バックグラウンドタスク",
-    "advancedBrowserAutomation": "ブラウザ自動化",
-    "advancedClaudeCode": "Claude Code"
+    }
   },
   "subscription": {
     "title": "サブスクリプションクォータ",
@@ -4736,10 +4139,7 @@
     "expiredHint": "{{tool}}コマンドを実行してログインを更新してください",
     "expiredHintAccounts": "「アカウント」でこのアカウントに再ログインしてください",
     "queryFailed": "クエリに失敗しました",
-    "refresh": "更新",
-    "weeklyLimit": "週間",
-    "utilization": "{{value}}%",
-    "expired": "セッション期限切れ"
+    "refresh": "更新"
   },
   "nav": {
     "mainLabel": "メインナビゲーション",
@@ -4770,9 +4170,10 @@
     "plugins": "プラグイン"
   },
   "appsPage": {
-    "showInSidebar": "{{name}} をサイドバーに表示",
-    "enableApp": "{{name}} を有効にする",
-    "hiddenInSidebar": "サイドバーから隠されています。クリックで再表示",
+    "appState": "{{name}} の状態",
+    "stateEnabled": "有効",
+    "stateHidden": "非表示のみ",
+    "stateDisabled": "無効",
     "appEnabled": "{{name}} を有効にしました",
     "appDisabled": "{{name}} を無効にしました",
     "appDisabledDesc": "CC Switch はその設定を読み書きしなくなります。既存のデータと設定ファイルはそのまま残ります。",
@@ -4785,7 +4186,7 @@
     "checkUpdates": "更新を確認",
     "moreActions": "その他の操作",
     "sortByName": "名前順に並べ替え",
-    "manualCommands": "インストールコマンド",
+    "manualCommands": "インストール方法",
     "installCommandApp": "アプリを検索",
     "installAppNotFound": "一致するアプリがありません",
     "installOfficialSite": "公式サイト",
@@ -4803,7 +4204,6 @@
     "installDownload": "公式ドキュメント",
     "installManagerMissing": "{{manager}} または実行環境が PATH に見つかりません",
     "installAlreadyInstalled": "インストール済み",
-    "installedFromOfficialClient": "公式クライアント",
     "installDownloadChina": "中国本土サイト",
     "installDownloadGlobal": "国際サイト",
     "installWslDetectionHint": "WSL を選ぶと Linux のコマンドが表示されます。WSL で検出するには、設定でこのツールの WSL 設定ディレクトリを指定してください。",
@@ -4812,21 +4212,19 @@
     "installManualUpdate": "このアプリを更新するには、元のインストーラーまたはパッケージマネージャーを使用してください。",
     "installPrereleaseUpdate": "元のプレリリースチャンネルから更新してください。チャンネルの切り替えを防ぐため、安定版のインストールコマンドは表示しません。",
     "installDownloadRequired": "このプラットフォーム向けのダウンロード方法は、公式ページで確認してください。",
-    "opencodeV2Notice": "OpenCode は公式に v2（@opencode/cli）へ移行しました。v1（opencode-ai）をお使いの場合や新規導入時は、公式移行ガイドに沿って v2 へ移行してください（opencode コマンドの競合を避けるため、先に v1 をアンインストールしてください）。",
+    "opencodeV2Notice": "OpenCode は v2（@opencode/cli）へ移行しました。v2 を入れる前に v1 をアンインストールしてください。そのままだと opencode コマンドが競合します。",
     "opencodeV2MigrationGuide": "v2 移行ガイド",
     "columnApp": "アプリ",
     "sectionInstalled": "インストール済み · {{count}}",
     "sectionNotInstalled": "未インストール · {{count}}",
     "dragHandle": "ドラッグして {{name}} の順序を変更",
     "columnVersion": "バージョン",
-    "columnVisible": "有効",
-    "visibleHelp": "オフにすると、CC Switch はこのアプリを管理しなくなります。サイドバー、トレイメニュー、MCP / Skills のアプリ列、プロンプトとセッションのアプリ選択に表示されなくなり、CC Switch はその設定ファイルを読み書きせず、セッション使用量も取り込みません。プロバイダーや MCP などのデータはそのまま残り、アプリ自身の設定ファイルも変更されません。オンに戻すと同期を再開します。ルーティングモードのアプリは先に直接接続へ戻されます。",
+    "columnVisible": "状態",
+    "visibleHelp": "有効：サイドバーに表示し、設定を同期します。非表示のみ：サイドバー、トレイ、各機能ページには表示されませんが、同期は続きます。無効：同じく表示されず、CC Switch はその設定を読み書きせず、使用量も取り込みません。既存のデータと設定ファイルはそのまま残り、有効に戻すと同期を再開します。ルーティングモードのアプリは先に直接接続へ戻されます。",
     "desktopHelp": "「インストール」から Claude Desktop の利用可能なインストール方法を確認できます。CC Switch は設定ファイル経由で接続します。",
     "workbuddyHelp": "WorkBuddy はデスクトップアプリのため、ここからインストールや更新はできません（アプリ自身が更新します）。CC Switch は選択したエディションの設定ファイル（~/.workbuddy/models.json または ~/.workbuddy-ai/models.json）経由で連携します。",
-    "agyDesktopHelp": "Antigravity デスクトップアプリは自動で更新されるため、ここではインストールやアンインストールはできません。~/.gemini/config 以下の MCP・Skills・プロンプト設定を Antigravity CLI と共有し、サイドバーの Antigravity 項目も共通です。この項目の表示は、上の Antigravity CLI の行のスイッチで切り替えます。インストーラーを使わずに導入した場合（展開したフォルダーから直接起動するなど）は「検出されませんでした」と表示されることがありますが、設定には影響しません。",
-    "grokBuildDesktopHelp": "Grok Build Desktop は自動で更新されるため、ここではインストールやアンインストールはできません。サイドバーでは Grok Build CLI と同じ Grok Build の項目を共有し、表示するかどうかは上の Grok Build 行のスイッチで切り替えます。ログインアカウントは認証センターで切り替えられ、プロバイダーで同期をオンにすると URL と API キーも書き込まれます。MCP とプラグインも同期され、Skills は CLI と共用です。インストーラーを使わずに導入した場合は「検出されませんでした」と表示されることがありますが、設定には影響しません。",
-    "dshDesktopHelp": "DeepSeek Harness デスクトップアプリは同梱の dsh CLI とともに自動で更新されるため、ここではインストールやアンインストールはできません。~/.dsh 以下の設定・MCP・Skills・プロンプトを DeepSeek Harness CLI と共有し、サイドバーの DeepSeek Harness 項目も共通です。この項目の表示は、上の DeepSeek Harness の行のスイッチで切り替えます。インストーラーを使わずに導入した場合（展開したフォルダーから直接起動するなど）は「検出されませんでした」と表示されることがありますが、設定には影響しません。",
-    "opencodeDesktopHelp": "OpenCode デスクトップアプリは同梱の opencode-cli とともに自動で更新されるため、ここではインストールやアンインストールはできません。~/.config/opencode 以下の設定・MCP・Skills・プロンプトを OpenCode CLI と共有し、サイドバーの OpenCode 項目も共通です。この項目の表示は、上の OpenCode の行のスイッチで切り替えます。インストーラーを使わずに導入した場合（展開したフォルダーから直接起動するなど）は「検出されませんでした」と表示されることがありますが、設定には影響しません。",
+    "grokBuildDesktopHelp": "デスクトップアプリは自動で更新されるため、ここではインストールやアンインストールはできません。サイドバーの項目の表示は、上の Grok Build 行の「状態」メニューで切り替えます。アカウントは認証センターで切り替え、URL と API キーはプロバイダーで同期をオンにすると書き込まれます。「検出されませんでした」と表示されても設定には影響しません。",
+    "companionDesktopHelp": "デスクトップアプリは自動で更新されるため、ここではインストールやアンインストールはできません。設定とサイドバーの項目はCLI と共通で、表示は上の行の「状態」メニューで切り替えます。「検出されませんでした」と表示されても設定には影響しません。",
     "zcodeHelp": "ZCode はデスクトップアプリのため、ここからインストールやアップグレードはできません。ZCode 自身が更新します。CC Switch は設定ファイル（~/.zcode/v2/provider_config.json）経由で接続します。",
     "desktopUnsupported": "このシステムには対応していません",
     "desktopConnected": "接続済み",
@@ -4862,6 +4260,7 @@
     "installSourceUnknown": "インストール元不明",
     "desktopInstallation": "デスクトップアプリ",
     "detectedInstalled": "インストール済み",
+    "bundledCli": "同梱 CLI",
     "bundledCliVersion": "同梱 CLI {{version}}",
     "updateNeedsNode": "{{version}} には Node {{required}} が必要ですが、このインストールは Node {{current}} で動いています。先に Node を更新してください。",
     "toolQueued": "順番待ち中（前のアプリの完了待ち）",
@@ -4908,18 +4307,20 @@
     "moreRouteSettings": "その他のルーティング設定",
     "stackSettings": {
       "title": "集約設定",
-      "subagentDescription": "サブエージェントは既定でメインモデルに従います。集約内のモデルを選ぶと、メインエージェントが起動するサブエージェントは既定でそのモデルを使います（起動時にメインエージェントがモデルを指定した場合を除く）。Codex の再起動は不要で、新しく開いた会話から反映されます。開いたままの会話は以前の設定のままです。",
+      "subagentDescription": "Codex の再起動は不要で、新しく開いた会話から反映されます。",
       "subagentModel": "サブエージェントのモデル",
+      "subagentModelHelp": "メインエージェントが起動するサブエージェントは既定でこのモデルを使います（起動時にメインエージェントがモデルを指定した場合を除く）。",
       "followMain": "メインモデルに従う",
       "subagentEffort": "サブエージェントの推論強度",
       "effortModelDefault": "モデルの既定",
       "effortModelDefaultNamed": "モデルの既定（{{effort}}）",
       "unavailableOption": "{{model}}（集約から外れています）",
-      "unavailable": "選択したモデルは集約に含まれなくなったため（プロバイダーの削除またはモデルの公開停止）、サブエージェントは一時的にメインモデルに従います。再び追加すると自動で戻ります。",
+      "unavailable": "選択したモデルは集約に含まれなくなったため、サブエージェントは一時的にメインモデルに従います。再び追加すると自動で戻ります。",
       "noModels": "集約で公開されているモデルがまだありません。先にプロバイダーを集約に追加してください。",
-      "classicOff": "サブエージェントがメインと別のプロバイダーで動く場合、Codex の新しいサブエージェントツールはタスクを暗号化し、メイン側のプロバイダーしか読めず、サブエージェントにタスクが届きません。下の「集約モードでサブエージェントにクラシックツールを使う」を必ずオンにしてください。",
+      "classicOff": "サブエージェントがメインと別のプロバイダーだとタスクが届きません。下のクラシックツールのスイッチをオンにしてください。",
       "autoReviewModel": "自動承認モデル",
-      "autoReviewDescription": "Codex の自動承認（Approve for me）が有効なとき、操作を許可するかどうかの判断に使うモデルです。集約内の他のプロバイダーのモデルも選べます。変更後は Codex を再起動してください。",
+      "autoReviewDescription": "Codex の自動承認（Approve for me）が有効なとき、操作を許可するかどうかの判断に使うモデルです。集約内の他のプロバイダーのモデルも選べます。",
+      "autoReviewRestartNote": "変更後は Codex を再起動してください。",
       "autoReviewDefaultOfficial": "公式 Auto Review（既定）",
       "autoReviewDefaultMain": "メインモデル自身が承認（既定）",
       "autoReviewUnavailable": "選択したモデルは集約に含まれなくなったため（プロバイダーの削除またはモデルの公開停止）、承認は一時的に既定のモデルを使います。再び追加すると自動で戻ります。",
@@ -4953,7 +4354,7 @@
       "stackValue": "{{name}} · ほか {{count}} 社、{{models}} モデル"
     },
     "activate": {
-      "viewing": "「{{view}}」を表示中です。{{app}} は現在{{active}}です。",
+      "viewing": "{{app}} は現在{{active}}です。",
       "route": "ルーティングを開始",
       "stack": "集約に切り替え",
       "direct": "直接接続に戻す"
@@ -4963,7 +4364,7 @@
       "startService": "サービスを起動",
       "backToDirect": "直接接続に戻す",
       "officialLoginPaused": "Codex の公式ログインを一時停止中です",
-      "officialLoginPausedBody": "公式モデルは使えず、Codex のサイドバー「プロジェクト」にある既存のセッションは一時的に表示されません。公式クォータが回復したら「公式ログインを再開」をクリックし、Codex を完全に終了して開き直してください。",
+      "officialLoginPausedBody": "公式モデルは使えず、Codex の既存のセッションは一時的に表示されません。クォータが回復したら公式ログインを再開してください。",
       "resumeOfficialLogin": "公式ログインを再開",
       "attachFailed": "前回の{{mode}}モードに再接続できなかったため、{{app}} は直接接続に戻りました。",
       "agyAdminGateway": "システム全体の Antigravity 設定が、CC Switch の設定を上書きします。",
@@ -5006,9 +4407,9 @@
       "stackNoteEmpty": "ほかのプロバイダーはまだ追加されていないため、切り替え後は既定のプロバイダーだけです。あとで「集約」タブで追加できます。",
       "stackNoteNoFailover": "集約ではフェイルオーバーしません。キューと設定は保持され、ルーティングに戻すと復元されます。",
       "stackNoteRestartCodex": "{{app}} を再起動すると集約したモデルが表示されます。デスクトップ版は完全に終了してから開き直してください。",
-      "stackSubagentLead": "サブエージェントは既定でメインモデルに従います。集約内のモデルを選ぶこともできます（あとから「集約設定」でいつでも変更できます）。",
-      "leaveStackNote": "ccs- で始まる集約モデルは /model から消えます。集約リストは残り、集約に戻すと復活します。そのどれかを使用中なら、/model で通常のモデルに切り替えてください。",
-      "desktopLeaveStackNote": "集約モデルは再起動後に Claude Desktop のモデル一覧から外れます。集約リストは残り、集約に戻すと復活します。そのどれかを使用中なら、通常のモデルに切り替えてください。",
+      "stackSubagentHelpNote": "あとから「集約設定」でいつでも変更できます。",
+      "leaveStackNote": "ccs- で始まる集約モデルは /model から消えます。使用中なら通常のモデルに切り替えてください。集約リストは残ります。",
+      "desktopLeaveStackNote": "集約モデルは再起動後に Claude Desktop のモデル一覧から外れます。使用中なら通常のモデルに切り替えてください。集約リストは残ります。",
       "exitTitle": "{{app}} を「{{from}}」から直接接続に戻しますか？",
       "exitLead": "{{app}} は {{provider}} に直接接続し、リクエストは CC Switch を経由しなくなります。",
       "exitNoteFile": "{{file}} のアドレスとキーを {{provider}} のものに書き戻します。ほかの設定は変わりません。",
@@ -5023,8 +4424,7 @@
       "routeAndUse": "ルーティングを開始して使う",
       "agyStackNoteMembers": "{{names}} の計 {{count}} 個のモデルが、ccs- プレフィックス付きで Antigravity のモデル選択に表示されます。",
       "agyStackNoteOtherProtocol": "{{names}} はデフォルトとプロトコルが異なるため、モデルは公開されません。リストには残ります。",
-      "agyLeaveStackNote": "ccs- で始まる集約モデルは Antigravity のモデル選択から消えます。集約リストは削除されず、集約モードに戻すと復活します。そのいずれかを使用中なら、通常のモデルに切り替えてください。",
-      "needsRouteFeatureOff": "「ルーティング」は現在オフです。続けると先にオンにします。",
+      "agyLeaveStackNote": "ccs- で始まる集約モデルは Antigravity のモデル選択から消えます。使用中なら通常のモデルに切り替えてください。集約リストは残ります。",
       "turnOnRouteAndUse": "ルーティングをオンにして使う"
     },
     "help": {
@@ -5032,8 +4432,7 @@
       "direct": "直接接続：CC Switch はリクエストに一切関与せず、クライアントが選んだプロバイダーに直接つながる、最もネイティブな使い方です。",
       "route": "ルーティング：リクエストはこのマシンの CC Switch を経由し、プロバイダーのホットスイッチ、フェイルオーバー、フォーマット変換などの高度な機能が使えます。",
       "stack": "集約：複数のプロバイダーのモデルが /model に並び、クライアント内でシームレスに切り替えられます。"
-    },
-    "activeTitle": "{{mode}}が有効"
+    }
   },
   "providerCard": {
     "status": {
@@ -5069,8 +4468,7 @@
       "noModels": "モデルなし",
       "hermesManaged": "Hermes 管理",
       "defaultModel": "既定モデル {{model}}",
-      "otherProtocol": "プロトコルが異なる",
-      "direct": "直接接続"
+      "otherProtocol": "プロトコルが異なる"
     },
     "reason": {
       "noRoute": "公式サブスクリプションはルーティングを通りません。直接接続に戻すと使えます。",
@@ -5129,7 +4527,6 @@
     "port": "待ち受けポート",
     "saveAndRestart": "保存してサービスを再起動",
     "clientHost": "接続先アドレス",
-    "clientHostHint": "クライアントの接続先。空欄なら待ち受けアドレス",
     "clientHostInvalid": "クライアントから到達できる IP アドレスまたはホスト名を入力してください",
     "clientHostHelp": "CC Switch がクライアント設定（Claude Desktop のゲートウェイ URL を含む）に書き込むホストです。空欄の場合は待ち受けアドレスから決まります。クライアントがループバックでこのマシンに届かない場合に設定します。例：WSL2（NAT モード）内の Claude Desktop セッションでは、待ち受けアドレスを 0.0.0.0 にし、WSL から到達できる Windows の IP（vEthernet (WSL) アダプターのアドレスなど）を入力し、ファイアウォールでポートを許可してください。",
     "logging": "リクエストの使用量を記録",
@@ -5146,6 +4543,7 @@
     "failoverHelp": "ここでは各アプリのタイムアウト・再試行・サーキットブレーカーを調整します。キューは各アプリページの「ルーティング」タブで管理します。"
   },
   "quota": {
+    "percent": "{{value}}%",
     "tierShort": "{{label}} {{value}}%",
     "tierLeft": "{{label}} 残り {{value}}%",
     "tierUsedUp": "{{label}} 使い切り",
@@ -5234,7 +4632,7 @@
     },
     "ompDiscovery": {
       "title": "Oh My Pi が実際に読み込む範囲",
-      "help": "Oh My Pi は ~/.omp/agent 自身の設定に加え、他の Agent のディレクトリ（Claude の ~/.claude、Codex の ~/.codex など）からも MCP サーバー、スキル、コマンド、フック、ルール、設定を発見します。Oh My Pi の実際の読み込み内容を CC Switch の表示と一致させるには、~/.omp/agent/config.yml の disabledProviders で不要な発行元を無効化してください（id はドキュメント準拠：claude、codex、gemini、opencode、github、agents など）。",
+      "help": "Oh My Pi は他の Agent のディレクトリ（~/.claude、~/.codex など）も読み取るため、ここでチェックしていない項目も有効になることがあります。特定の読み取り元を無効にするには、~/.omp/agent/config.yml の disabledProviders にその id（claude、codex、gemini など）を書きます。",
       "docsLink": "Oh My Pi に他の Agent の設定を読み込ませない方法"
     }
   },
@@ -5243,7 +4641,6 @@
       "available": "この端末に CC Switch で管理されていない MCP が {{count}} 件あります。",
       "review": "確認して取り込む",
       "ignore": "無視",
-      "readOnly": "検出はアプリのユーザー設定を読み取るだけです。インポートを選ぶまで管理対象には追加しません。",
       "partial": "次のアプリの MCP 設定を読み取れませんでした：{{apps}}。ほかの設定は確認済みです。",
       "failed": "ローカル MCP 設定を確認できませんでした。",
       "retry": "再確認",
@@ -5304,6 +4701,7 @@
     "deleteBodyApps": "CC Switch と {{apps}} の設定ファイルからこの項目を削除します。元に戻せません。",
     "deleteBody": "CC Switch からこの項目を削除します。元に戻せません。",
     "toast": {
+      "authIgnored": "{{app}} は一部の認証フィールドを無視します：{{ids}}",
       "written": "{{app}} に書き込みました",
       "rowAllOn": "{{id}} を全 {{count}} アプリで有効化しました",
       "rowAllOff": "{{id}} をすべてのアプリでオフにしました",
@@ -5418,9 +4816,11 @@
       "writeToHelpTitle": "各アプリへの書き込み方",
       "writeToHelp": "同じ設定をチェックした各アプリにそのまま書き込みます。アプリごとに引数を変えたいときは、そのアプリだけの項目を別に作ってください。MiniMax Code は接続項目だけを置き換え、mcp.json の他の項目は残します。",
       "sseAsHttpTitle": "{{apps}} は SSE に対応しておらず、HTTP として接続します",
-      "sseAsHttpBody": "{{apps}} は stdio と HTTP（Streamable HTTP）のみに対応しているため、この URL を HTTP サーバーとして接続します。サーバーが SSE のみの場合は接続できません。サーバーが Streamable HTTP にも対応していれば、HTTP に切り替えてください。",
+      "sseAsHttpBody": "サーバーが SSE のみの場合は接続できません。Streamable HTTP にも対応していれば、HTTP に切り替えてください。",
       "sseRejectedTitle": "{{apps}} は SSE に対応していません",
-      "sseRejectedBody": "これらのアプリは stdio と HTTP（Streamable HTTP）のみに対応しているため、保存時の書き込みが失敗します。HTTP に切り替えるか、これらのアプリのチェックを外してください。",
+      "sseRejectedBody": "保存時の書き込みが失敗します。HTTP に切り替えるか、これらのアプリのチェックを外してください。",
+      "authIgnoredTitle": "{{apps}} は一部の認証フィールドを無視します",
+      "authIgnoredBody": "{{fields}} はそのアプリでは使われません。それ以外の設定は通常どおり書き込まれます。サーバーに認証が必要な場合は、アプリ内でログインするか、静的な headers を設定してください。",
       "meta": "説明とリンク",
       "metaHint": "表示名・説明・タグ・ホームページ・ドキュメント",
       "displayName": "表示名",
@@ -5596,7 +4996,7 @@
       "submit": "{{count}} 件を取り込む"
     },
     "restore": {
-      "lead": "バックアップを選ぶとファイルを復元してリストに戻し、{{apps}} で有効にします（「見つける」の「インストール先」で決まります）。"
+      "lead": "復元後は {{apps}} で有効になります。"
     },
     "missing": {
       "title": "{{count}} 個の Skill のファイルが見つかりません",
@@ -5622,7 +5022,7 @@
   "pluginsPage": {
     "title": "プラグイン",
     "helpTitle": "プラグイン",
-    "help": "Claude Code、Codex、Grok Build、MiniMax Code、OpenClaw、Pi、Antigravity CLI のプラグインをインストール・有効化・削除します。CC Switch は各アプリ付属の CLI を実行するため、ターミナルでそのプラグインコマンドを使うのと同じ結果になります。Pi のプラグインは Pi パッケージで、カタログは npm から取得します。",
+    "help": "CC Switch は各アプリ付属の CLI を実行するため、ターミナルでそのプラグインコマンドを使うのと同じ結果になります。Pi のプラグインは Pi パッケージで、カタログは npm から取得します。",
     "appAria": "アプリ",
     "viewAria": "プラグインの表示",
     "viewInstalled": "インストール済み",
@@ -5672,6 +5072,8 @@
     "addMarketplaceBody": "GitHub の owner/repo、Git URL、またはローカルフォルダー（スラッシュ区切り、空白なし）。",
     "addMarketplaceWaiting": "マーケットプレイスのリポジトリをダウンロードしています。大きなリポジトリは数分かかることがあります（最長 5 分）。このウィンドウを閉じても構いません。完了したら通知します。",
     "sourceLabel": "ソース",
+    "sourcePlaceholder": "owner/repo、Git URL、またはローカルフォルダー",
+    "sourceHelp": "ローカルフォルダーのパスはスラッシュ区切りで、空白を含めないでください。",
     "removeMarketplace": "削除",
     "confirmUninstallTitle": "{{name}} をアンインストールしますか？",
     "confirmUninstallBody": "{{app}} からプラグインとキャッシュファイルを削除します。「見つける」から再インストールできます。",
@@ -5770,13 +5172,13 @@
       "copy": "コードをコピー",
       "copied": "コードをコピーしました。",
       "open": "認可ページを開く",
-      "note": "ブラウザで認可ページを開きました。完了するとここが自動で更新されます。{{service}} の利用規約にご注意ください。",
+      "note": "{{service}} の利用規約にご注意ください。",
       "browserNote": "ブラウザで {{service}} のログインページを開きました。ログインしてアクセスを許可すると、ここが自動で更新されます。",
       "reopen": "ログインページを再度開く",
       "copyLink": "ログインリンクをコピー",
       "linkCopied": "ログインリンクをコピーしました。",
       "linkNote": "ログインリンクをコピーしました。使いたいブラウザで開き、ログインしてアクセスを許可すると、ここが自動で更新されます。",
-      "linkCodeNote": "ログインリンクをコピーしました。使いたいブラウザで開いてコードを入力すると、ここが自動で更新されます。{{service}} の利用規約にご注意ください。"
+      "linkCodeNote": "ログインリンクをコピーしました。使いたいブラウザで開いてコードを入力してください。{{service}} の利用規約にご注意ください。"
     },
     "toast": {
       "added": "{{service}} アカウントを追加しました。",
@@ -5843,8 +5245,7 @@
         "detail": "クレジット残り {{remaining}} / 合計 {{total}}、使用済み {{used}}",
         "usedDetail": "今期の使用済みクレジット {{used}}",
         "refreshPending": "トークンは CodeBuddy による更新待ちです。このアカウントに切り替えて一度使ってから再確認してください。"
-      },
-      "login": "新しいアカウントでログイン"
+      }
     },
     "workbuddy": {
       "addedOn": "{{date}}に取り込み",
@@ -5868,7 +5269,7 @@
       "unrecognizedBody": "ログインファイルの形式が変わった可能性があり、まだ取り込めません。プロバイダー一覧で別のアカウントに切り替える前に、そのまま退避します。",
       "notImportedTitle": "{{app}} は現在 {{login}} でログインしています。まだここに取り込まれていません。",
       "alreadyTitle": "現在のアカウントはすでに一覧にあります（スナップショットを更新しました）",
-      "alreadyBody": "別のアカウントを追加するには：{{app}} を完全に終了し、「別のアカウントでログイン」をクリックします（CC Switch はこのコンピューター上で {{app}} をログイン画面で開くようにするだけで、サーバー側で現在のアカウントをログアウトしません）。{{app}} で別のアカウントにログインしてから、ここに戻って「アカウントを追加」をクリックしてください。",
+      "alreadyBody": "別のアカウントを追加するには、{{app}} を完全に終了してから「別のアカウントでログイン」をクリックします。現在のアカウントはサーバー側ではログアウトされません。",
       "signedOutTitle": "{{app}} はログインしていません",
       "signedOutBody": "{{app}} でログインしてから、ここに戻って「アカウントを追加」をクリックしてください。",
       "prepareNewLogin": "別のアカウントでログイン",
@@ -5882,13 +5283,7 @@
       "notInstalledBody": "{{app}}（{{dir}}）のインストールまたはログイン記録が見つかりません。インストールしてログインした後、ここに戻って「アカウントを追加」をクリックするか、「アプリ」ページでエディションを切り替えてください。",
       "preparedNewLoginEdition": "現在のアカウントを取り込みました。{{app}} はログイン画面で開きます。別のアカウントでログインすると、自動でアカウント一覧に表示されます。",
       "openEdition": "{{app}} を開く",
-      "editionHint": "{{edition}}のアカウントを管理しています。エディションは「アプリ」ページで切り替えます。",
-      "reauthPrepared": "WorkBuddy はログイン画面で開きます。{{login}} でログインすると、CC Switch が新しいログインでスナップショットを置き換えます。",
-      "reauthRunningTitle": "WorkBuddy が実行中のため、ログイン画面で開けません",
-      "reauthRunningBody": "WorkBuddy を完全に終了（メニューバー / トレイを含む）してから「再ログイン」をクリックするか、WorkBuddy で現在のアカウントからログアウトして {{login}} で再ログインしてください。CC Switch がスナップショットを自動で置き換えます。",
-      "runningTitle": "WorkBuddy が起動しています",
-      "runningBody": "アカウントを切り替える前や別のアカウントでログインする前に、WorkBuddy を完全に終了してください（メニューバー／トレイを含む）。終了しないと現在のログインが書き戻されます。",
-      "preparedNewLogin": "現在のアカウントを取り込みました。WorkBuddy はログイン画面で開きます。別のアカウントでログインすると、自動でアカウント一覧に表示されます。"
+      "editionHint": "{{edition}} · 「アプリ」ページで切り替え"
     },
     "claude": {
       "pasteSubmitted": "送信しました。ログインを完了しています…",
@@ -5915,7 +5310,7 @@
     },
     "grokbuildDesktop": {
       "addedOn": "{{date}} 保存",
-      "alreadyBody": "別のアカウントを追加するには、Grok Build Desktop を終了し、「別のアカウントでサインイン」をクリックします（この PC のログインだけを消去し、サーバー側からはサインアウトしません）。再び開いたデスクトップ版でサインインしてから、ここに戻って「アカウントを追加」をクリックしてください。",
+      "alreadyBody": "別のアカウントを追加するには、デスクトップ版を終了してから「別のアカウントでサインイン」をクリックします。この PC のログインだけを消去し、サーバー側からはサインアウトしません。",
       "alreadyTitle": "現在サインイン中のアカウントはすでに保存されています（スナップショットを更新しました）",
       "empty": "Grok Build Desktop アカウントがまだありません。先にデスクトップアプリでサインインしてから「アカウントを追加」をクリックしてください。",
       "importNow": "取り込む",
@@ -5983,12 +5378,10 @@
       "primaryHidden": "Kimi Code 自身のログインは一覧から外されています。同じアカウントで再ログインすると戻ります",
       "removeCurrentHint": "このアカウントは使用中です。別のアカウントに切り替えてから削除してください",
       "managedHint": "先にこの公式アカウントを「削除」で Kimi の設定から外すか、認証センターでログインごと削除してください。",
-      "connectionManaged": "接続とログインは認証センターで管理されます。ここではモデルのみ編集できます。モデルを取得すると、このアカウントで現在使える公式モデルを読み込みます。",
+      "connectionManaged": "アカウントは認証センターで管理します。ここではモデルのみ編集できます。",
       "primaryShort": "Kimi Code 自身のログイン",
       "empty": "Kimi アカウントはまだありません。Kimi Code でログイン中のアカウントは自動的にここに表示されます。",
-      "help": "Kimi コーディングプランのアカウントを複数追加でき、それぞれ Kimi Code 内に専用のプロバイダーとモデルを持ちます。「このアカウントを使用」で Kimi Code の既定モデルをそのアカウントに切り替え、以降の新しいセッションで使われます。Kimi Code 自身がログインしているアカウントは自動的にここに表示され、Web 検索と取得には常にこれが使われます。ここで削除してもリストから外すだけで、Kimi Code はログアウトしません。",
-      "description": "複数の Kimi コーディングプランのアカウントを、独立した認証情報とプロバイダーとして追加できます。ここでログインを管理し、使用する公式アカウントを選択してください。",
-      "manageAccounts": "Kimi アカウントを管理"
+      "help": "Kimi コーディングプランのアカウントを複数追加でき、それぞれ Kimi Code 内に専用のプロバイダーとモデルを持ちます。「このアカウントを使用」で Kimi Code の既定モデルをそのアカウントに切り替え、以降の新しいセッションで使われます。Kimi Code 自身がログインしているアカウントは自動的にここに表示され、Web 検索と取得には常にこれが使われます。ここで削除してもリストから外すだけで、Kimi Code はログアウトしません。"
     },
     "modelSelectionHint": "プロバイダーカードの切り替えボタンで既定のプロバイダーを選択します。別のモデルを選ぶには、Kimi Code で /model を使用してください。",
     "configTomlScope": "ここには [providers.{{key}}] とそれに属する [models.*] テーブルだけを書けます。プロバイダーキーは上の欄で変更してください。",
@@ -6030,7 +5423,7 @@
     "form": {
       "discoveryType": "モデルの自動検出",
       "discoveryOff": "使用しない",
-      "discoveryHint": "オンにすると、Oh My Pi がエンドポイントに利用できるモデルを問い合わせるので、モデルを一つずつ入力する必要がなく、新しいモデルも自動で表示されます。オンラインサービスの多くは「OpenAI モデル一覧」を、ローカルで動かすモデルは対応するアプリを選んでください。Anthropic 形式のエンドポイントは通常モデル一覧がないので、「使用しない」のままにします。手動で追加したモデルも有効です。",
+      "discoveryHint": "オンにすると Oh My Pi がエンドポイントにモデルを問い合わせます。手動で追加したモデルも有効です。Anthropic 形式のエンドポイントは通常一覧がないので、「使用しない」のままにします。",
       "discoveryTypes": {
         "openaiModelsList": "OpenAI モデル一覧（多くのオンラインサービス）",
         "proxy": "プロキシ（モデルごとに形式を指定）",
@@ -6051,8 +5444,7 @@
       "manualEdit": "この YAML の構造は CC Switch で安全に編集できません。models.yml を手動で編集してください。",
       "duplicateProvider": "この Oh My Pi プロバイダキーは既に存在します。",
       "providerMissing": "この Oh My Pi プロバイダは保存済みリストにありません。",
-      "legacyModelsJson": "Oh My Pi にはまだ旧形式の models.json があり、omp は次回起動時にこれを models.yml へ移行します。omp を一度起動してから、もう一度プロバイダを追加してください。",
-      "renameProvider": "Oh My Pi プロバイダキーは変更できません。"
+      "legacyModelsJson": "Oh My Pi にはまだ旧形式の models.json があり、omp は次回起動時にこれを models.yml へ移行します。omp を一度起動してから、もう一度プロバイダを追加してください。"
     }
   },
   "codebuddy": {
@@ -6064,7 +5456,7 @@
     "modelIdDuplicate": "このモデル ID は既に使用されています",
     "modelIdInvalid": "モデル ID の先頭と末尾に空白は使えません。",
     "vendor": "ベンダー表示名",
-    "urlHint": "完全なパスを入力します（通常は /chat/completions で終わります）。${VAR} の環境変数参照も使えます。",
+    "urlHint": "完全なパスを入力します。通常は /chat/completions で終わります。${VAR} で環境変数も参照できます。",
     "apiKeyPlaceholder": "API キーを入力するか、${MY_API_KEY} で環境変数を参照します",
     "maxInputTokens": "最大入力トークン",
     "maxOutputTokens": "最大出力トークン",
@@ -6082,11 +5474,7 @@
       "switchFailed": "切り替えに失敗しました：{{error}}",
       "removeHint": "CodeBuddy は同時に 1 つのアカウントにしかログインできません。別の公式カードを追加すると切り替わります",
       "accountRemoved": "このアカウントは認証センターから削除されました",
-      "unboundManaged": "公式アカウントが連携されていません。認証センターからサインインしてください",
-      "account": "ログインアカウント",
-      "accountHint": "このカードで使う CodeBuddy アカウントを選びます。CodeBuddy は同時に 1 つのアカウントにしかログインできません。プロバイダー一覧でこのカードの「追加」を押すと CodeBuddy のログインがこのアカウントに切り替わり、実行中の CodeBuddy も自動で切り替わります。",
-      "accountDeleted": "アカウントが削除されました。選び直してください",
-      "importCurrent": "現在のログインを追加（{{login}}）"
+      "unboundManaged": "公式アカウントが連携されていません。認証センターからサインインしてください"
     },
     "login": {
       "confirmTitle": "別の CodeBuddy アカウントでログイン",
@@ -6095,8 +5483,7 @@
       "pendingReplacing": "CodeBuddy の現在のログインを一時的に解除し、ターミナルで codebuddy を起動しました。案内に従って新しいアカウントでログインすると、ここに自動で追加されます。",
       "restore": "元のログインに戻す",
       "restored": "元の CodeBuddy ログインに戻しました。",
-      "restoreFailed": "元のログインに戻せませんでした（CodeBuddy がログインファイルを書き込み中の可能性があります）。認証センターまたはターミナルで再ログインしてください。",
-      "signedInHint": "CodeBuddy がログイン中の場合、新しいアカウントでログインするとまず現在のログインが一時的に解除されます。ログインが完了するまで、実行中の CodeBuddy セッションは未ログイン状態になります。"
+      "restoreFailed": "元のログインに戻せませんでした（CodeBuddy がログインファイルを書き込み中の可能性があります）。認証センターまたはターミナルで再ログインしてください。"
     }
   },
   "dsh": {
@@ -6105,7 +5492,6 @@
       "description": "接続先 URL、API キー、モデルを設定します。既存のカスタムプロバイダーは自動的にここに表示されます。"
     },
     "sharedProviders": "追加したプロバイダーは DeepSeek Harness の Web と Desktop の設定（初期化済みの headless、acp も含む）にまとめて書き込まれます。モデルは DeepSeek Harness の中で選びます。",
-    "sharedProvidersNote": "Web と Desktop で共有",
     "account": {
       "help": "DeepSeek アカウントはブラウザでログインします（OAuth）。ここでも DeepSeek Harness でもログインできます。ログイン情報は $DSH_HOME/.credentials.yaml（既定は ~/.dsh/.credentials.yaml） に保存され、DeepSeek Harness の Web と Desktop で共有されます。どこでログイン・ログアウトしても両方に反映され、実行中の DeepSeek Harness は自動で読み直します。アカウント経由のモデルの使用量は、使用量ページで「DeepSeek アカウント（OAuth）」として別に表示されます。",
       "statusFailed": "DeepSeek アカウントのログイン状態を読み取れません",
@@ -6125,9 +5511,7 @@
       "cardSubtitle": "公式アカウント · Web と Desktop で共有",
       "expiredChip": "ログイン無効",
       "editDisabled": "このアカウントのモデルは DeepSeek Harness が自動で提供するため、編集は不要です。",
-      "managedHint": "アカウントは認証センターで管理します。ログアウトするとこのカードは自動で消えます。",
-      "presetDescription": "ブラウザで DeepSeek アカウントにログインすると、DeepSeek Harness がアカウントのモデルをそのまま提供するため、プロバイダーを追加する必要はありません。Web と Desktop はこのログインを共有します。ログインとログアウトは認証センターで管理し、ログイン後はアカウントが「追加済み」に表示されます。",
-      "manageAccounts": "DeepSeek アカウントを管理"
+      "managedHint": "アカウントは認証センターで管理します。ログアウトするとこのカードは自動で消えます。"
     },
     "deleteSessionHint": "履歴の整合性を保つため、DeepSeek Harness でこのセッションを削除してください。"
   },
@@ -6154,22 +5538,19 @@
     "addModel": "モデルを追加",
     "baseUrl": "ベース URL",
     "baseUrlHint": "カスタム API エンドポイント URL",
-    "kind": "プロバイダーの種類",
-    "kindHint": "このプロバイダーが使用する API プロトコル形式",
-    "kindPlaceholder": "プロバイダーの種類を選択",
+    "kind": "API 形式",
+    "kindPlaceholder": "API 形式を選択",
     "modelId": "モデル ID",
     "modelLimits": "トークン制限",
-    "modelLimitsHint": "空欄のままにすると ZCode の推奨値を使用します。",
     "models": "モデル",
-    "modelsHint": "モデル ID は API リクエストで送信されるモデル名です。",
+    "modelsHint": "モデル ID は API に送信されるモデル名です。コンテキストウィンドウと最大出力トークンを空欄にすると ZCode の推奨値を使います。",
     "providerKeyHint": "~/.zcode/v2/provider_config.json 内の固有識別子。英字、数字、コロン、アンダースコア、ハイフンのみ使用できます。",
     "providerKeyInvalid": "無効な形式です。英字、数字、コロン、アンダースコア、ハイフンのみ使用できます。",
     "providerKeyLockedHint": "キーは provider_config.json の providerId で、作成後は変更できません。",
-    "providerName": "プロバイダー名",
-    "providerNameHint": "ZCode に表示される名前",
+    "providerName": "ZCode に表示する名前",
     "providerNamePlaceholder": "マイプロバイダー",
     "toggleModelDetails": "モデルの詳細を切り替え",
-    "activationHint": "ZCode はすべてのプロバイダーを同時に保持します。保存すると ZCode のプロバイダーリストに追加されますが、実際に使用するには ZCode アプリ内のプロバイダーセレクターで切り替える必要があります。"
+    "activationHint": "保存後、ZCode のプロバイダーセレクターでこのプロバイダーを選ぶと有効になります。"
   },
   "agy": {
     "official": {
@@ -6187,7 +5568,7 @@
     "deleteCurrentAccountConfirm": "現在のアカウント「{{name}}」を CC Switch から削除しますか？CC Switch が保存したログイン情報だけを削除し、Qoder はこのアカウントでログインしたままです。他のアカウントとプロバイダー設定は残ります。",
     "deleteSessionHint": "セッションの状態と履歴を整合させるため、Qoder CLI でセッションを削除してください。",
     "edition": "Qoder のエディション",
-    "editionHint": "{{edition}}のアカウントを管理しています。エディションは「アプリ」ページで切り替えます。",
+    "editionHint": "{{edition}} · 「アプリ」ページで切り替え",
     "globalEdition": "国際版",
     "invalidProviderId": "Start with a letter or digit and use only letters, digits, dots, underscores and dashes. Reserved names are not allowed.",
     "loggedInAs": "ログイン中：{{name}}",
@@ -6209,7 +5590,7 @@
     "vision": "画像入力",
     "configJsonSchema": "設定は JSON オブジェクトである必要があります",
     "modelSelectionHint": "これらのモデルは Qoder の /model 一覧に表示されます。Qoder の既定モデルは「その他」メニューの「既定に設定」で選びます。",
-    "officialCardManaged": "このカードは認証センターの Qoder アカウントに対応します。ログインとアカウントの削除は認証センターで行います。",
+    "officialCardManaged": "アカウントは認証センターで管理します。",
     "providerDefaultModelHint": "「その他」でこのプロバイダーを既定に設定し、モデルを選ばなかったときに使われます。",
     "empty": {
       "title": "Qoder のプロバイダーはまだありません",
@@ -6222,25 +5603,7 @@
       "collectFirst": "Qoder は未登録の {{name}} でログイン中です。切り替えるとこのログインが上書きされるため、先に認証センターで登録してください。",
       "removeHint": "Qoder は同時に 1 つのアカウントにしかログインできません。別の公式カードを追加すると切り替わります",
       "statusLoading": "アカウントを読み込み中…"
-    },
-    "accountCount": "保存済みアカウント: {{count}}",
-    "addAccount": "アカウントを追加",
-    "currentAccount": "ログイン中",
-    "deleteAccount": "アカウント {{name}} を削除",
-    "deleteAccountTitle": "Qoder アカウントを削除",
-    "loginBrowserFailed": "ブラウザーを開けませんでした。下のボタンで再試行してください。",
-    "loginOpenBrowser": "ログインページを開く",
-    "loginWaiting": "ブラウザーの認証を待っています…",
-    "loginWithBrowser": "Qoder にログイン",
-    "refreshAccounts": "Qoder アカウントを更新",
-    "signedIn": "ログイン済み",
-    "signedOut": "未ログイン",
-    "signInAgain": "再ログイン",
-    "useAccount": "このアカウントを使用"
-  },
-  "app": {
-    "title": "CC Switch",
-    "description": "Claude Code・Codex・Gemini CLI のためのオールインワンアシスタント"
+    }
   },
   "codexTasks": {
     "image": "Codex の画像生成",
@@ -6299,59 +5662,8 @@
     "remaining": "残り：{{value}} {{unit}}",
     "cardQuota": "API キーの残量"
   },
-  "claudeCode": {
-    "needsRouting": "ルーティングが必要"
-  },
-  "appSwitcher": {
-    "more": "その他のアプリ"
-  },
-  "console": {
-    "openLinkFailed": "リンクを開けませんでした:",
-    "updateFailed": "更新に失敗:",
-    "checkUpdateFailed": "更新確認に失敗:",
-    "openReleaseNotesFailed": "リリースノートを開けませんでした:"
-  },
-  "proxyConfig": {
-    "proxyEnabled": "ルーティング総スイッチ",
-    "circuitBreaker": "サーキットブレーカー",
-    "circuitBreakerSettings": "サーキットブレーカー設定",
-    "failureThreshold": "失敗閾値",
-    "successThreshold": "回復閾値",
-    "errorRateThreshold": "エラー率閾値",
-    "minRequests": "最小リクエスト数",
-    "timeoutConfig": "タイムアウト設定",
-    "streamingFirstByte": "ストリーミング初回バイトタイムアウト",
-    "streamingIdle": "ストリーミングアイドルタイムアウト",
-    "nonStreaming": "非ストリーミングタイムアウト"
-  },
-  "openclawConfig": {
-    "defaultModel": {
-      "title": "デフォルトモデル",
-      "description": "OpenClaw のデフォルトのプライマリモデルとフォールバックモデルを設定します",
-      "primary": "プライマリモデル",
-      "fallbacks": "フォールバックモデル",
-      "addFallback": "フォールバックモデルを追加",
-      "saved": "デフォルトモデル設定を保存しました",
-      "saveFailed": "デフォルトモデルの保存に失敗しました"
-    },
-    "modelCatalog": {
-      "title": "モデルカタログ",
-      "description": "モデルのエイリアスと許可リストを設定します",
-      "modelId": "モデル ID",
-      "modelIdPlaceholder": "例: deepseek/deepseek-chat",
-      "alias": "エイリアス",
-      "saved": "モデルカタログを保存しました",
-      "saveFailed": "モデルカタログの保存に失敗しました",
-      "empty": "モデルカタログエントリがありません",
-      "emptyHint": "エイリアスを設定するにはカタログにモデルを追加してください"
-    },
-    "suggestedDefaults": "推奨デフォルト設定を適用",
-    "suggestedDefaultsHint": "このプリセットの推奨デフォルトモデル設定を使用します"
-  },
   "modelIntelligence": {
     "failed": "失敗",
-    "failedCount": "順位なし {{count}}",
-    "pendingCount": "未完了 {{count}}",
     "viewResults": "モデルのテスト結果を表示",
     "title": "モデル指紋検出",
     "models": "テスト対象モデル",
@@ -6368,8 +5680,6 @@
     "primaryKey": "メインKey",
     "testedAt": "テスト日時：{{time}}",
     "testError": "モデル指紋検出に失敗しました。{{error}}",
-    "rankedCount": "順位あり {{count}}",
-    "partialCount": "一部のサンプル {{count}}",
     "samplingNotice": "モデルとキーの組み合わせごとに Dubias の課題を 3 件送信します。初回は公開参照データを取得します。保存後は既定で 1 時間ごとに実行され、プロバイダーカードから手動でも実行できます。",
     "referenceNotice": "信頼度は参照データ内の候補間の相対値です。モデルの特定や推論能力の評価には使えません。",
     "ranked": "順位あり",
@@ -6378,7 +5688,9 @@
     "unscorable": "有効サンプル不足",
     "validSamples": "有効サンプル {{used}} / {{total}}",
     "lowConfidence": "信頼度不足",
-    "sampleError": "サンプル {{number}} の取得に失敗しました。{{error}}"
+    "sampleError": "サンプル {{number}} の取得に失敗しました。{{error}}",
+    "roundResult": "第 {{number}} 回 · {{time}} · 第 1 候補の一致 {{matched}}/{{total}}（{{rate}}）",
+    "roundHelp": "各ブロックは本日の検査 1 回分です。キーとモデルの組み合わせごとに第 1 候補と検査対象を比較し、一致率が 100% なら緑、80% 以上 100% 未満なら黄、80% 未満なら赤で表示します。"
   },
   "stepcode": {
     "empty": {

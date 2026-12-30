@@ -20,7 +20,7 @@
 
 ### 🌐 唯一官方網站：**[ccswitch.io](https://ccswitch.io)**
 
-[简体中文](README.md) | [English](README_EN.md) | 繁體中文 | [日本語](README_JA.md) | [한국어](README_KO.md) | [Türkçe](README_TR.md) | [Русский](README_RU.md) | [Deutsch](README_DE.md) | [更新日誌](CHANGELOG.md)
+[简体中文](README.md) | [English](README_EN.md) | 繁體中文 | [日本語](README_JA.md) | [한국어](README_KO.md) | [Türkçe](README_TR.md) | [Русский](README_RU.md) | [Deutsch](README_DE.md) | [Português-BR](README_BR.md) | [更新日誌](CHANGELOG.md)
 
 **[下載與安裝](#下載與安裝) · [快速開始](#快速開始) · [功能特性](#功能特性) · [常見問題](#常見問題) · [使用手冊](docs/user-manual/zh/README.md)**
 
@@ -33,9 +33,9 @@
 <details open>
 <summary>點擊收合</summary>
 
-[![Kimi K3.1 Pro](assets/partners/banners/kimi-banner-en.png)](https://platform.kimi.ai?track_id=track-674ed6e2af924a5682a87421f7cf753a&aff=cc-switch)
+[![Kimi K3.2 Flash](assets/partners/banners/kimi-banner-en.png)](https://platform.kimi.ai?track_id=track-674ed6e2af924a5682a87421f7cf753a&aff=cc-switch)
 
-Kimi K3.1 Pro 是 Moonshot AI 迄今最強的 3T 級開放權重模型，支援 100 萬 Token 的上下文視窗。它以 Kimi K3 為基礎，投入大幅增加的後訓練算力，在程式開發、Agent 工作流程、3D 創作與推理等方面都有持續進步。透過 CC Switch，你可以輕鬆在各種 Agentic 工具中設定並切換到 Kimi K3.1 Pro。
+Kimi K3.2 Flash 專為日常高頻任務打造，主打快速回應與成本效益，支援 100 萬 Token 的上下文視窗，並原生支援圖片與影片輸入。它在程式開發、推理與 Agent 任務中表現出色，適合批次處理與高頻工作流程，也適合平行執行子任務。透過 CC Switch，你可以輕鬆設定並切換 Kimi。
 
 試試 **Kimi Code 方案**（[中文站](https://www.kimi.com/code?aff=cc-switch) | [Global](https://www.kimi.ai/code?aff=cc-switch)），或透過 Kimi 開放平台使用 **API**（[中文站](https://platform.kimi.com?track_id=track-7cf2b91dcde043eda6ef9a95951a042c&aff=cc-switch) | [Global](https://platform.kimi.ai?track_id=track-674ed6e2af924a5682a87421f7cf753a&aff=cc-switch)）。
 
@@ -97,6 +97,11 @@ Claude Code / Codex / Gemini 官方通道分別低至原價的 38% / 2% / 9%，�
 <tr>
 <td width="180"><a href="https://modelgo.ai/?utm_source=cc-switch&utm_medium=sponsorship&utm_content=readme&campaign_id=cc-switch&ad_group_id=readme"><img src="assets/partners/logos/modelgo-banner.svg" alt="ModelGo" width="150"></a></td>
 <td>感謝 ModelGo 贊助本專案！ModelGo 是一站式 AI 模型聚合平台，一組 API Key 即可呼叫 Claude、GPT、Gemini、DeepSeek 等熱門模型，以及圖片、語音、影片模型。相容 OpenAI 和 Anthropic 協定，無縫接入 Claude Code、Codex、Cursor 等工具。服務可用性 99.99%，並提供 7×24 小時技術支援。呼叫費用逐筆可查，提供視覺化儀表板，支援預算與消費上限管理。🎁透過<a href="https://modelgo.ai/?utm_source=cc-switch&utm_medium=sponsorship&utm_content=readme&campaign_id=cc-switch&ad_group_id=readme">此連結</a>註冊即享 5 折 DeepSeek V4.1 Flash 1214 最新版，首次儲值最高還可享 25 美元獎勵！</td>
+</tr>
+
+<tr>
+<td width="180"><a href="https://www.wahoai.com/s/3/en"><img src="assets/partners/logos/wahoai-en.gif" alt="WahoAI" width="150"></a></td>
+<td>感謝 WahoAI 贊助本專案！<strong>100 萬 Token，換個通道能省多少？</strong>　🎁 <strong><a href="https://www.wahoai.com/s/3/en">註冊 WahoAI，個人首次儲值享 9 折</a></strong><br>在 WahoAI 模型市場搜尋你常用的模型，把各通道的輸入、輸出和快取單價與官方價逐項對照。再看看首字延遲和成功率，挑一條價格合適、回應也快的通道。<br><strong>換通道，不換 API Key。</strong>除錯程式碼選「低延遲優先」，替整個儲存庫補測試選「低價優先」。Claude Code、Codex 和 Gemini CLI 的設定都能一鍵匯入 CC Switch。每次請求走了哪條通道、花了多少錢，隨時可查。<br>新使用者透過上方連結註冊，首次儲值時自動填入優惠碼。每人限一次，2027 年 1 月 27 日 17:29（UTC+8）截止。</td>
 </tr>
 
 <tr>

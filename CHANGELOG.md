@@ -5,6 +5,17 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.84] - 2026-12-30
+
+### Added / 新增
+
+- Codex provider cards show one block for each completed fingerprint check today. Hover to see the time and how many key and model pairs matched the first candidate.
+- Codex 供应商卡片按顺序显示当天每轮指纹检测的进度块。悬停可查看完成时间、首选模型匹配数和匹配率。本地时间零点清空显示。
+- Synced 70 upstream commits through `0263bbd14`, including custom privacy filters, pricing from request details and Brazilian Portuguese.
+- 同步上游 70 个提交，新增自定义隐私过滤规则、从请求详情设置模型价格和巴西葡语界面。
+
+See [v4.0.84 release notes](docs/release-notes/v4.0.84-zh.md).
+
 ## [4.0.83] - 2026-12-28
 
 ### Fixed / 修复

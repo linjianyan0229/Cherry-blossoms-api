@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
+use chrono::{DateTime, Local};
 use futures::{stream::FuturesUnordered, StreamExt};
 use serde::{Deserialize, Serialize};
 #[cfg(test)]
@@ -63,6 +64,57 @@ pub struct ModelIntelligenceTestResult {
     pub tested_at: i64,
     pub running: bool,
     pub models: Vec<ModelIntelligenceModelResult>,
+    #[serde(default)]
+    pub daily_history: Vec<FingerprintRoundSummary>,
+}
+
+/// One completed provider check across all configured models and keys.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct FingerprintRoundSummary {
+    pub tested_at: i64,
+    pub matched: usize,
+    pub total: usize,
+}
+
+impl ModelIntelligenceTestResult {
+    fn record_round(&mut self) {
+        if self.models.is_empty() {
+            return;
+        }
+        // Partial samples can also yield a ranking. Confidence and lower
+        // candidates do not determine whether the first model ID matches.
+        let matched = self
+            .models
+            .iter()
+            .filter(|row| {
+                row.fingerprint
+                    .as_ref()
+                    .and_then(|report| report.candidates.first())
+                    .is_some_and(|first| first.model == row.model)
+            })
+            .count();
+        self.daily_history.push(FingerprintRoundSummary {
+            tested_at: self.tested_at,
+            matched,
+            total: self.models.len(),
+        });
+    }
+
+    fn retain_day(&mut self, now: &DateTime<Local>) {
+        let today = now.date_naive();
+        self.daily_history.retain(|round| {
+            DateTime::from_timestamp_millis(round.tested_at)
+                .is_some_and(|at| at.with_timezone(&Local).date_naive() == today)
+        });
+    }
+
+    fn finish(&mut self, now: DateTime<Local>) {
+        self.running = false;
+        self.tested_at = now.timestamp_millis();
+        self.retain_day(&now);
+        self.record_round();
+    }
 }
 
 #[derive(Clone, Serialize)]
@@ -296,7 +348,17 @@ impl ModelIntelligenceTestService {
         self.db
             .get_setting(&storage_key(provider_id))
             .map_err(|_| "读取测试结果失败".to_string())?
-            .map(|value| serde_json::from_str(&value).map_err(|_| "测试结果无法读取".to_string()))
+            .map(|value| {
+                let mut batch: StoredBatch =
+                    serde_json::from_str(&value).map_err(|_| "测试结果无法读取".to_string())?;
+                // Older versions only stored the latest batch. Recover that
+                // round without sending a request or counting progress events.
+                if !batch.result.running && batch.result.daily_history.is_empty() {
+                    batch.result.record_round();
+                }
+                batch.result.retain_day(&Local::now());
+                Ok(batch)
+            })
             .transpose()
     }
 
@@ -409,10 +471,15 @@ impl ModelIntelligenceTestService {
         {
             return Ok(existing.unwrap().result);
         }
-        let batch = if let Some(existing) = existing.filter(|batch| batch.result.running) {
-            existing
-        } else {
-            new_batch(&provider_id, &current, now)
+        let batch = match existing {
+            Some(batch) if batch.result.running => batch,
+            previous => {
+                let mut batch = new_batch(&provider_id, &current, now);
+                if let Some(previous) = previous {
+                    batch.result.daily_history = previous.result.daily_history;
+                }
+                batch
+            }
         };
         let api = ApiClient::production(&current.url)?;
         self.save(&batch, app_handle.as_ref()).await?;
@@ -440,7 +507,7 @@ impl ModelIntelligenceTestService {
         batch: Arc<AsyncMutex<StoredBatch>>,
         app: Option<&tauri::AppHandle>,
     ) -> Result<(), String> {
-        // Each model is a round; all enabled keys run concurrently in that round.
+        // Test one model at a time, with all enabled keys in parallel.
         for model_index in 0..snapshot.config.models.len() {
             let indices: Vec<usize> = {
                 let batch = batch.lock().await;
@@ -475,8 +542,7 @@ impl ModelIntelligenceTestService {
             }
         }
         let mut batch = batch.lock().await;
-        batch.result.running = false;
-        batch.result.tested_at = chrono::Utc::now().timestamp_millis();
+        batch.result.finish(Local::now());
         self.save(&batch, app).await
     }
 
@@ -588,6 +654,7 @@ fn new_batch(provider_id: &str, snapshot: &TestSnapshot, now: i64) -> StoredBatc
             tested_at: now,
             running: true,
             models,
+            daily_history: Vec::new(),
         },
     }
 }

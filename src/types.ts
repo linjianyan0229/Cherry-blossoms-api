@@ -358,11 +358,19 @@ export interface ModelIntelligenceModelResult {
   outputTokens?: number;
 }
 
+export interface FingerprintRoundSummary {
+  /** Local day is determined from this completion timestamp in milliseconds. */
+  testedAt: number;
+  matched: number;
+  total: number;
+}
+
 export interface ModelIntelligenceTestResult {
   providerId: string;
   appType: string;
   testedAt: number;
   models: ModelIntelligenceModelResult[];
+  dailyHistory?: FingerprintRoundSummary[];
   running?: boolean;
 }
 

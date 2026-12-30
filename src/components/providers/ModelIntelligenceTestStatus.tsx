@@ -1,6 +1,8 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, Loader2, Play } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type {
+  FingerprintRoundSummary,
   ModelIntelligenceModelResult,
   ModelIntelligenceTestConfig,
   ModelIntelligenceTestResult,
@@ -25,6 +27,90 @@ function formatTestTime(value: number) {
   return new Date(value < 1e12 ? value * 1000 : value).toLocaleString();
 }
 
+function useTodayRounds(history?: FingerprintRoundSummary[]) {
+  const [today, setToday] = useState(() => new Date().toDateString());
+  const hasHistory = Boolean(history?.length);
+  useEffect(() => {
+    if (!hasHistory) return;
+    let timer: number;
+    const refresh = () => {
+      window.clearTimeout(timer);
+      const now = new Date();
+      setToday(now.toDateString());
+      const midnight = new Date(now);
+      midnight.setHours(24, 0, 0, 0);
+      timer = window.setTimeout(refresh, midnight.getTime() - now.getTime());
+    };
+    refresh();
+    // A suspended webview may miss the midnight timer.
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [hasHistory]);
+
+  return (history ?? []).filter(
+    (round) =>
+      round.total > 0 && new Date(round.testedAt).toDateString() === today,
+  );
+}
+
+function roundColor({ matched, total }: FingerprintRoundSummary) {
+  if (matched === total) return "bg-success";
+  return matched * 5 >= total * 4 ? "bg-yellow-400" : "bg-danger";
+}
+
+function RoundBlocks({ rounds }: { rounds: FingerprintRoundSummary[] }) {
+  const { t, i18n } = useTranslation();
+  const strip = useRef<HTMLSpanElement>(null);
+  const latest = rounds[rounds.length - 1];
+  useLayoutEffect(() => {
+    const node = strip.current;
+    if (node) node.scrollLeft = node.scrollWidth;
+  }, [rounds.length]);
+
+  const percent = new Intl.NumberFormat(i18n.language, {
+    style: "percent",
+    maximumFractionDigits: 1,
+  });
+  return (
+    <>
+      <span
+        ref={strip}
+        className="flex min-w-0 max-w-56 gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {rounds.map((round, index) => {
+          const label = t("modelIntelligence.roundResult", {
+            defaultValue:
+              "第 {{number}} 轮 · {{time}} · 首选匹配 {{matched}}/{{total}}（{{rate}}）",
+            number: index + 1,
+            time: new Date(round.testedAt).toLocaleTimeString(),
+            matched: round.matched,
+            total: round.total,
+            rate: percent.format(round.matched / round.total),
+          });
+          return (
+            <span
+              key={`${round.testedAt}-${index}`}
+              role="img"
+              aria-label={label}
+              title={label}
+              className={cn(
+                "h-3.5 w-2.5 min-w-1 rounded-[2px]",
+                roundColor(round),
+              )}
+            />
+          );
+        })}
+      </span>
+      <span className="shrink-0 tabular-nums text-fg-2">
+        {percent.format(latest.matched / latest.total)}
+      </span>
+    </>
+  );
+}
+
 export function ModelIntelligenceTestStatus({
   providerName,
   config,
@@ -38,47 +124,9 @@ export function ModelIntelligenceTestStatus({
   const results = enabled
     ? (result?.models ?? []).filter((row) => config.models.includes(row.model))
     : [];
-  const pendingCount = results.filter((row) =>
-    ["pending", "queued", "running"].includes(row.status),
-  ).length;
-  const rankedCount = results.filter((row) => row.status === "scored").length;
-  const partialCount = results.filter((row) => row.status === "partial").length;
-  const failedCount =
-    results.length - pendingCount - rankedCount - partialCount;
-  const summary = [
-    {
-      count: failedCount,
-      label: t("modelIntelligence.failedCount", {
-        defaultValue: "无排名 {{count}}",
-        count: failedCount,
-      }),
-      className: "text-danger-text",
-    },
-    {
-      count: rankedCount,
-      label: t("modelIntelligence.rankedCount", {
-        defaultValue: "已排名 {{count}}",
-        count: rankedCount,
-      }),
-      className: "text-fg-1",
-    },
-    {
-      count: partialCount,
-      label: t("modelIntelligence.partialCount", {
-        defaultValue: "部分样本 {{count}}",
-        count: partialCount,
-      }),
-      className: "text-fg-2",
-    },
-    {
-      count: pendingCount,
-      label: t("modelIntelligence.pendingCount", {
-        defaultValue: "待完成 {{count}}",
-        count: pendingCount,
-      }),
-      className: "text-fg-3",
-    },
-  ].filter((item) => item.count > 0);
+  const rounds = useTodayRounds(
+    results.length ? result?.dailyHistory : undefined,
+  );
   const viewResultsLabel = t("modelIntelligence.viewResults", {
     defaultValue: "查看模型测试结果",
   });
@@ -99,7 +147,7 @@ export function ModelIntelligenceTestStatus({
           <Loader2 size={12} className="animate-spin" />
           {t("modelIntelligence.testing", { defaultValue: "测试中" })}
         </span>
-      ) : results.length === 0 ? (
+      ) : rounds.length === 0 ? (
         <span className="min-w-0 truncate">
           {enabled
             ? t("modelIntelligence.notTested", { defaultValue: "待测试" })
@@ -113,17 +161,10 @@ export function ModelIntelligenceTestStatus({
               type="button"
               className="inline-flex min-w-0 items-center gap-1 rounded-control px-1 py-0.5 text-start hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={viewResultsLabel}
-              title={`${summary.map((item) => item.label).join(" · ")} · ${viewResultsLabel}`}
+              title={viewResultsLabel}
               onClick={(event) => event.stopPropagation()}
             >
-              <span className="min-w-0 truncate tabular-nums">
-                {summary.map((item, index) => (
-                  <span key={item.className}>
-                    {index > 0 && <span aria-hidden="true"> · </span>}
-                    <span className={item.className}>{item.label}</span>
-                  </span>
-                ))}
-              </span>
+              {rounds.length > 0 && <RoundBlocks rounds={rounds} />}
               <ChevronDown size={12} className="shrink-0" />
             </button>
           </PopoverTrigger>
@@ -141,6 +182,12 @@ export function ModelIntelligenceTestStatus({
               {providerName} ·{" "}
               {t("modelIntelligence.title", { defaultValue: "模型指纹检测" })}
             </div>
+            <p className="mb-1 text-fg-2">
+              {t("modelIntelligence.roundHelp", {
+                defaultValue:
+                  "每块代表今天一轮检测。首选模型与所测模型一致的组合占比为 100% 显示绿色，80% 至不足 100% 显示黄色，低于 80% 显示红色。",
+              })}
+            </p>
             <p className="mb-2 text-fg-3">
               {t("modelIntelligence.referenceNotice", {
                 defaultValue:

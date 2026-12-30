@@ -35,23 +35,13 @@
     "notSet": "未設定",
     "collapse": "收合",
     "more": "更多",
-    "retry": "重試",
-    "settings": "設定",
-    "about": "關於",
-    "success": "成功",
-    "refreshing": "重新整理中...",
-    "import": "匯入",
-    "search": "搜尋",
-    "enableAllForApp": "為 {{app}} 全部啟用",
-    "disableAllForApp": "為 {{app}} 全部停用",
-    "enabled": "已啟用",
-    "required": "必填"
+    "retry": "重試"
   },
   "firstRunNotice": {
     "title": "歡迎使用 CC Switch",
-    "bodyDefault": "CC Switch 可以協助您在 Claude Code、Codex、Gemini CLI 等 AI 程式設計工具的多個供應商之間一鍵切換，並統一管理 MCP、Skills、外掛與歷史工作階段。",
-    "bodyBackup": "如果您之前已經設定過這些工具，CC Switch 會自動將現有設定儲存為名為「default」的供應商，可以放心試用，原有設定不會遺失。",
-    "bodyOfficial": "清單中還預設了「官方 (Official)」供應商，隨時可切換回官方設定。切換時 CC Switch 只改位址、Key、模型這幾項，你在設定檔裡的其他設定都會保留，可以放心來回切換。"
+    "bodyDefault": "在 Claude Code、Codex 等 AI 程式設計工具的多家供應商之間一鍵切換，並統一管理 MCP、Skills 和工作階段。",
+    "bodyBackup": "已有的設定會自動存成名為「default」的供應商，不會遺失。",
+    "bodyOfficial": "切換只改位址、Key 和模型，其他設定都保留；隨時能切回「官方 (Official)」供應商。"
   },
   "tutorial": {
     "open": "使用教學",
@@ -67,7 +57,7 @@
     },
     "providers": {
       "title": "切換與管理供應商",
-      "body": "每張卡片是一個供應商。點卡片右側的「切換」就會寫入這個應用的設定檔；能同時使用多家供應商的應用（如 OpenCode）按鈕則是「加入」和「移除」。系統匣選單裡也能快速切換。",
+      "body": "點卡片右側的「切換」就換到這家供應商；能同時使用多家的應用（如 OpenCode），按鈕是「加入」和「移除」。",
       "empty": "這個應用還沒有供應商。可以先點擊下方的「匯入目前設定」或「新增供應商」建立第一張卡片，之後點卡片右側的「切換」或「加入」即可使用。"
     },
     "add": {
@@ -78,11 +68,11 @@
       "title": "連線模式：直連、路由與聚合",
       "body": "部分應用支援在頂部切換請求方式，按需選擇即可：",
       "directTitle": "直連",
-      "directDesc": "預設模式。應用直接請求目前的供應商，不經過本機代理。",
+      "directDesc": "預設。應用直接請求目前的供應商。",
       "routeTitle": "路由",
-      "routeDesc": "請求先經過本機的路由服務，支援熱切換、按佇列做故障轉移並記錄用量。",
+      "routeDesc": "請求經本機轉發，支援熱切換和故障轉移。",
       "stackTitle": "聚合",
-      "stackDesc": "Claude Code、Codex、Antigravity 和 Claude Desktop 可直接在頂部切到「聚合」，把多家供應商的模型同時放進模型清單。",
+      "stackDesc": "把多家供應商的模型一起放進模型清單。",
       "unavailable": "目前的應用沒有連線模式切換。選中 Claude Code、Codex、Gemini CLI、Grok Build、Antigravity 或 Claude Desktop，頁面頂部就會出現模式標籤。"
     },
     "shared": {
@@ -96,7 +86,7 @@
     },
     "appsPage": {
       "title": "管理應用與側欄",
-      "body": "這裡集中管理各 CLI 工具的偵測、安裝與升級；右側開關決定是否啟用這個應用：停用後它不再出現在側欄和系統匣裡，CC Switch 也不再讀寫它的設定。已安裝的應用還能拖動行首調整順序。",
+      "body": "這裡集中管理各 CLI 工具的偵測、安裝與升級；右側的「狀態」決定是否啟用這個應用：停用後它不再出現在側欄和系統匣裡，CC Switch 也不再讀寫它的設定。已安裝的應用還能拖動行首調整順序。",
       "callout": "右上角可一鍵檢查工具更新，或在「⋯」選單裡診斷安裝衝突、檢視手動安裝與解除安裝指令。"
     },
     "usage": {
@@ -111,10 +101,10 @@
     },
     "setup": {
       "appsTitle": "管理哪些應用",
-      "appsBody": "側欄這一列是 CC Switch 管理的應用，點選後右側顯示它的供應商。勾上你要用的：沒勾的不會出現，CC Switch 也不讀寫它的設定。",
+      "appsBody": "勾上你要用的。沒勾的不會出現在側欄，CC Switch 也不讀寫它的設定。",
       "appsCallout": "之後可以在「應用」頁隨時修改。在這一步跳過教學會啟用全部應用和功能。",
       "featuresTitle": "開啟哪些功能",
-      "featuresBody": "側欄下方這些是各應用共用的功能。用不到的可以關掉：入口會隱藏，CC Switch 也不再為它讀寫各應用的檔案（授權中心只隱藏入口）。",
+      "featuresBody": "用不到的可以關掉：入口會隱藏，CC Switch 也不再為它讀寫各應用的檔案（授權中心只隱藏入口）。",
       "featuresCallout": "之後可以在「設定 → 通用」裡隨時修改。在這一步跳過教學會保留剛選的應用，並開啟全部功能。",
       "installed": "已安裝",
       "detecting": "正在偵測本機安裝的應用…",
@@ -125,18 +115,19 @@
       "providersOnlyLeaves": "選「{{action}}」會一起關閉路由，正在使用路由的應用會退回直連。",
       "modesBody": "部分應用可以在頂部切換請求方式。用不到路由或聚合就取消勾選，之後可以在「設定 → 通用」裡隨時修改。",
       "modesCallout": "在這一步跳過教學會保留前面選的應用和功能。",
+      "modesLeaveRoute": "關掉路由或聚合後，正在用它的應用會退回直連。",
       "providersPending": "這個應用還沒有供應商。走完教學並儲存後，CC Switch 會把各應用現有的設定匯入成供應商卡片，點卡片右側的「切換」或「加入」即可使用。",
       "finishCallout": "前面選的應用、功能和連線模式，儲存後才會生效。",
       "finish": "儲存並開始使用",
       "failed": "儲存初始設定失敗",
       "featureDesc": {
-        "mcp": "匯入各應用裡已有的 MCP 伺服器，統一管理並同步到各應用。",
-        "skills": "安裝和管理 Skills，同步到各應用的技能目錄。",
-        "prompts": "管理各應用的提示詞檔案（如 CLAUDE.md、AGENTS.md）。",
-        "plugins": "安裝、啟停各應用的官方外掛。",
-        "sessions": "瀏覽、搜尋並恢復各應用的歷史對話。",
-        "auth": "登入和管理官方帳號；只用 API Key 可以關掉。",
-        "usage": "從對話紀錄統計 Token 用量和費用。",
+        "mcp": "匯入已有的 MCP，同步到各應用",
+        "skills": "安裝 Skills，同步到各應用",
+        "prompts": "如 CLAUDE.md、AGENTS.md",
+        "plugins": "安裝、啟停官方外掛",
+        "sessions": "瀏覽、恢復歷史對話",
+        "auth": "登入官方帳號；只用 API Key 可以關掉",
+        "usage": "統計 Token 用量和費用",
         "routing": "請求經本機轉發，支援故障轉移和格式轉換；部分供應商必須用它。",
         "stack": "把多家供應商的模型一起放進用戶端的模型清單，需要路由。"
       }
@@ -160,25 +151,15 @@
     "disableAutoUpgradeHelp": "Claude Code 維持目前版本，不再自動更新，需要時手動執行 claude update。全域設定。",
     "disableAutoModeServer": "停用 auto mode 伺服器端檢查",
     "disableAutoModeServerHelp": "閘道不支援伺服器端檢查，auto mode 每個工作階段會先停下提示一次「不符合條件」，按 Enter 後改用本機檢查。勾選後直接用本機檢查，不用再按 Enter。Claude Code 的本機檢查將在 2027 年 2 月 16 日前停用，之後此項不再起作用。官方端點不要勾選。",
-    "keyFieldsHint": "位址、Key、模型、上下文視窗和相容開關隨供應商切換；其餘欄位是 Claude Code 全域設定，儲存後對所有供應商生效。",
+    "keyFieldsHint": "位址、Key、模型等隨供應商切換；其餘是全域設定，儲存後對所有供應商生效。",
     "inactiveFieldsHint": "這些是舊版存進卡裡的設定，現在切換不會寫出去。點一下加入上方，儲存後對所有供應商生效。",
-    "addToGlobalSettings": "加入全域設定",
-    "configLabel": "Claude Code 設定 (JSON) *",
-    "fullSettingsHint": "完整的 Claude Code settings.json 設定內容"
+    "addToGlobalSettings": "加入全域設定"
   },
   "header": {
     "windowMinimize": "最小化視窗",
     "windowMaximize": "最大化視窗",
     "windowRestore": "還原視窗",
-    "windowClose": "關閉視窗",
-    "viewOnGithub": "在 GitHub 上檢視",
-    "toggleDarkMode": "切換至深色模式",
-    "toggleLightMode": "切換至淺色模式",
-    "addProvider": "新增供應商",
-    "switchToChinese": "切換至中文",
-    "switchToEnglish": "切換至英文",
-    "enterEditMode": "進入編輯模式",
-    "exitEditMode": "退出編輯模式"
+    "windowClose": "關閉視窗"
   },
   "provider": {
     "connectivityCheck": "檢測連通",
@@ -240,9 +221,9 @@
     "terminalOpenFailed": "開啟終端機失敗",
     "openTerminalDialog": {
       "title": "要在哪個目錄開啟終端機？",
-      "description": "會在你選的目錄裡開啟一個終端機，並用「{{name}}」的設定啟動 {{app}}。一般選你的專案資料夾。",
+      "description": "用「{{name}}」的設定啟動 {{app}}。",
       "isolationTitle": "這個終端機是隔離的",
-      "isolationBody": "它固定使用「{{name}}」，之後在 CC Switch 裡切換供應商不會影響它；它也不會改動 CC Switch 裡正在使用的供應商。",
+      "isolationBody": "固定使用「{{name}}」，和 CC Switch 裡的切換互不影響。",
       "noDir": "還沒選目錄",
       "choose": "選擇資料夾…",
       "change": "更換…",
@@ -274,7 +255,7 @@
       "agy": {
         "endpointHelp": "留空使用 Google 預設 API。位址填到網域或路徑前綴即可，agy 會自己加上 /v1beta 或 /v1。",
         "modelHelp": "填模型清單裡的顯示名稱，可點「取得模型清單」選擇。只對那次工作階段生效。",
-        "keyFieldsHint": "gateway、models、caCertPath 由上面的選項決定，在這裡改不會儲存；其餘是 agy 全域設定，儲存後對所有卡生效，桌面版重新啟動後才讀到。",
+        "keyFieldsHint": "在這裡改 gateway、models、caCertPath 不會儲存；其餘是全域設定，對所有卡生效，桌面版要重新啟動。",
         "configJson": "設定檔（config.json）",
         "configJsonHelp": "切到這張卡之後 ~/.gemini/config/config.json 的樣子。agy CLI 和 Antigravity 桌面版都讀這個檔案；MCP 在 MCP 面板中管理。",
         "configJsonInvalid": "config.json 必須是一個 JSON 物件",
@@ -292,7 +273,8 @@
         "displayName": "顯示名稱",
         "limitsHelp": "agy 只認得 Gemini、GPT、Claude 系列的上下文，其他模型（如 DeepSeek、Kimi、Qwen）必須填上下文視窗，否則一對話就報錯；只填上下文時輸出只有 4096 tokens。填輸出上限要同時填上下文視窗，上下文至少是輸出的 2 倍。從清單選模型時會自動補上已知的值。",
         "effortVariants": "思考等級",
-        "effortVariantsHelp": "選了哪些檔位，agy 的模型選單裡就能切換哪些思考強度。路由和聚合模式下都生效；直連時只有 Gemini 4（Argon、Carbon、Hydrogen、Neon）生效，其中 xhigh 僅限 Gemini 原生協定下的 Hydrogen 和 Neon，max 不可用。從清單選模型時會自動填好。",
+        "effortVariantsHelp": "選了哪些檔位，agy 的模型選單裡就能切換哪些思考強度。路由和聚合模式下都生效；直連時僅支援 Gemini 4（Argon、Carbon、Hydrogen、Neon）、gemini-helium 和 gemini-3.8-flash。xhigh 僅限 Gemini 原生協定下的 Hydrogen、Neon 和 Helium，max 不可用。從清單選模型時會自動填好。",
+        "effortHeliumIdHint": "直連時，請使用 gemini-helium 才能切換思考等級。",
         "imageInput": "支援圖片輸入",
         "imageInputHelp": "agy 只讓模型 ID 裡含 gemini、claude、gpt 的模型讀圖片，其餘模型讀圖會報「目前模型不支援」。上游模型能看圖就打開它；從列表選模型時，已知能看圖的會自動打開。",
         "imageInputGenaiOnly": "OpenAI 相容協定下 agy 不把圖片傳給上游，這個開關只在 Gemini 原生協定下生效。",
@@ -302,17 +284,13 @@
         "contextRequired": "agy 不認識這個模型，要填上下文視窗，否則一對話就報錯",
         "caCertPath": "CA 憑證（選填）",
         "caCertPathHelp": "這個位址使用自簽或企業內部憑證時，填 PEM 檔案的路徑。",
-        "caCertDirectOnly": "填了之後這張卡只能直連，不能當路由，也不能進聚合。",
-        "account": "帳號",
-        "accountFollow": "跟隨 agy 目前登入",
-        "accountHelp": "儲存新的綁定帳號後，新開啟的 agy 會使用它。用這張卡片開啟終端機時也會切回綁定帳號。帳號可在授權中心新增。"
+        "caCertDirectOnly": "填了之後這張卡只能直連，不能當路由，也不能進聚合。"
       },
       "gemini": {
         "model": "模型",
         "oauthTitle": "OAuth 驗證模式",
         "oauthHint": "Google 官方使用 OAuth 個人驗證，無需填寫 API Key。首次使用時會自動開啟瀏覽器進行登入。",
-        "oauthHintGeminiCli": "Google 已於 2026 年 6 月 18 日停止為個人帳號（免費、Google AI Pro、Google AI Ultra）提供 Gemini CLI 服務，這張卡只適用於 Gemini Code Assist 企業版（Standard / Enterprise）的 OAuth 登入。個人帳號請改用 Antigravity，或選擇其他預設填寫 API Key。",
-        "apiKeyPlaceholder": "請輸入 Gemini API Key"
+        "oauthHintGeminiCli": "個人帳號（免費、Pro、Ultra）已不能用 Gemini CLI，請改用 Antigravity 或填 API Key 的預設。這張卡只適用於 Gemini Code Assist 企業版登入。"
       },
       "managedAccount": {
         "label": "登入方式",
@@ -339,11 +317,7 @@
         }
       },
       "grokAccount": {
-        "xaiAccount": "xAI 帳號",
-        "default": "跟隨 Grok CLI 登入",
-        "defaultDescription": "帳號會隨 Grok CLI 目前的登入變化",
-        "manage": "新增或管理 xAI 帳號",
-        "help": "切到這張卡後，Grok CLI 的登入（~/.grok/auth.json）會換成選取的帳號；原本登入的帳號會先收進授權中心，切回「跟隨 Grok CLI 登入」的卡時還原。"
+        "xaiAccount": "xAI 帳號"
       },
       "grokDesktopAccount": {
         "default": "不聯動桌面版",
@@ -354,15 +328,15 @@
         "cardHint": "桌面版：{{account}}"
       },
       "officialManaged": {
-        "addDescription": "官方帳號在授權中心統一設定與管理。新增帳號後會自動在供應商頁面顯示為獨立卡片，方便隨時切換。",
+        "addDescription": "在授權中心登入後，帳號會自動出現在供應商列表裡。",
         "manageAccounts": "前往授權中心管理帳號",
         "accountLabel": "官方帳號",
         "unboundAccount": "未綁定官方帳號",
         "openAuthCenter": "前往授權中心",
-        "editBoundHelp": "此卡片固定綁定該官方帳號，不支援在卡片內切換帳號。如需使用其他帳號，請直接切換對應帳號卡片或在授權中心管理。",
-        "editUnboundHelp": "每個官方帳號皆獨立顯示為一張卡片，不支援在卡片內切換帳號。請前往授權中心登入或管理官方帳號。",
+        "editBoundHelp": "這張卡固定使用此帳號，換號請切換到對應帳號的卡片。",
+        "editUnboundHelp": "每個官方帳號各有一張卡，不能在卡裡換號。",
         "bindOnce": "綁定到授權中心帳號",
-        "bindOnceHelp": "這張卡來自升級前，尚未綁定帳號。可以綁定一次授權中心帳號，儲存後無法再更改。帳號的新增和刪除統一在授權中心處理。",
+        "bindOnceHelp": "這張卡來自升級前，尚未綁定帳號。只能綁定一次，儲存後無法再更改。",
         "deleteHint": "官方帳號卡請在授權中心新增和刪除"
       }
     },
@@ -377,59 +351,20 @@
     "backToList": "返回供應商列表",
     "editProviderNamed": "編輯 {{name}}",
     "formSubtitleStack": "{{app}}（聚合模式）",
-    "editCurrentNoticeFile": "這是正在使用的供應商。儲存後會立即寫進",
+    "editCurrentNoticeFile": "正在使用中，儲存後寫進",
     "editCurrentNoticeFileEnd": "，下一次請求生效。",
-    "editCurrentNotice": "這是正在使用的供應商。儲存後立即生效，下一次請求就用新的設定。",
+    "editCurrentNotice": "正在使用中，儲存後下一次請求生效。",
     "collapseProviders": "摺疊供應商",
     "collapseHint": "勾選要摺疊的供應商，取消勾選即可恢復顯示。",
     "showCollapsed": "展開已摺疊的 {{count}} 家供應商",
-    "hideCollapsed": "收合這 {{count}} 家供應商",
-    "tabProvider": "供應商",
-    "tabUniversal": "通用供應商",
-    "currentlyUsing": "目前使用",
-    "inUse": "使用中",
-    "needsRouting": "需要路由",
-    "directProvider": "直連",
-    "stackBadgeHint": "在 {{client}} 的模型選擇器裡選擇：{{models}}",
-    "stackDefaultCannotRemove": "預設供應商不能移除，請先把別的供應商設為預設",
-    "stackDefaultHint": "它是預設供應商：Claude Code 啟動時使用列表裡的第一個模型",
-    "blockedByProxyHint": "路由模式下無法切換至官方供應商",
-    "editProvider": "編輯供應商",
-    "editProviderHint": "更新設定後將立即套用至目前供應商。",
-    "deleteProvider": "刪除供應商",
-    "addFooterHint": "💡 選擇預設後，請在下方填寫 API Key 等欄位",
-    "addClaudeProvider": "新增 Claude Code 供應商",
-    "addCodexProvider": "新增 Codex 供應商",
-    "addGeminiProvider": "新增 Gemini 供應商",
-    "addOpenCodeProvider": "新增 OpenCode 供應商",
-    "addToConfig": "新增",
-    "removeFromConfig": "移除",
-    "setAsDefault": "設為預設",
-    "isDefault": "目前預設",
-    "inConfig": "已新增",
-    "addProviderHint": "填寫資訊後即可在清單中快速切換供應商。",
-    "editClaudeProvider": "編輯 Claude Code 供應商",
-    "editCodexProvider": "編輯 Codex 供應商",
-    "configError": "設定錯誤",
-    "applyToClaudePlugin": "套用至 Claude 外掛程式",
-    "removeFromClaudePlugin": "從 Claude 外掛程式移除",
-    "dragToReorder": "拖曳以重新排序",
-    "managedByHermes": "Hermes 託管",
-    "configJsonHint": "請填寫完整的 Claude Code 設定",
-    "geminiConfig": "Gemini 設定",
-    "geminiConfigHint": "使用 .env 格式設定 Gemini"
+    "hideCollapsed": "收合這 {{count}} 家供應商"
   },
   "codex": {
     "openAiAccount": "OpenAI 帳號",
     "chooseAccount": "選擇帳號",
     "accountStatusUnavailable": "無法讀取帳號資訊",
     "boundAccountUnavailable": "綁定的帳號無法使用",
-    "accountLoading": "正在載入帳號…",
-    "needsRouting": "需要路由",
-    "officialRouting": "官方帳號路由",
-    "nativeLogin": "Codex 登入",
-    "followCodexLogin": "跟隨 Codex 登入",
-    "accountNotSelected": "尚未選擇帳號"
+    "accountLoading": "正在載入帳號…"
   },
   "claudeDesktop": {
     "modelConfigTitle": "模型設定",
@@ -437,9 +372,9 @@
     "modelModeDirect": "直連",
     "modelModeProxy": "模型映射",
     "officialNotice": "Claude Desktop 官方供應商使用應用程式內建的 1P 登入，無需設定 API Key 和 API 位址。",
-    "modelModeHint": "如果你的供應商提供原生 Claude 系列模型，可以使用直連；如果是 DeepSeek、Kimi 等第三方模型，請使用「模型映射」。",
+    "modelModeHint": "供應商提供原生 Claude 模型時選直連；DeepSeek、Kimi 等第三方模型選「模型映射」。",
     "routeMapTitle": "模型對應",
-    "routeMapHint": "為 Sonnet、Opus、Haiku 三檔分別填寫實際請求模型；選單顯示名稱可寫 DeepSeek、Kimi 等品牌名。留空的檔會自動沿用 Sonnet（或第一個已填檔）的模型，確保子 agent 呼叫的 Haiku 始終可用。",
+    "routeMapHint": "為 Sonnet、Opus、Haiku 三檔填寫實際請求的模型。留空的檔沿用 Sonnet（或第一個已填的檔）。選單顯示名稱可寫 DeepSeek 等品牌名。",
     "routeModelLabel": "模型角色",
     "routeRoleSonnet": "Sonnet",
     "routeRoleOpus": "Opus",
@@ -450,7 +385,7 @@
     "supports1mLabel": "聲明支援 1M",
     "supports1mShort": "1M",
     "directModelListTitle": "模型清單",
-    "directModelListHint": "設定 Claude Desktop 可用的 Sonnet、Opus、Haiku 模型。直連時留空，Claude Desktop 會自動讀取 /v1/models；路由模式下留空只提供預設的 Claude 模型名稱，要使用供應商的模型請在這裡填寫。勾選 1M 會聲明支援 1M 上下文。",
+    "directModelListHint": "填寫 Sonnet、Opus、Haiku 模型名稱。直連留空會自動讀取 /v1/models；路由模式留空只有預設的 Claude 模型名稱。",
     "directModelInvalid": "直連模型必須使用 Claude Desktop 可識別的 Sonnet / Opus / Haiku 模型名稱",
     "addModel": "新增模型",
     "routesRequired": "至少填寫一個模型對應",
@@ -459,20 +394,7 @@
     "statusStaleRawModels": "Claude Desktop profile 中存在非 Sonnet / Opus / Haiku 角色模型名稱，新版 Claude Desktop 可能拒絕載入；重新切換目前供應商可修復。",
     "statusMissingRouteMappings": "路由那家沒有有效的模型對應；請編輯它，補全至少一個模型對應。",
     "statusGatewayTokenMissing": "目前本地路由 token 尚未產生；重新切換該供應商會寫入新的本地 token。",
-    "statusBaseUrlMismatch": "Claude Desktop profile 指向的位址與目前供應商不一致；目前為 {{actual}}，應為 {{expected}}。重新切換目前供應商可修復。",
-    "mode": "模型處理方式",
-    "modeDirect": "直連",
-    "modeProxy": "需要路由",
-    "modelMappingToggle": "需要模型對應",
-    "directModelListCollapsedHint": "原生 Claude 模型供應商通常不需填寫，Claude Desktop 會自動讀取 /v1/models。",
-    "addRoute": "新增模型",
-    "routeInvalid": "請選擇模型角色並填寫實際請求模型",
-    "route": {
-      "tooltip": {
-        "active": "Claude Desktop 本地路由已開啟 - {{address}}:{{port}}",
-        "inactive": "開啟 Claude Desktop 本地路由，用於需要模型對應或格式轉換的供應商。目前設定位址：{{address}}:{{port}}"
-      }
-    }
+    "statusBaseUrlMismatch": "Claude Desktop profile 指向的位址與目前供應商不一致；目前為 {{actual}}，應為 {{expected}}。重新切換目前供應商可修復。"
   },
   "notifications": {
     "providerAdded": "供應商已新增",
@@ -529,7 +451,6 @@
       "migrationFailed": "遷入舊會話失敗：{{error}}。下次啟動 CC Switch 會自動重試"
     },
     "agyRestartRequired": "切換成功。新開的 agy 立即生效，Antigravity 桌面版重新啟動後生效",
-    "saveFailed": "儲存失敗：{{error}}",
     "grokBuildDesktop": {
       "restartRequired": "Grok Build Desktop 的設定已更新，重新啟動桌面版後生效。",
       "running": "Grok Build Desktop 正在執行，它的登入帳號沒有切換。請先關閉桌面版，再點「重試」。",
@@ -572,11 +493,6 @@
       "title": "開啟自動同步",
       "message": "開啟自動同步後，每次資料庫變更都會自動上傳至 WebDAV 伺服器。\n\n這可能會產生較高的網路流量消耗，請確保您的網路環境和 WebDAV 服務支援頻繁的資料傳輸。",
       "confirm": "我已了解，繼續開啟"
-    },
-    "proxy": {
-      "title": "啟用本地路由服務",
-      "message": "本地路由是一項進階功能，啟用前請確保您已了解其運作原理。\n\n建議先查閱相關文件或諮詢您的供應商，以取得正確的設定方式。",
-      "confirm": "我已了解，繼續啟用"
     }
   },
   "settings": {
@@ -619,8 +535,7 @@
     },
     "advanced": {
       "failover": {
-        "title": "自動故障轉移",
-        "description": "設定故障轉移佇列和斷路器策略"
+        "title": "自動故障轉移"
       },
       "globalProxy": {
         "title": "全域出站代理伺服器",
@@ -644,29 +559,133 @@
         "enabled": "啟用整流器",
         "requestGroup": "請求整流",
         "thinkingSignature": "Thinking 簽章整流",
-        "thinkingSignatureDescription": "當 Anthropic 類型供應商回傳 thinking 簽章不相容或非法請求等錯誤時，自動移除不相容的 thinking 相關區塊，並對同一供應商重試一次",
+        "thinkingSignatureDescription": "供應商回報 thinking 簽章不相容時，移除不相容的 thinking 內容，再向同一供應商重試一次。",
         "thinkingBudget": "Thinking Budget 整流",
-        "thinkingBudgetDescription": "當 Anthropic 類型供應商回傳 budget_tokens 限制錯誤（如至少 1024）時，自動將 thinking 規範為 enabled，並將 budget 設為 32000，同時在需要時將 max_tokens 設為 64000，然後重試一次",
+        "thinkingBudgetDescription": "供應商回報 budget_tokens 錯誤時，將 budget 設為 32000、需要時將 max_tokens 設為 64000，再重試一次。",
         "mediaFallback": "不支援圖片降級",
-        "mediaFallbackDescription": "當供應商不支援圖片輸入時（已宣告純文字能力，或上游回傳不支援圖片的錯誤），自動將圖片區塊替換為 [Unsupported Image] 標記，使對話不中斷",
+        "mediaFallbackDescription": "供應商不支援圖片時，圖片會換成 [Unsupported Image]，對話不中斷。",
         "mediaHeuristic": "純文字模型預判",
-        "mediaHeuristicDescription": "傳送前依內建的已確認純文字模型登錄表移除圖片。關閉只會停用代理的登錄表預判；已宣告純文字模型的處理與上游錯誤兜底仍會保留，且不會改變 Codex 模型目錄的能力宣告"
+        "mediaHeuristicDescription": "傳送前依內建名單移除純文字模型的圖片。關閉後，已宣告純文字的模型與上游回報錯誤時的處理仍有效。"
       },
       "privacyFilter": {
         "title": "隱私過濾器",
         "description": "開啟後，代理轉發請求前會把使用者輸入和系統提示中的個人資訊（電子郵件、手機號碼、身分證、銀行卡、IP）和金鑰（API Key、Token、密碼、私鑰等）替換為 [電子郵件]、[金鑰] 等佔位符；關閉後請求原樣轉發。佔位符跟隨介面語言。本機規則比對，替換不可逆，作用於路由和聚合模式；直連模式下請求不經過 CC Switch，不會被過濾。模型回覆、思考區塊、工具呼叫參數和圖片不受影響；工具結果預設不處理，可用下方子開關開啟。迴環位址（如 127.0.0.1）不算 IP。移植自 packyme/privacy-filter。",
         "enabled": "啟用隱私過濾",
         "filterToolResults": "同時過濾工具結果",
-        "filterToolResultsDescription": "檔案內容、命令輸出等工具結果也會被替換。模型只能看到佔位符：Edit / apply_patch 可能因對不上原文而失敗，整檔重寫時佔位符可能被寫回你的真實檔案。請確認能接受後再開啟。"
+        "filterToolResultsDescription": "檔案內容、命令輸出等工具結果也會被替換。模型只能看到佔位符：Edit / apply_patch 可能因對不上原文而失敗，整檔重寫時佔位符可能被寫回你的真實檔案。請確認能接受後再開啟。",
+        "rulesLabel": "過濾規則",
+        "rulesSummaryDefault": "使用內建規則（暫無自訂規則）",
+        "rulesSummaryCustom": "{{customCount}} 條已啟用自訂規則 · {{builtinCount}} 條已修改內建規則",
+        "manageRules": "管理規則",
+        "placeholders": {
+          "email": "[電子郵件]",
+          "phone": "[電話]",
+          "idCard": "[身分證]",
+          "bankCard": "[銀行卡]",
+          "ip": "[IP]",
+          "secret": "[金鑰]",
+          "custom": "[已脫敏]"
+        },
+        "builtinRules": {
+          "email": {
+            "name": "電子郵件",
+            "description": "比對電子郵件位址，自動略過 SSH 與 git 遠端位址。"
+          },
+          "phone": {
+            "name": "手機號碼",
+            "description": "比對中國大陸手機號碼（支援選填 +86 前綴）。"
+          },
+          "idCard": {
+            "name": "身分證字號",
+            "description": "比對 18 位居民身分證號碼。"
+          },
+          "bankCard": {
+            "name": "銀行卡號",
+            "description": "比對 13–19 位數字，經 Luhn 校驗且需符合發卡組織前綴或卡號上下文。"
+          },
+          "ip": {
+            "name": "IPv4 位址",
+            "description": "比對 IPv4 位址，略過迴環、未指定與廣播位址。"
+          },
+          "contextSecret": {
+            "name": "上下文口令",
+            "description": "脫敏密碼、口令、金鑰、password、token、api_key 等賦值後的值。"
+          },
+          "highEntropy": {
+            "name": "高熵權杖",
+            "description": "兜底脫敏疑似隨機金鑰的長高熵字串。"
+          }
+        },
+        "editor": {
+          "title": "隱私過濾規則",
+          "tabsLabel": "規則分組",
+          "tabCustom": "自訂規則",
+          "tabBuiltin": "內建規則",
+          "addRule": "新增規則",
+          "addFirstRule": "新增第一條規則",
+          "resetAllBuiltin": "全部還原預設",
+          "customHint": "命中位置重疊時，自訂規則優先於內建規則；佔位符留空則使用目前語言對應的預設佔位符。注意：若將專案名或目錄名設為關鍵字，系統提示中的工作目錄路徑（如 /Users/me/[已脫敏]/src）也會一併被替換，可能影響模型依路徑尋找檔案。",
+          "emptyTitle": "暫無自訂規則",
+          "emptyDescription": "可新增關鍵字以保護敏感專案名稱，或新增正規表示式比對非常規格式金鑰。",
+          "toggleCustomRule": "啟用自訂規則 {{name}}",
+          "matchTypeLabel": "比對方式",
+          "matchKeyword": "關鍵字",
+          "matchRegex": "正規表示式",
+          "ruleNameLabel": "規則備註",
+          "ruleNamePlaceholder": "備註（選填）",
+          "caseInsensitive": "忽略大小寫",
+          "regexHelpTitle": "正規表示式語法說明",
+          "regexHelpBody": "使用 Rust regex 語法（不支援前後向斷言）。可用 (?i) 忽略大小寫；若包含擷取群組 (...) 且比對到非空內容，將僅替換第一個非空擷取群組。",
+          "deleteRule": "刪除規則",
+          "keywordLabel": "關鍵字（按原文比對）",
+          "keywordPlaceholder": "例如：ProjectPhoenix",
+          "regexLabel": "正規表示式",
+          "regexPlaceholder": "例如：CORP-[A-Z0-9]{8} 或 key=([A-Za-z0-9_-]+)",
+          "replacementLabel": "替換佔位符",
+          "defaultPlaceholderHint": "預設：{{placeholder}}",
+          "patternEmpty": "比對內容不能為空",
+          "errorRegexMatchesEmpty": "正規表示式不能比對空文字",
+          "errorInvalidRegex": "無效的正規表示式：{{detail}}",
+          "errorUnknownBuiltin": "未知的內建規則 ID",
+          "searchPlaceholder": "搜尋內建規則、正規表示式或關鍵字...",
+          "clearSearch": "清除搜尋",
+          "categoryLabel": "規則分類",
+          "categoryAll": "全部",
+          "categoryPii": "個人資訊",
+          "categorySecret": "通用金鑰",
+          "categoryGitleaks": "Gitleaks",
+          "statusLabel": "規則狀態",
+          "statusAll": "全部",
+          "statusModified": "已修改 ({{count}})",
+          "loadingBuiltins": "正在載入內建規則...",
+          "noMatchingBuiltins": "沒有符合目前篩選條件的內建規則。",
+          "badgeModified": "已修改",
+          "badgeDisabled": "已停用",
+          "resetRule": "還原預設",
+          "editRule": "編輯規則",
+          "collapseRule": "收合編輯",
+          "keywordsHint": "預篩關鍵字：{{keywords}}",
+          "previewTitle": "測試預覽",
+          "previewChecking": "校驗中...",
+          "previewHits": "命中 {{count}} 處",
+          "previewErrors": "{{count}} 處錯誤",
+          "previewInputLabel": "測試文字",
+          "previewInputPlaceholder": "輸入或貼上範例文字，即時查看目前規則的脫敏結果...",
+          "previewOutputLabel": "脫敏結果",
+          "previewOutputPlaceholder": "脫敏預覽將顯示於此",
+          "saveSuccess": "隱私過濾規則已儲存",
+          "discardTitle": "放棄未儲存的修改？",
+          "discardMessage": "你對隱私過濾規則的修改尚未儲存。",
+          "discardConfirm": "放棄修改"
+        }
       },
       "optimizer": {
         "title": "Bedrock 請求最佳化工具",
-        "description": "在請求發送前自動最佳化 Thinking 和 Cache 設定（僅 Bedrock 供應商生效）",
         "enabled": "啟用最佳化工具",
         "thinkingOptimizer": "Thinking 最佳化",
-        "thinkingOptimizerDescription": "自動為 Opus/Sonnet 啟用 Adaptive Thinking，為舊模型注入 Extended Thinking",
+        "thinkingOptimizerDescription": "為 Opus / Sonnet 啟用 Adaptive Thinking，為舊模型加上 Extended Thinking。",
         "cacheInjection": "Cache 注入",
-        "cacheInjectionDescription": "自動在請求關鍵位置注入標準 5 分鐘 Cache 斷點，減少重複 token 計費"
+        "cacheInjectionDescription": "在請求裡加入 5 分鐘的快取斷點，減少重複 token 的計費。"
       },
       "logConfig": {
         "title": "應用程式診斷日誌",
@@ -691,22 +710,6 @@
           "debug": "詳細資訊，包含 SSE 串流與請求/回應詳情",
           "trace": "全部日誌，最詳細"
         }
-      },
-      "configDir": {
-        "title": "設定檔目錄",
-        "description": "管理受支援應用的設定儲存路徑"
-      },
-      "proxy": {
-        "title": "本地路由",
-        "description": "控制路由服務開關、查看狀態與連接埠資訊",
-        "enableStackMode": "在主頁面顯示聚合模式開關",
-        "enableFailoverToggle": "在主頁面顯示故障轉移開關",
-        "running": "執行中",
-        "stopped": "已停止"
-      },
-      "pricing": {
-        "title": "成本定價",
-        "description": "管理各模型 Token 計費規則"
       }
     },
     "language": "介面語言",
@@ -715,7 +718,7 @@
     "themeDark": "月之暗面",
     "themeSystem": "跟隨系統",
     "importExport": "SQL 匯入匯出",
-    "importExportHint": "匯入/匯出資料庫 SQL 備份（僅支援匯入由 CC Switch 匯出的備份），便於備份或遷移。",
+    "importExportHint": "只能匯入 CC Switch 匯出的備份。",
     "exportConfig": "匯出 SQL 備份",
     "selectConfigFile": "選擇 SQL 檔案",
     "import": "匯入",
@@ -743,7 +746,7 @@
       "retainLabel": "備份保留數量",
       "maxTotalLabel": "備份總大小上限",
       "maxTotalUnlimited": "不限制",
-      "maxTotalHint": "預設不限制。設定後，備份資料夾超過此大小時，會從最舊的備份開始刪除。最新的一份備份和還原正在使用的備份一律保留，所以單份備份比上限還大時，資料夾仍可能超過上限。在下次備份或每日維護時生效。",
+      "maxTotalHint": "超過後從最舊的備份刪起，最新一份始終保留。下次備份或每日維護時生效。",
       "intervalDisabled": "停用",
       "intervalHours": "{{hours}} 小時",
       "intervalDays": "{{days}} 天",
@@ -760,8 +763,7 @@
       "deleteSuccess": "備份已刪除",
       "deleteFailed": "刪除失敗",
       "deleteConfirmTitle": "確認刪除備份",
-      "deleteConfirmMessage": "此備份將被永久刪除，此操作無法復原。",
-      "description": "自動備份的資料庫快照，可用於還原至之前的狀態"
+      "deleteConfirmMessage": "此備份將被永久刪除，此操作無法復原。"
     },
     "backupStorage": {
       "title": "其他備份",
@@ -848,10 +850,9 @@
       "remoteRoot": "遠端根目錄",
       "profile": "同步設定名稱",
       "autoSync": "自動同步",
-      "autoSyncHint": "開啟後每次資料庫變更都會自動上傳至 WebDAV。",
+      "autoSyncHint": "資料一有變更就上傳",
       "encryptionKey": "雲端資料加密金鑰",
-      "encryptionKeyHint": "上傳前加密雲端同步資料；留空則以明文儲存",
-      "encryptionKeyPlaceholder": "輸入加密金鑰（選填）",
+      "encryptionKeyPlaceholder": "留空則以明文上傳",
       "encryptionKeyMismatch": "目前裝置的雲端資料加密金鑰與遠端加密資料不相符，請輸入與其他裝置一致的加密金鑰。",
       "encryptionMissingKey": "遠端同步資料已加密，請先輸入雲端資料加密金鑰。",
       "encryptionUnsupported": "遠端同步資料使用了不支援或無效的加密格式，請升級 CC Switch 後重試。",
@@ -873,7 +874,7 @@
       "downloadFailed": "下載失敗：{{error}}",
       "lastSync": "上次同步：{{time}}",
       "autoSyncLastErrorTitle": "上次自動同步失敗",
-      "autoSyncLastErrorHint": "請檢查網路或 WebDAV 設定，系統會在後續變更時繼續自動重試。",
+      "autoSyncLastErrorHint": "下次資料變更時會自動重試。",
       "missingUrl": "請填寫 WebDAV 伺服器位址",
       "presets": {
         "label": "服務商",
@@ -892,7 +893,6 @@
       "unsaved": "未儲存",
       "saved": "已儲存",
       "unsavedChanges": "請先儲存設定",
-      "saveBeforeSync": "請先儲存設定，再使用上傳/下載。",
       "clear": "清除設定",
       "clearing": "清除中...",
       "clearSuccess": "已清除本機的 WebDAV 設定",
@@ -942,19 +942,15 @@
       "presets": {
         "label": "服務商",
         "awsS3": "AWS S3",
-        "awsS3Hint": "使用 IAM Access Key，需要 s3:PutObject/GetObject/HeadObject 權限。Region 範例：us-east-1, ap-northeast-1",
+        "awsS3Hint": "使用 IAM Access Key，需要 s3:PutObject、GetObject、HeadObject 權限。",
         "minio": "MinIO",
-        "minioHint": "需要自訂 Endpoint，如 http://minio.local:9000。Region 可設為 us-east-1",
+        "minioRegionPlaceholder": "可填 us-east-1",
         "r2": "Cloudflare R2",
-        "r2Hint": "Endpoint: https://<account_id>.r2.cloudflarestorage.com，Region 設為 auto",
+        "r2RegionPlaceholder": "填 auto",
         "oss": "阿里雲 OSS",
-        "ossHint": "Endpoint: https://oss-<region>.aliyuncs.com，Region 範例：cn-hangzhou, cn-shanghai",
         "cos": "騰訊雲 COS",
-        "cosHint": "Endpoint: https://cos.<region>.myqcloud.com，Region 範例：ap-guangzhou, ap-beijing",
         "obs": "華為雲 OBS",
-        "obsHint": "Endpoint: https://obs.<region>.myhuaweicloud.com，Region 範例：cn-north-4, cn-east-3",
-        "custom": "S3 相容服務（自訂）",
-        "customHint": "任意 S3 相容服務，需要自訂 Endpoint"
+        "custom": "S3 相容服務（自訂）"
       },
       "region": "區域 (Region)",
       "bucket": "儲存桶 (Bucket)",
@@ -964,14 +960,12 @@
       "secretAccessKey": "Secret Access Key",
       "secretAccessKeyPlaceholder": "留空則保持現有金鑰",
       "endpoint": "Endpoint（AWS 可留空）",
-      "endpointHint": "多數 S3 相容服務需要填寫",
       "endpointPlaceholder": "例如 https://s3-compatible.example.com",
       "remoteRoot": "遠端根目錄",
       "profile": "同步設定檔名稱",
       "autoSync": "自動同步",
-      "autoSyncHint": "開啟後每次資料庫變更都會自動上傳到 S3。",
+      "autoSyncHint": "資料一有變更就上傳",
       "enabled": "啟用 S3 同步",
-      "enabledHint": "開啟後可使用 S3 上傳/下載和自動同步。",
       "mutualExclusionTitle": "切換同步方式",
       "mutualExclusionMessage": "啟用 S3 同步將停用目前的 WebDAV 同步，是否繼續？",
       "mutualExclusionFailed": "切換同步方式失敗：{{error}}",
@@ -995,7 +989,7 @@
       "downloadFailed": "S3 下載失敗：{{error}}",
       "lastSync": "上次同步：{{time}}",
       "autoSyncLastErrorTitle": "上次 S3 自動同步失敗",
-      "autoSyncLastErrorHint": "請檢查網路或 S3 設定，系統會在後續變更時繼續自動重試。",
+      "autoSyncLastErrorHint": "下次資料變更時會自動重試。",
       "missingBucket": "請填寫 S3 儲存桶",
       "noRemoteData": "S3 儲存桶中沒有找到同步資料",
       "incompatibleVersion": "遠端資料版本不相容（版本 {{version}}），目前支援協議 v2 / db-v6",
@@ -1011,7 +1005,6 @@
         "confirm": "清除"
       },
       "unsavedChanges": "請先儲存設定",
-      "saveBeforeSync": "請先儲存設定，再使用上傳/下載。",
       "fetchingRemote": "取得遠端資訊...",
       "fetchRemoteFailed": "取得遠端資訊失敗，請檢查設定和網路後重試。",
       "confirmDownload": {
@@ -1033,11 +1026,7 @@
         "createdAt": "上傳時間",
         "warning": "將覆寫該 S3 路徑下已有的同步資料",
         "confirm": "確認上傳"
-      },
-      "regionPlaceholder": "例如 us-east-1",
-      "testConnection": "測試連線",
-      "notConfigured": "未設定 S3 同步",
-      "disabled": "S3 同步未啟用"
+      }
     },
     "autoReload": "資料已重新整理",
     "languageOptionChinese": "简体中文",
@@ -1048,6 +1037,7 @@
     "languageOptionKorean": "한국어",
     "languageOptionRussian": "Русский",
     "languageOptionGerman": "Deutsch",
+    "languageOptionPortuguese": "Português-BR",
     "launchOnStartup": "開機自動啟動",
     "silentStartup": "靜默啟動",
     "silentStartupDescription": "程式啟動時不顯示主視窗，僅在系統匣執行",
@@ -1106,9 +1096,7 @@
       "showProfileSwitcher": "顯示專案切換",
       "showProfileSwitcherDescription": "在主頁面頂部顯示專案切換入口",
       "showProviderSearch": "顯示供應商搜尋",
-      "showProviderSearchDescription": "在供應商頁頂部顯示搜尋按鈕，可依名稱、備註、官網和請求位址查找。關閉後仍可用 ⌘F / Ctrl+F 開啟搜尋",
-      "title": "主頁面顯示",
-      "description": "選擇在主頁面顯示的應用程式"
+      "showProviderSearchDescription": "在供應商頁頂部顯示搜尋按鈕，可依名稱、備註、官網和請求位址查找。關閉後仍可用 ⌘F / Ctrl+F 開啟搜尋"
     },
     "terminal": {
       "title": "首選終端機",
@@ -1143,8 +1131,7 @@
           "wezterm": "WezTerm",
           "foot": "foot"
         }
-      },
-      "description": "選擇點擊終端機按鈕時使用的終端機應用程式"
+      }
     },
     "configDirectoryDescription": "在 WSL 等環境使用 Claude Code 或 Codex 的時候，可手動指定為 WSL 裡的設定目錄，供應商資料與主環境保持一致。",
     "appConfigDir": "CC Switch 設定目錄",
@@ -1189,12 +1176,12 @@
     "starPrompt": "如果 CC Switch 幫到了你，請在 GitHub 點個 Star，這對我們意義重大",
     "starOnGithub": "去點 Star",
     "manualUninstallCommands": "手動解除安裝指令",
-    "manualUninstallHint": "選擇應用程式，查看對應執行環境的解除安裝指令；預設自動偵測，也可手動切換。複製原安裝方式對應的指令到終端機執行，完成後點選「檢查更新」重新整理狀態。",
+    "manualUninstallHint": "複製與原安裝方式對應的指令，到終端機執行，完成後點選「檢查更新」。",
     "manualUninstallBunLauncherHint": "Bun 可能留下 OpenClaw 啟動器。請先核對檔案中的「OpenClaw Bun launcher」標記及套件路徑，再刪除該檔案，保留共用 bin 目錄。",
     "manualUninstallOpenClawHint": "請先成功執行 openclaw uninstall --service --yes --non-interactive，僅解除安裝 Gateway 服務並保留設定和工作區，再執行下方指令移除 CLI。",
     "manualUninstallEnvironment": "執行環境",
-    "manualUninstallEnvironmentHint": "請使用安裝時的 Node 環境和套件管理器，僅在確認全域 npm 安裝前綴後加入 --prefix。WSL 應用程式請在對應發行版內執行。",
-    "manualUninstallOtherMethods": "僅列出已依官方安裝說明核實的方式。以上指令保留設定和工作階段資料。指令碼管理的安裝、手動下載或其他方式請依原安裝程式說明解除安裝，不要套用全域 npm 指令。",
+    "manualUninstallEnvironmentHint": "在安裝時的環境裡執行（WSL 應用程式在對應發行版內）。設定和工作階段資料會保留。其他安裝方式請依原安裝程式解除安裝，不要套用 npm 指令。",
+    "manualUninstallNoCommands": "這裡沒有核實過的解除安裝指令，請依原安裝程式的說明解除安裝，不要套用全域 npm 指令。",
     "copyToolUninstallCommand": "複製 {{tool}} 的解除安裝指令",
     "uninstallCommandCopied": "解除安裝指令已複製",
     "uninstallCommandCopyFailed": "複製失敗，請手動選取並複製指令。",
@@ -1281,7 +1268,7 @@
     "restartFailed": "應用程式重新啟動失敗，請手動關閉後重新開啟。",
     "devModeRestartHint": "開發模式下不支援自動重新啟動，請手動重新啟動應用程式。",
     "globalProxy": {
-      "hint": "代理所有請求（API、Skills 下載等）。開啟本地路由時，應用程式的請求也會經過此代理伺服器。留空表示直連。",
+      "hint": "代理所有請求（API、Skills 下載等）。開啟本地路由時，應用程式的請求也會經過此代理伺服器。留空時跟隨系統的 HTTP(S) 代理伺服器，系統未開啟代理則直連；系統只開啟 SOCKS 或自動代理（PAC）時，請在這裡填寫 HTTP(S) 代理伺服器位址。",
       "username": "使用者名稱（選填）",
       "password": "密碼（選填）",
       "test": "測試連線",
@@ -1299,8 +1286,7 @@
       "pricingModelSourceResponse": "回傳模型",
       "pricingSaved": "計費設定已儲存",
       "pricingSaveFailed": "儲存計費設定失敗：{{error}}",
-      "pricingLoadFailed": "載入計費設定失敗：{{error}}",
-      "label": "全域代理伺服器"
+      "pricingLoadFailed": "載入計費設定失敗：{{error}}"
     },
     "saveFailedGeneric": "儲存失敗，請重試",
     "sections": {
@@ -1323,16 +1309,16 @@
     },
     "ipDiagnostics": {
       "title": "IP 檢測",
-      "scope": "檢查所選網路路徑的出口資訊。取樣無法驗證 DNS 或瀏覽器隔離，也無法預測帳號限制。",
-      "exitScope": "這裡測的是 CC Switch 經所選路徑存取檢測服務時的出口，不一定等於其他應用程式的出口：直連模式下，Claude Code、Codex 等用戶端使用各自的代理設定；代理工具依網域分流時，存取 AI 服務和存取檢測服務也可能走不同節點。",
+      "scope": "測的是 CC Switch 自己的出口，不代表其他應用程式：直連時各用戶端使用自己的代理設定，依網域分流時也可能走別的節點。無法檢查 DNS，也無法預測帳號限制。",
+      "exitScope": "這是 CC Switch 的出口，其他應用程式可能不同。",
       "route": "檢測網路",
       "saved": "已儲存的全域代理",
       "custom": "臨時代理",
       "proxyUrl": "臨時代理位址",
-      "explicitRoute": "檢測透過此代理傳送，不修改已儲存的設定。代理失敗時不會退回直連。",
-      "systemRoute": "未指定代理：遵循 CC Switch 的系統代理行為，可能透過系統代理或直連。",
+      "explicitRoute": "只走這個代理，失敗時不退回直連。",
+      "systemRoute": "沒有設定代理：跟隨系統代理，沒有系統代理就直連。",
       "settingsError": "無法讀取已儲存的代理，請重試或選擇臨時代理。",
-      "privacy": "僅在點擊檢測後執行。請求 icanhazip.com 和 ipify.org，再將測得的 IP 提交給 ipwho.is 查詢位置及網路資訊。",
+      "privacy": "點擊後請求 icanhazip.com 和 ipify.org，並把 IP 送給 ipwho.is 查詢位置。",
       "run": "檢測 IP",
       "running": "檢測中…",
       "invalidProxy": "代理位址無效，請使用 HTTP、HTTPS、SOCKS5 或 SOCKS5H。",
@@ -1360,49 +1346,6 @@
         "invalidResponse": "服務回傳無效資料",
         "unavailable": "服務無法提供資料"
       }
-    },
-    "title": "設定",
-    "tabGeneral": "通用",
-    "tabAuth": "驗證",
-    "tabAdvanced": "進階",
-    "tabProxy": "路由",
-    "languageHint": "切換後立即預覽介面語言，儲存後永久生效。",
-    "themeHint": "選擇應用程式的外觀主題，立即生效。",
-    "noFileSelected": "尚未選擇設定檔。",
-    "syncLiveFailed": "已匯入，但同步至目前供應商失敗，請手動重新選擇一次供應商。",
-    "windowBehavior": "視窗行為",
-    "windowBehaviorHint": "設定視窗最小化與 Claude 外掛程式連動策略。",
-    "launchOnStartupDescription": "隨系統啟動自動執行 CC Switch",
-    "minimizeToTrayDescription": "勾選後點擊關閉按鈕會隱藏至系統匣，取消則直接退出應用程式。",
-    "codexAuth": "Codex 應用增強",
-    "claudeConfigDirDescription": "覆寫 Claude 設定目錄 (settings.json)。真正自訂目錄會在目錄內存放 Claude MCP 的 .claude.json；預設 ~/.claude 目錄仍使用 Claude 預設的 ~/.claude.json。",
-    "codexConfigDirDescription": "覆寫 Codex 設定目錄。",
-    "geminiConfigDirDescription": "覆寫 Gemini 設定目錄 (.env)。",
-    "grokConfigDirDescription": "覆寫 Grok Build 設定目錄 (config.toml)。",
-    "opencodeConfigDirDescription": "覆寫 OpenCode 設定目錄 (opencode.json / opencode.jsonc)。",
-    "openclawConfigDirDescription": "覆寫 OpenClaw 設定目錄 (openclaw.json)。",
-    "hermesConfigDirDescription": "覆寫 Hermes 設定目錄 (config.yaml)。",
-    "piConfigDirDescription": "覆寫 Pi 設定目錄（models.json、指示檔案、提示、Skills 與工作階段）。",
-    "aboutHint": "檢視版本資訊與更新狀態。",
-    "updateBadge": "有更新可用",
-    "viewReleaseNotes": "檢視該版本更新日誌",
-    "viewCurrentReleaseNotes": "檢視目前版本更新日誌",
-    "manualUninstallMethod": "安裝方式",
-    "localEnvCheck": "本地環境檢查",
-    "currentVersion": "目前版本",
-    "latestVersion": "最新版本",
-    "updateAvailableShort": "可更新",
-    "toolReady": "已就緒",
-    "installedNotRunnable": "已安裝 · 無法執行",
-    "toolCheckEnv": "請檢查執行環境",
-    "toolDiagnosing": "診斷中…",
-    "toolConflictTitle": "偵測到多處安裝",
-    "toolConflictHint": "命令列實際使用標示為「預設」的項目；更新可能已寫入其他位置。",
-    "toolConflictDefault": "預設",
-    "wslShellFlag": "標誌",
-    "saving": "正在儲存...",
-    "routing": {
-      "service": "服務"
     },
     "features": {
       "title": "功能",
@@ -1440,8 +1383,6 @@
     "agy": "Antigravity",
     "copilot": "Copilot CLI",
     "omp": "Oh My Pi",
-    "claudeCode": "Claude Code",
-    "claudeDesktop": "Claude Desktop",
     "stepcode": "Step Code"
   },
   "mcode": {
@@ -1460,8 +1401,7 @@
       "providerKeyHint": "只能使用小寫字母、數字和連字號，用來標記 models.json 裡哪些項目屬於這個供應商。",
       "providerKeyLockedHint": "識別碼寫在 models.json 的項目上，建立後不能再修改。",
       "url": "請求位址",
-      "urlHint": "完整的 OpenAI 相容 Chat Completions 位址，通常以 /chat/completions 結尾。",
-      "apiKeyHint": "儲存在本機的 models.json 裡；${ENV_VAR} 形式的參照由 WorkBuddy 展開。",
+      "urlHint": "填完整路徑，通常以 /chat/completions 結尾。",
       "vendor": "廠商標籤",
       "modelsHint": "至少新增一個模型。模型 ID 會原樣傳送給介面。WorkBuddy 暫時不支援同一個模型新增多次，同一個模型 ID 只能放在一張卡裡。名稱留空時，WorkBuddy 選單顯示「廠商標籤:模型 ID」。",
       "maxInputTokens": "最大輸入 Token",
@@ -1489,24 +1429,7 @@
       "otherEditionChip": "{{app}}",
       "otherEditionHint": "這個帳號屬於 {{app}}，請先在「應用」頁切換版本。",
       "accountRemoved": "此帳號已從授權中心移除",
-      "unboundManaged": "未綁定官方帳號，請前往授權中心登入",
-      "account": "WorkBuddy 帳號",
-      "chooseAccount": "選擇帳號",
-      "noAccounts": "還沒有收錄的帳號",
-      "accountHelp": "卡片只綁定這個帳號，不寫入 WorkBuddy 的模型設定。在供應商列表點這張卡的「加入」，WorkBuddy 的登入會換成這個帳號；同一時間只有一張官方卡在「已加入」。",
-      "accountDeleted": "帳號已刪除，請重新選擇",
-      "accountUnset": "還沒有選擇帳號",
-      "emptyTitle": "還沒有 WorkBuddy 帳號",
-      "emptyBody": "點「登入另一個帳號」，在 WorkBuddy 裡登入後，帳號會自動收錄到這裡。",
-      "addAnotherTitle": "要用另一個帳號？",
-      "addAnotherBody": "先完全結束 WorkBuddy，點「登入另一個帳號」（只在本機讓 WorkBuddy 停在登入頁，不會在伺服器端登出目前帳號），在 WorkBuddy 裡登入後它會自動出現在列表裡。",
-      "addAnotherRunning": "WorkBuddy 正在執行：先完全結束它（含選單列／系統匣），再點「登入另一個帳號」。",
-      "preparedNewLogin": "已收錄目前帳號，WorkBuddy 開啟後會停在登入頁。登入另一個帳號後，它會自動出現在帳號列表裡。",
-      "emptyBodyEdition": "點「登入另一個帳號」，在 {{app}} 裡登入後，帳號會自動收錄到這裡。",
-      "notInstalledTitle": "未偵測到 {{app}} 用戶端",
-      "notInstalledBody": "未在本機找到 {{app}}（{{dir}}）的安裝或登入記錄。安裝並登入後回到這裡點「新增帳號」，或在「應用」頁切換版本。",
-      "addAnotherRunningEdition": "{{app}} 正在執行：先完全結束它（含選單列/系統匣），再點「登入另一個帳號」。",
-      "preparedNewLoginEdition": "已收錄目前帳號，{{app}} 開啟後會停在登入頁。登入另一個帳號後，它會自動出現在帳號列表裡。"
+      "unboundManaged": "未綁定官方帳號，請前往授權中心登入"
     },
     "quota": {
       "credits": "積分",
@@ -1529,13 +1452,11 @@
       "noExpiry": "不會過期",
       "expiryTitle": "積分到期時間",
       "expiryShowAll": "查看每筆積分的到期時間",
-      "inTime": "{{time}}後",
-      "title": "額度"
+      "inTime": "{{time}}後"
     },
     "edition": "WorkBuddy 版本",
     "globalEdition": "國際版",
-    "chinaEdition": "國內版",
-    "editionHint": "目前管理 {{app}}，可在「應用」頁切換版本。"
+    "chinaEdition": "國內版"
   },
   "pi": {
     "empty": {
@@ -1587,9 +1508,7 @@
       "optionKey": "選項",
       "optionValue": "值",
       "removeCompatibilityOption": "移除相容性選項",
-      "effectiveApiRequired": "模型 {{id}} 必須直接設定或從供應商繼承 API",
-      "credentialRequired": "請填寫此預設的 API Key",
-      "models": "模型設定"
+      "effectiveApiRequired": "模型 {{id}} 必須直接設定或從供應商繼承 API"
     },
     "current": {
       "readFailed": "無法讀取 Pi 供應商設定",
@@ -1679,15 +1598,13 @@
     "defaultModelHint": "Grok Build 預設請求的模型，隨時可改。",
     "reasoningEffortHint": "上游支援 low/high/max 等思考深度時開啟。會同時開啟思考模式，並把請求中的 reasoning effort 轉成上游 Chat 參數。",
     "maxOutputTokensHint": "預設上限 32000，思考也算在內。閘道的輸出上限更低時會報 400，在這裡填它支援的值。這裡的值會作為 Anthropic 的 max_tokens 發出。",
-    "keyFieldsHint": "預設模型（models.default）和它指向的模型表隨供應商切換；其餘是 Grok Build 全域設定，儲存後對所有供應商生效。",
+    "keyFieldsHint": "預設模型和它的模型表隨供應商切換；其餘是全域設定，儲存後對所有供應商生效。",
     "inactiveFieldsHint": "這些是舊版存進卡裡的設定，現在切換不會寫出去。點一下複製 TOML，需要時貼到上方。",
     "inactiveFieldCopied": "已複製",
     "routeOnlySettingsHint": "以下設定只在路由模式下生效。",
-    "apiBackend": "API Backend",
-    "profile": "用戶端模型檔位",
     "desktopSync": {
       "label": "同步到 Grok Build Desktop",
-      "description": "切換到這張卡時，把位址和 API Key 也寫進桌面版，重新啟動桌面版後生效。桌面版的請求連同 Key 都會經過 Grok Build 的伺服器，Plus 方案不能用。之後你在桌面版裡自己加的 Key，可能在下次切換時被取代。不開啟時，只切換 Grok Build CLI。",
+      "description": "切換到這張卡時，把位址和 API Key 也寫進桌面版，重新啟動桌面版後生效。請求連同 Key 會經過 Grok Build 的伺服器；你在桌面版裡自己加的 Key 可能被取代。Plus 方案不能用。",
       "chip": "同步桌面版",
       "chipTitle": "切換到這張卡時，位址和 API Key 也會寫進 Grok Build Desktop。"
     }
@@ -1842,7 +1759,6 @@
     "consequenceClaude": "刪除工作階段檔案和同名附屬目錄。Claude Code 的 Agents 面板裡可能還會留一條記錄。",
     "consequenceCodex": "只刪除這一個工作階段檔案。Codex 桌面版的任務列表裡可能仍顯示它，點開會提示無法繼續。",
     "consequenceGrok": "刪除這個工作階段的整個目錄。",
-    "consequenceGeneric": "從 {{app}} 的本機記錄中永久刪除。",
     "sessionDeletedNamed": "已刪除工作階段「{{title}}」",
     "remoteImage": "遠端圖片",
     "reader": {
@@ -1984,22 +1900,7 @@
       "expandContent": "展開完整內容",
       "collapseContent": "收合"
     },
-    "copilotDeleteHint": "請在 GitHub Copilot CLI 中刪除此工作階段，以保持工作階段儲存一致",
-    "roleSystem": "系統",
-    "roleTool": "工具",
-    "expandContent": "展開完整內容",
-    "collapseContent": "收起",
-    "copyPathAria": "複製路徑 {{path}}",
-    "copyPathTitle": "複製路徑",
-    "messageCount": "{{count}} 則訊息",
-    "onlyChat": "只看對話",
-    "questions": "提問",
-    "questionsMenu": "跳到提問",
-    "toolCalls": "工具呼叫：",
-    "toolOutput": "工具輸出 · {{size}} 字",
-    "toolOutputRegion": "工具輸出",
-    "toolOutputMore": "還有 {{count}} 行",
-    "showAll": "顯示全部"
+    "copilotDeleteHint": "請在 GitHub Copilot CLI 中刪除此工作階段，以保持工作階段儲存一致"
   },
   "providerForm": {
     "billingMultiplier": "供應商費用倍率",
@@ -2009,7 +1910,7 @@
     "peakPricingHelp": "供應商的 DeepSeek 模型分尖峰、離峰兩檔價時開啟，尖峰時段的單價是離峰時段的 2 倍。官方的尖峰時段是北京時間週一至週五 9:00–12:00、14:00–18:00，中國法定節假日除外；時段不同的供應商，已知的按它自己的算。直連和路由都生效，只影響之後的請求。DeepSeek 官方、OpenCode Go、Ollama Cloud 等已確認分尖峰離峰的供應商預設開啟。",
     "nativeConfig": {
       "title": "設定檔 {{path}}（只顯示這一家）",
-      "hint": "按應用自己的格式顯示這一家在檔案裡的部分，儲存後寫進這個檔案；預設模型等全域設定不在這裡。在這裡寫的註解不會儲存。",
+      "hint": "在這裡寫的註解不會儲存。",
       "invalid": "{{format}} 格式錯誤：{{error}}",
       "scope": "這裡只能寫 {{section}} 這一個節點；供應商標識請在上方修改。",
       "schema": "有欄位的類型不對，請對照上方表單檢查。"
@@ -2070,11 +1971,11 @@
       "modelflare": "Modelflare 是穩定、低成本的 AI 模型閘道，一個 Key 即可呼叫 GPT、Claude、Gemini、Grok 等主流模型。CC Switch 使用者專享福利：首次儲值使用優惠碼「CCSWITCH」可享 9 折優惠！",
       "layso": "LAYSO AI 高穩定、高性價比 AI API 服務商，支援 100+ 主流模型，GPT 最低 0.025x 倍率，中國模型 2.5 折起，GPT 上下文無額外雙倍計費。CC Switch 使用者專屬優惠碼「ccswitch」，新使用者首次儲值享 9 折優惠！",
       "modelgo": "首次儲值最高贈 25 美元，享 5 折 DeepSeek V4.1 Flash 1214",
+      "wahoai": "註冊 WahoAI，個人首次儲值享 9 折。透過此入口註冊的新使用者，儲值頁會自動填入優惠碼。每人限一次，活動截至 2027 年 1 月 27 日 17:29（UTC+8）。",
       "alltokens": "AllTokens 秉持「穩定為基，真實為本」，致力於讓每一次 AI 呼叫都穩定、真實、值得託付：服務可靠、計費透明，一個平台接入 GPT、Claude、Gemini、Grok、DeepSeek、GLM、Kimi 等主流模型，按量計費、支援額度上限。註冊即送 1 美元體驗金！",
       "alltokens_si": "AllTokens SI 秉持「穩定為基，真實為本」，是專為企業打造的 AI Token 中轉與團隊協作平台：成員、金鑰、用量與餘額統一納入企業控制台，以清晰的權限與額度設定，讓團隊協作有據可查、安心可控。",
       "openmodel": "OpenModel 為 Codex 和 Claude Code 提供客戶端專屬折扣，所支援的模型透過 Codex 呼叫最高優惠 90%、透過 Claude Code 呼叫最高優惠 60%。CC Switch 使用者透過此連結註冊並使用優惠碼「cc-switch」，即可享受首次儲值九折優惠！",
-      "buytoken": "BuyToken 提供 Claude Code、Codex、DeepSeek 等各類中轉服務，支援企業級並發、可極速開票，專注做穩定長久站。CC Switch 使用者透過此連結註冊可得 3 元體驗額度，首充享 9 折！",
-      "grooroute": "GrooRoute Pro 是可靠流暢的 AI API 中轉服務平台，接入 OpenAI、Claude、DeepSeek 等主流大模型，支援按量計費與訂閱方案。CC Switch 使用者透過此連結註冊即可獲得免費 5 元體驗額度！"
+      "buytoken": "BuyToken 提供 Claude Code、Codex、DeepSeek 等各類中轉服務，支援企業級並發、可極速開票，專注做穩定長久站。CC Switch 使用者透過此連結註冊可得 3 元體驗額度，首充享 9 折！"
     },
     "presets": {
       "ucloud": "優雲智算",
@@ -2092,7 +1993,7 @@
     "parameterConfig": "參數設定 - {{name}} *",
     "apiHint": "填寫相容 Claude API 的伺服器端點位址，請勿以斜線結尾",
     "apiHintOAI": "填寫相容 OpenAI Chat Completions 的伺服器端點位址，請勿以斜線結尾",
-    "apiHintGeminiNative": "建議填寫 Gemini Native 的 base URL，例如 https://generativelanguage.googleapis.com 或 https://generativelanguage.googleapis.com/v1beta；代理伺服器會自動補齊 models/*:generateContent",
+    "apiHintGeminiNative": "填寫 Gemini Native 的位址，例如 https://generativelanguage.googleapis.com（帶不帶 /v1beta 都可以），路由會自動補齊 models/*:generateContent。",
     "codexApiHint": "填寫相容 OpenAI Response 格式的伺服器端點位址",
     "fillSupplierName": "請填寫供應商名稱",
     "fillParameter": "請填寫 {{label}}",
@@ -2173,7 +2074,7 @@
     "fetchModelsSuccess": "取得 {{count}} 個模型",
     "modelMetadataFilled": "已補齊 {{model}} 的上下文等參數（來源：{{source}}），請核對",
     "modelMetadataFilledMany": "已補齊 {{count}} 個模型的上下文等參數（來源：{{source}}），請核對",
-    "gptContextWindowHint": "中轉站的 GPT 多來自 ChatGPT 訂閱，視窗只有 272K。視窗寫大了不會提前壓縮，等上游拒收時這一輪會失敗；確認這家支援更大視窗再這樣填。",
+    "gptContextWindowHint": "中轉站的 GPT 視窗多為 272K。填大了不會提前壓縮，超出時這一輪會失敗；確認這家支援再填。",
     "modelMetadataSourcePreset": "預設",
     "modelMetadataSourceBoth": "預設和 {{source}}",
     "modelPicker": {
@@ -2237,40 +2138,6 @@
     "sessionIdRotationLimit": "每個對話 ID 的模型步數",
     "sessionIdRotationHelp": "僅對本機代理生效。每個已傳送模型副本計一步，包括失敗、取消與工具結果後的續調；代理內部重試沿用該副本的步數與 ID。工具執行、輔助請求與 SSE 資料塊不計步。達到 N 步後，下一個副本使用新 ID，保留本機歷史。需要穩定的用戶端工作階段 ID；上游計步可能不同。",
     "sessionIdRotationInvalid": "請輸入 1 到 4294967295 的整數。",
-    "supplierName": "供應商名稱",
-    "supplierNameRequired": "供應商名稱 *",
-    "supplierNamePlaceholder": "例如：Anthropic 官方",
-    "configContent": "設定內容",
-    "cnOfficialApiKeyHint": "只需填寫 API Key，請求位址已預設",
-    "aggregatorApiKeyHint": "只需填寫 API Key，請求位址已預設",
-    "thirdPartyApiKeyHint": "只需填寫 API Key，請求位址已預設",
-    "customApiKeyHint": "自訂設定需手動填寫所有必要欄位",
-    "omoHint": "OMO 設定管理 Agent 模型指派，相容 oh-my-openagent.jsonc / oh-my-opencode.jsonc",
-    "officialHint": "官方供應商使用瀏覽器登入，無需設定 API Key",
-    "mainModel": "主模型 (選填)",
-    "mainModelPlaceholder": "例如: GLM-4.6",
-    "fastModel": "快速模型 (選填)",
-    "fastModelPlaceholder": "例如: GLM-4.5-Air",
-    "modelHint": "留空將使用供應商的預設模型",
-    "fillConfigContent": "請填寫設定內容",
-    "fillTemplateValue": "請填寫 {{label}}",
-    "authJsonRequired": "auth.json 必須是 JSON 物件",
-    "authJsonError": "auth.json 格式錯誤，請檢查 JSON 語法",
-    "fillAuthJson": "請填寫 auth.json 設定",
-    "fillApiKey": "請填寫 OPENAI_API_KEY",
-    "visitWebsite": "造訪 {{url}}",
-    "anthropicModel": "主模型",
-    "anthropicSmallFastModel": "快速模型",
-    "codexApiFormatResponses": "OpenAI Responses API (原生)",
-    "codexApiFormatOpenAIChat": "OpenAI Chat Completions (需開啟路由)",
-    "codexApiFormatHint": "選擇供應商真實支援的 Codex API 格式；設定仍保持 Responses 以相容新版 Codex，Chat Completions 會透過本地路由自動轉換。",
-    "anthropicDefaultHaikuModel": "Haiku 預設模型",
-    "anthropicDefaultSonnetModel": "Sonnet 預設模型",
-    "anthropicDefaultOpusModel": "Opus 預設模型",
-    "smallModelPlaceholder": "",
-    "haikuModelPlaceholder": "",
-    "modelHelper": "選填：指定預設使用的 Claude 模型，留空則使用系統預設。",
-    "stackModelDefault": "預設模型",
     "requestConcurrency": "並行請求",
     "requestConcurrencyCount": "並行請求數",
     "requestConcurrencyHelp": "僅對本機代理生效。將每次模型請求同時傳送多個副本，同一批使用相同 Key，回傳首個有效成功回應並取消其餘請求。每個副本計一個模型步數，輔助請求不複製。增加請求可能增加用量和費用，取消不保證上游停止計費。",
@@ -2280,7 +2147,6 @@
   },
   "copilot": {
     "automaticFormat": "由路由依模型自動選擇",
-    "automaticFormatHint": "Copilot 的上游格式由路由依模型自動選擇，手選格式不生效。",
     "loginWithGitHub": "使用 GitHub 登入",
     "githubAccount": "GitHub 帳號",
     "manageAccounts": "管理帳號",
@@ -2305,7 +2171,6 @@
       "officialTitle": "使用 Copilot CLI 自己的 GitHub 登入",
       "officialHint": "「開啟終端機」以這張卡的模型啟動 copilot；綁定授權中心的帳號後改用該帳號啟動。",
       "byokTitle": "新增後寫入 Copilot 的 providers.json",
-      "byokHint": "「新增」會把這一家和它的模型寫入 Copilot 自己的 providers.json（僅本機目前使用者可讀），之後以任何方式啟動的 copilot 都能在 /model 裡選到「卡片識別碼/模型」；「移除」只刪除這一家的項目，檔案裡的其他內容原樣保留。",
       "apiFormat": "介面格式",
       "baseUrl": "API 位址",
       "baseUrlHint": "OpenAI 相容位址通常以 /v1 結尾（如 Ollama http://localhost:11434/v1）；Anthropic 只填主機（https://api.anthropic.com）。",
@@ -2316,37 +2181,18 @@
       "reasoningEffortHint": "開啟終端機時作為 --reasoning-effort 傳入。選 none 時 Copilot 不再在 Responses 請求裡帶 reasoning.summary，部分中轉不認這個欄位。",
       "maxPromptTokens": "最大輸入 Token",
       "byokModelsHint": "每個模型在 Copilot 的 /model 裡顯示為「{{id}}/模型 ID」，至少填一個。模型 ID 預設就是送給介面的名稱，需要不同時展開填「介面模型名稱」。從這張卡開啟終端機時使用第一個模型。",
-      "providerIdHint": "也是 Copilot 裡的供應商名稱，/model 裡顯示為「{{id}}/模型」；儲存後不能修改。只能使用字母、數字、點、底線和連字號。",
+      "providerIdHint": "只能用字母、數字、點、底線和連字號，儲存後不能改。",
       "wireModel": "介面模型名稱",
       "wireModelHint": "送給介面的模型名稱（wireModel）。留空則使用模型 ID。",
       "azureApiVersion": "Azure API 版本",
-      "tokenLimitTooLarge": "不能超過 {{max}}",
-      "followCliLogin": "跟隨 Copilot CLI 自己的登入"
+      "tokenLimitTooLarge": "不能超過 {{max}}"
     },
     "quota": {
       "accountNotInAuthCenter": "授權中心裡沒有 Copilot CLI 目前登入的帳號 {{login}}。請在授權中心新增它，或在卡片裡綁定帳號。",
       "notSignedIn": "Copilot CLI 尚未登入。請執行 copilot 並用 /login 登入，或在卡片裡綁定授權中心的帳號。"
     },
     "defaultCannotRemove": "Copilot 的預設模型屬於這一家，不能移除或刪除。請先在 copilot 裡用 /model 換成別家的模型。",
-    "terminalNeedsAdd": "請先把這一家新增到 Copilot，終端機才能選到它的模型。",
-    "authSection": "GitHub Copilot 驗證",
-    "authStatus": "驗證狀態",
-    "authenticated": "已驗證: {{username}}",
-    "notAuthenticated": "未驗證",
-    "waitingForAuth": "等待授權中...",
-    "enterCode": "請在瀏覽器中輸入驗證碼：",
-    "logout": "登出",
-    "authSuccess": "GitHub Copilot 驗證成功",
-    "authFailed": "驗證失敗：{{error}}",
-    "authTimeout": "驗證逾時，請重試",
-    "tokenExpired": "Token 已過期，請重新驗證",
-    "accountCount": "{{count}} 個帳號",
-    "selectAccount": "選擇帳號",
-    "defaultAccount": "預設",
-    "selected": "已選取",
-    "removeAccount": "移除帳號",
-    "setAsDefault": "設為預設",
-    "copyCode": "複製程式碼"
+    "terminalNeedsAdd": "請先把這一家新增到 Copilot，終端機才能選到它的模型。"
   },
   "codexOauth": {
     "loginRequired": "請先登入 ChatGPT 帳號",
@@ -2364,27 +2210,11 @@
     "duplicateAccount": "該 ChatGPT 帳號已新增，請直接使用現有帳號。",
     "retry": "重試",
     "fastMode": "FAST 模式",
-    "fastModeDescription": "發送 service_tier=\"priority\" 換取更低延遲。預設關閉——開啟後會以更高速率消耗 ChatGPT 配額。",
+    "fastModeDescription": "延遲更低，但會更快消耗 ChatGPT 配額。",
     "loginMethod": "登入方式",
     "browserLogin": "瀏覽器登入",
     "deviceCodeLogin": "裝置代碼登入",
-    "loginExpired": "登入已過期，請重試。",
-    "authStatus": "驗證狀態",
-    "notAuthenticated": "未驗證",
-    "statusUnavailable": "狀態無法使用",
-    "waitingForAuth": "等待授權中...",
-    "enterCode": "請在瀏覽器中輸入以下驗證碼：",
-    "accountCount": "{{count}} 個帳號",
-    "signInMethod": "登入方式",
-    "manageAccounts": "管理帳號",
-    "explicitSelectionRequired": "請先選擇登入方式",
-    "noneOptionLabel": "跟隨 Codex 登入",
-    "defaultAccount": "預設",
-    "selected": "已選取",
-    "removeAccount": "移除帳號",
-    "setAsDefault": "設為預設",
-    "logoutAll": "登出所有帳號",
-    "copyCode": "複製程式碼"
+    "loginExpired": "登入已過期，請重試。"
   },
   "xaiOauth": {
     "authStatus": "xAI OAuth 驗證",
@@ -2448,18 +2278,13 @@
     "pleaseAddEndpoint": "請先新增端點",
     "noResult": "未回傳結果",
     "testFailed": "測速失敗：{{error}}",
-    "empty": "暫無端點",
-    "done": "完成"
+    "empty": "暫無端點"
   },
   "codexConfig": {
     "authJson": "auth.json (JSON)",
     "authJsonPlaceholder": "{\n    \"OPENAI_API_KEY\": \"sk-your-api-key-here\"\n}",
-    "authJsonHint": "Codex auth.json 設定內容",
-    "authJsonStorageHint": "路由模式下顯示的是儲存的 auth 配置，不是即時的 auth.json",
     "configToml": "config.toml (TOML)",
-    "configTomlHint": "Codex config.toml 設定內容",
-    "managedRouteHint": "官方供應商的路由欄位由 CC Switch 自動產生（model_provider、openai_base_url 和產生的 model_providers 表）。儲存時會提示無法儲存的欄位，其他設定仍可編輯。",
-    "configTomlStorageHint": "路由模式下顯示的是儲存的 config 配置，不是即時的 config.toml",
+    "managedRouteHint": "官方供應商的 model_provider、openai_base_url 和 model_providers 表由 CC Switch 產生，改動它們會儲存失敗。",
     "proxyTakeoverStorageNotice": "💡 目前應用處於路由模式。這裡編輯的是儲存的供應商配置，實際的 live 配置暫由路由服務接管",
     "enableRemoteCompaction": "啟用遠端壓縮",
     "remoteCompactionHint": "開啟後會將目前 model_providers 條目的 name 寫為 OpenAI，讓 Codex 嘗試使用遠端壓縮。",
@@ -2506,7 +2331,7 @@
     "autoReviewModelHint": "Codex 開了自動審批（Approve for me）時，判斷操作能不能放行所用的模型。審批請求和主對話發給同一家，所以只能選這張卡模型列表裡的。聚合模式下不生效，改用聚合頁籤「聚合設定」裡的自動審批模型。修改後需要重新啟動 Codex。",
     "autoReviewModelCodexDefault": "Codex 預設（codex-auto-review）",
     "autoReviewModelMainDefault": "主模型自己審批（預設）",
-    "autoReviewModelNoList": "這張卡沒有模型列表：Codex 會用官方的 codex-auto-review 審批，只有部分轉發 ChatGPT 帳號的中轉認得它，不認就會回報 404。在上面的模型列表裡加上模型後就能選。",
+    "autoReviewModelNoList": "沒有模型列表時用官方的 codex-auto-review 審批，中轉不支援就會回報 404。先在上面新增模型才能選。",
     "catalogFastLabel": "Fast",
     "catalogLiteLabel": "Lite",
     "catalogFastHint": "開啟後這個模型在 Codex 裡可以選 Fast 速度檔，請求會帶 service_tier=priority；官方 GPT 模型沿用官方的速度檔。只有轉發官方 ChatGPT 帳號的中轉（如 CPA）才認得，會更快消耗額度；其他上游可能報錯或按更高價計費。Codex 桌面版要登入 ChatGPT 才顯示 Fast：在桌面版登入後，開啟設定裡的「非接管切換時保留官方登入」（或使用路由模式），請求仍發往這張卡；不登入時只有命令列版能用（/fast）。先前在官方卡下選過的 Fast 會立刻在這家生效。聚合模式下也生效。改完需要重新啟動 Codex。",
@@ -2546,21 +2371,18 @@
     "thinkingParamHint": "用哪個請求欄位告訴上游開 / 關思考。上游只認 reasoning_effort、不認 thinking 欄位時選「不傳送」。",
     "thinkingParamNone": "不傳送",
     "reasoningGroupTitle": "思考能力",
-    "keyFieldsHint": "位址、Key、模型、推理檔位、上下文視窗和相容開關隨供應商切換；其餘是 Codex 全域設定，儲存後對所有供應商生效。",
+    "keyFieldsHint": "位址、Key、模型等隨供應商切換；其餘是全域設定，儲存後對所有供應商生效。",
     "inactiveFieldsHint": "這些是舊版存進卡裡的設定，現在切換不會寫出去。點一下複製 TOML，需要時貼到上方。",
     "inactiveFieldCopied": "已複製",
     "upstreamFormatCopilotRouteHint": "所有模式都需要開啟路由，由路由注入 Copilot 帳號憑證；手動指定的協定模型不支援時會報錯。",
     "maxOutputTokensWarning": "不要超過模型或閘道的真實輸出上限，否則會回傳 400。",
-    "routeOnlySettingsHint": "以下設定只在路由、聚合模式下生效。",
-    "saveFailed": "儲存失敗：{{error}}",
-    "autoCompactLimitPlaceholder": "例如: 90000"
+    "routeOnlySettingsHint": "以下設定只在路由、聚合模式下生效。"
   },
   "geminiConfig": {
     "envFile": "環境變數 (.env)",
-    "envFileHint": "使用 .env 格式設定 Gemini 環境變數",
     "configJson": "設定檔 (settings.json)",
-    "configJsonHint": "Gemini CLI 的 settings.json（MCP 伺服器在 MCP 面板中管理）",
-    "keyFieldsHint": "位址、Key、模型名稱和認證方式隨供應商切換；其餘環境變數和 settings.json 是 Gemini CLI 全域設定，儲存後對所有供應商生效。",
+    "configJsonHint": "MCP 伺服器在 MCP 面板裡管理。",
+    "keyFieldsHint": "位址、Key、模型名稱和認證方式隨供應商切換；其餘是全域設定，儲存後對所有供應商生效。",
     "inactiveFieldsHint": "這些是舊版存進卡裡的設定，現在切換不會寫出去。點一下加入上方，儲存後對所有供應商生效。",
     "addToGlobalSettings": "加入全域設定"
   },
@@ -2583,8 +2405,8 @@
     "toggleModelDetails": "展開或收合模型詳細資料",
     "providerKey": "供應商標識",
     "providerKeyPlaceholder": "my-provider",
-    "providerKeyHint": "設定檔中的唯一識別碼，只能使用小寫字母、數字和連字號",
-    "providerKeyLockedHint": "該供應商已新增至應用程式設定中，供應商標識不可修改",
+    "providerKeyHint": "只能用小寫字母、數字和連字號，新增後不能改。",
+    "providerKeyLockedHint": "新增後不能改。",
     "providerKeyRequired": "請填寫供應商標識",
     "providerKeyDuplicate": "此標識已被使用，請更換",
     "providerKeyInvalid": "標識格式無效，只能使用小寫字母、數字和連字號",
@@ -2598,7 +2420,7 @@
     "removeHeader": "刪除請求標頭",
     "noHeaders": "暫無自訂請求標頭",
     "extraOptions": "額外選項",
-    "extraOptionsHint": "設定額外的 SDK 選項，如 timeout、setCacheKey 等。值會自動解析類型（數字、布林值等）。",
+    "extraOptionsHint": "如 timeout、setCacheKey。值會自動辨識成數字、布林值等類型。",
     "addExtraOption": "新增",
     "extraOptionKey": "鍵名",
     "extraOptionValue": "值",
@@ -2690,16 +2512,7 @@
       "intl": "海外"
     },
     "planLabel": "方案",
-    "regionLabel": "地區",
-    "label": "預設供應商",
-    "other": "其他",
-    "hint": "選擇預設後可繼續調整下方欄位。",
-    "searchTooltip": "搜尋預設",
-    "sortAriaLabel": "切換預設排序",
-    "sortNameAscTooltip": "按名稱 A-Z 排序",
-    "sortOriginalTooltip": "恢復原始順序",
-    "noSearchResults": "沒有相符的預設供應商。",
-    "version": {}
+    "regionLabel": "地區"
   },
   "usage": {
     "export": {
@@ -2708,15 +2521,14 @@
       "description": "將本機用量資料庫中的用量統計與請求日誌匯出為檔案。選擇格式與範圍後，再選擇儲存位置。",
       "formatLabel": "檔案格式",
       "formatExcel": "Excel 活頁簿 (.xlsx)",
-      "formatExcelHint": "包含總覽、請求日誌、供應商統計、模型統計、每日統計與匯出資訊。",
+      "formatExcelHint": "統計彙總 + 請求日誌明細",
       "formatCsv": "CSV 檔案 (.csv)",
-      "formatCsvHint": "僅匯出請求日誌明細，使用含 BOM 的 UTF-8 編碼以相容於 Excel。",
+      "formatCsvHint": "僅請求日誌明細",
       "scopeLabel": "匯出範圍",
       "scopeFiltered": "符合目前篩選條件的記錄",
       "scopeAll": "本機所有可用的歷史記錄",
-      "scopeAllHint": "忽略目前的應用程式、供應商、模型、狀態與時間篩選條件。",
       "currentFilters": "目前篩選",
-      "privacyNote": "僅在本機匯出。不會包含 API Key、提示詞與請求內文；錯誤訊息一欄是供應商回傳的錯誤原文，其中的金鑰會自動移除。",
+      "privacyNote": "不含 API Key、提示詞與請求內文；含供應商回傳的錯誤原文（已移除金鑰）。",
       "action": "匯出",
       "exporting": "正在匯出…",
       "success": "已匯出 {{count}} 筆請求記錄至 {{path}}",
@@ -2759,34 +2571,23 @@
     },
     "appFilter": {
       "all": "全部",
-      "label": "依應用程式篩選",
-      "claude": "Claude Code",
-      "codex": "Codex",
-      "gemini": "Gemini",
-      "opencode": "OpenCode",
-      "grokbuild": "Grok Build",
-      "pi": "Pi",
-      "mcode": "MiniMax Code"
+      "label": "依應用程式篩選"
     },
     "rawInputLabel": "原始",
     "sessionSync": {
       "syncNow": "立即同步",
       "syncCompleted": "同步完成：新增 {{imported}} 筆，掃描 {{files}} 個檔案，錯誤 {{errors}}",
-      "syncFailed": "工作階段用量同步失敗：{{error}}",
-      "title": "自動掃描工作階段記錄",
-      "description": "定期掃描各用戶端的本機工作階段記錄以統計用量；關閉後僅在手動同步時掃描"
+      "syncFailed": "工作階段用量同步失敗：{{error}}"
     },
     "rebuildCodex": {
       "title": "Codex 用量維護",
       "description": "從本機 rollout 日誌重新建構 Codex 工作階段用量",
-      "warning": "重建前會自動備份資料庫。若來源 JSONL 已刪除，對應歷史將無法重新匯入。",
       "confirmTitle": "確認重建 Codex 用量",
       "confirmMessage": "此操作會清除現有 Codex 工作階段明細與彙總，再從本機 Codex 日誌重新匯入。\n\n已刪除日誌對應的歷史將遺失；缺少父 rollout 的 fork 會暫緩匯入。",
       "confirmAction": "備份並重建",
       "completed": "重建完成：匯入 {{imported}} 筆，錯誤 {{errors}}，疑似重複 {{suspected}}，暫緩檔案 {{deferred}}",
       "failed": "Codex 用量重建失敗：{{error}}",
-      "actionEllipsis": "重建 Codex 用量",
-      "action": "重建 Codex 用量"
+      "actionEllipsis": "重建 Codex 用量…"
     },
     "totalRecords": "共 {{total}} 筆紀錄",
     "pageSize": "每頁 {{count}} 筆",
@@ -2880,7 +2681,7 @@
     "modelsDevImported": "已匯入 {{name}} 的定價",
     "modelsDevNoResults": "沒有符合的模型",
     "modelsDevTruncated": "僅顯示前 {{shown}} 條，共 {{total}} 條結果，請縮小搜尋範圍",
-    "modelsDevDefaultHint": "預設展示最新發布的 {{shown}} 個模型（共 {{total}} 個），輸入關鍵字可全量搜尋",
+    "modelsDevDefaultHint": "僅顯示最新的 {{shown}} 個，共 {{total}} 個",
     "modelsDevAutoSync": {
       "title": "自動同步 {{source}} 定價",
       "enabled": "已開啟",
@@ -2892,11 +2693,10 @@
       "configureTitle": "選擇自動同步定價的模型",
       "configureDescription": "透過搜尋和供應商篩選選擇需要自動更新的模型，選擇結果儲存在本機。",
       "commonModels": "自動包含常用模型",
-      "commonModelsDescription": "自動選擇 {{count}} 個近期 Claude、GPT、Gemini、Grok、DeepSeek、Qwen、MiMo、LongCat、Kimi、MiniMax 和 GLM 模型。",
+      "commonModelsDescription": "Claude、GPT、Gemini 等主流廠商的近期模型，共 {{count}} 個",
       "selectFiltered": "全選篩選結果（{{count}}）",
       "clearFiltered": "清除篩選結果",
       "selectedCount": "已選擇 {{count}} 個模型",
-      "selectionHint": "標準化模型 ID 相同的選項只會匯入一次。",
       "commonBadge": "常用",
       "selectionSaved": "自動定價同步選擇已儲存",
       "syncSuccess": "定價同步完成：檢查 {{imported}} 個模型，更新 {{changed}} 個",
@@ -2910,9 +2710,7 @@
       "reloadLocalFile": "重新載入檔案",
       "localFileReloaded": "本機定價檔案已重新載入",
       "localFileReloadFailed": "重新載入本機定價檔案失敗：{{error}}",
-      "syncNow": "立即同步",
-      "description": "開啟後，CC Switch 會在啟動時定期擷取所選模型的最新價格，並儲存到本機定價檔案。",
-      "lastSync": "上次同步"
+      "syncNow": "立即同步"
     },
     "cacheReadCostPerMillion": "快取讀取成本 (每百萬 tokens, USD)",
     "cacheCreationCostPerMillion": "快取寫入成本 (每百萬 tokens, USD)",
@@ -2931,20 +2729,18 @@
       "title": "顯示",
       "currency": "幣別",
       "rate": "匯率",
+      "rateHelp": "匯率只用於換算顯示，費用仍以美元記錄，滑鼠移到金額上可看美元原值。來源選「自動取得」時每天更新一次。",
       "rateSource": "匯率來源",
       "rateSources": {
         "auto": "自動取得",
         "manual": "手動填寫"
       },
-      "rateAutoHint": "每天自動取得一次，只用於換算顯示；費用仍以美元記錄。",
       "rateAutoUpdated": "上次更新：{{time}}。",
       "rateAutoNever": "尚未取得匯率。",
       "rateAutoFailed": "自動取得失敗，暫用上次的匯率。",
       "rateAttribution": "匯率資料由 {{provider}} 提供。",
       "rateRefresh": "立即更新",
-      "rateHint": "手動填寫，只用於換算顯示；費用仍以美元記錄。",
       "rateInvalid": "請輸入大於 0 的數字",
-      "approxNote": "換算後的金額，滑鼠移上去可看美元原值。",
       "sidebarToday": "側欄「今日」",
       "sidebarTodayItems": {
         "cost": "金額",
@@ -2980,13 +2776,12 @@
     },
     "heatmap": {
       "title": "用量熱力圖",
-      "subtitle": "最近 53 週的每日用量；展開後每 53 週一段往前排，各段顏色深淺可以直接比較",
+      "help": "每格是一天的用量，預設顯示最近 53 週。展開後每 53 週一段往前排，各段顏色深淺可以直接比較。按住 Shift 點擊可選連續日期。",
       "spanSummary": "{{tokens}} Token · {{requests}} 次請求 · {{cost}}",
       "showMore": "顯示更多",
       "showLess": "收起",
       "less": "少",
       "more": "多",
-      "rangeHint": "按住 Shift 點擊可選擇連續日期",
       "dayCount": "{{count}} 天",
       "applyRange": "套用到主篩選",
       "closeDetail": "收起詳情",
@@ -3088,6 +2883,12 @@
       "on": "已開啟",
       "off": "已關閉",
       "editLogging": "修改「記錄請求用量」",
+      "grokDesktopTitle": "Grok Build Desktop 用量",
+      "grokDesktopHelpTitle": "怎麼記錄桌面版的用量",
+      "grokDesktopHelp": "開啟後在 ~/.cursor/hooks.json 裡加一條 hook，記下每輪的模型和 token 數，不記對話內容；你自己的 hook 不受影響，關閉即刪。",
+      "grokDesktopNote": "從開啟後開始統計。子代理的用量可能不全，用自帶 Key 跑的子代理統計不到",
+      "grokDesktopBlocked": "~/.cursor/hooks.json 的格式無法識別，沒有改動它，桌面版的用量暫時記不到",
+      "grokDesktopFailed": "沒有改成功：{{error}}",
       "codexHelpTitle": "Codex 用量維護做什麼",
       "lastSynced": "上次同步：{{time}}"
     },
@@ -3135,8 +2936,8 @@
     "nextMonth": "下個月",
     "settings": {
       "title": "用量設定",
-      "pricingSummary": "依模型設定每百萬 Tokens 的價格，可從 models.dev / modelinfo.dev 同步",
-      "exportSummary": "將目前的篩選結果或全部歷史存成 Excel / CSV 檔案",
+      "pricingSummary": "依模型設定單價，可自動同步",
+      "exportSummary": "存成 Excel 或 CSV 檔案",
       "managePricing": "管理定價…"
     },
     "upstream": {
@@ -3183,46 +2984,6 @@
         "error": "結果摘要"
       }
     },
-    "title": "使用統計",
-    "today": "24 小時",
-    "last7days": "7 天",
-    "last30days": "30 天",
-    "perMillion": "(每百萬)",
-    "trends": "使用趨勢",
-    "rangeToday": "過去 24 小時 (按小時)",
-    "rangeLast7Days": "過去 7 天",
-    "rangeLast30Days": "過去 30 天",
-    "totalTokens": "新產生 Token (Input+Output)",
-    "cacheTokens": "快取 Token",
-    "realTotalHint": "Input + Output + 快取建立 + 快取命中",
-    "billingModel": "計費模型",
-    "cacheCreationTokens": "快取建立",
-    "timingInfo": "耗時/首字",
-    "status": "狀態",
-    "multiplier": "倍率",
-    "responseModel": "回傳模型",
-    "stream": "串流",
-    "nonStream": "非串流",
-    "source": "來源",
-    "requestsLabel": "次請求",
-    "costLabel": "總成本",
-    "goToPage": "跳轉",
-    "modelPricingDesc": "設定各模型的 Token 成本",
-    "refreshUsage": "重新整理用量",
-    "appType": "應用程式類型",
-    "allSources": "全部來源",
-    "filterBySource": "依來源篩選",
-    "filterByModel": "依模型篩選",
-    "baseCost": "基礎",
-    "tokenUsage": "Token 使用量",
-    "cacheCreationCost": "快取寫入成本",
-    "costBreakdown": "成本明細",
-    "performance": "效能資訊",
-    "latency": "延遲",
-    "avgLatency": "平均延遲",
-    "never": "從不",
-    "invalidTimeRange": "請選擇完整的開始/結束時間",
-    "timeRangeTooLarge": "時間範圍過大，請縮小範圍",
     "sessions": {
       "title": "工作階段統計",
       "help": "即時顯示經本機路由、仍有請求正在傳送或接收的工作階段，不受時間範圍限制；詳細資料保留最近的請求記錄。",
@@ -3257,8 +3018,8 @@
     "copilotAutoAuth": "自動使用 OAuth 驗證，無需手動設定憑證",
     "tokenPlanHint": "自動使用供應商的 API Key 和 Base URL 查詢 Token Plan 額度",
     "balanceHint": "自動使用供應商的 API Key 查詢帳號餘額",
-    "officialSubscriptionHint": "讀取本機 CLI 的 OAuth 憑證，並呼叫官方介面查詢訂閱額度。預設關閉，只有啟用後才會請求。",
-    "officialSubscriptionHintAgy": "執行 agy 內建的 /usage 指令查詢登入帳號的額度，不讀取登入憑證，每次查詢約需 10 秒。預設關閉，只有啟用後才會請求。",
+    "officialSubscriptionHint": "讀取本機 CLI 的 OAuth 憑證，並呼叫官方介面查詢訂閱額度。",
+    "officialSubscriptionHintAgy": "執行 agy 內建的 /usage 指令查詢登入帳號的額度，不讀取登入憑證，每次查詢約需 10 秒。",
     "resetDate": "重設日期",
     "premiumRequests": "Credits",
     "credentialsConfig": "憑證設定",
@@ -3273,9 +3034,9 @@
     "userIdPlaceholder": "例如：114514",
     "accessKeyId": "AccessKey ID",
     "secretAccessKey": "SecretAccessKey",
-    "volcengineAkSkHint": "火山用量查詢需帳號級 AccessKey ID / Secret（與推理 API Key 不同）。請在火山引擎主控台右上角帳號選單 →「API存取金鑰」中建立。",
+    "volcengineAkSkHint": "這裡要填帳號級金鑰，不是推理用的 API Key。",
     "volcengineKeyConsoleLink": "金鑰建立網址：",
-    "zhipuTeamHint": "智譜團隊套餐用量查詢需團隊 API Key（沿用本供應商憑據）+ 組織 ID + 專案 ID（作為請求標頭 bigmodel-organization / bigmodel-project）。組織與專案 ID 可在團隊管理後台用量頁的 URL 中找到。",
+    "zhipuTeamHint": "組織 ID 和專案 ID 在團隊用量頁的網址裡；API Key 沿用本供應商的，須是團隊 Key。",
     "zhipuTeamConsoleLink": "團隊用量頁：",
     "organizationId": "組織 ID",
     "organizationIdPlaceholder": "例如：org-xxxxxx",
@@ -3290,7 +3051,7 @@
     "intervalMustBeInteger": "自動查詢間隔必須為整數，小數部分已忽略",
     "intervalCannotBeNegative": "自動查詢間隔不能為負數",
     "intervalAdjusted": "自動查詢間隔已調整為 {{value}} 分鐘",
-    "scriptHelp": "腳本編寫說明：",
+    "scriptHelp": "腳本編寫說明",
     "configFormat": "設定格式：",
     "extractorFormat": "extractor 回傳格式（所有欄位均為選填）：",
     "tips": "💡 提示：",
@@ -3317,20 +3078,7 @@
     "fieldExtra": "• extra: 字串，擴充欄位，可自由補充需要展示的文字",
     "tip1": "• 變數 {{apiKey}} 和 {{baseUrl}} 會自動替換",
     "tip2": "• extractor 函式在沙盒環境中執行，支援 ES2020+ 語法",
-    "tip3": "• 整個設定必須用 () 包覆，形成物件實字運算式",
-    "requestUrl": "請求位址",
-    "requestUrlPlaceholder": "例如：https://api.example.com",
-    "method": "HTTP 方法",
-    "queryScript": "查詢腳本（JavaScript）",
-    "headers": "請求標頭",
-    "body": "請求 Body",
-    "timeoutHint": "範圍: 2-30 秒",
-    "autoQueryInterval": "自動查詢間隔（分鐘）",
-    "autoQueryIntervalHint": "0 表示不自動查詢，建議 5-60 分鐘",
-    "commentOptional": "選填",
-    "commentResponseIsJson": "response 是 API 回傳的 JSON 資料",
-    "variablesHint": "支援變數: {{apiKey}}, {{baseUrl}} | extractor 函式接收 API 回應的 JSON 物件",
-    "scriptConfig": "請求設定"
+    "tip3": "• 整個設定必須用 () 包覆，形成物件實字運算式"
   },
   "dbUpgrade": {
     "title": "資料庫版本過新",
@@ -3358,45 +3106,15 @@
     "reloadInterface": "重新載入介面"
   },
   "presetSelector": {
-    "custom": "自訂",
-    "title": "選擇設定類型",
-    "presetDescription": "使用預設設定，只需填寫 API Key"
+    "custom": "自訂"
   },
   "mcp": {
     "unifiedPanel": {
-      "searchAriaLabel": "搜尋已管理的 MCP 伺服器",
-      "title": "MCP 伺服器管理",
-      "deleteConfirm": "確定要刪除伺服器 \"{{id}}\" 嗎？此操作無法復原。",
-      "enabledApps": "啟用的應用程式",
-      "importSuccess": "成功匯入 {{count}} 個 MCP 伺服器",
-      "searchPlaceholder": "搜尋 MCP 名稱、描述、標籤或命令...",
-      "noSearchResults": "未找到相符的 MCP 伺服器",
-      "apps": {
-        "claude": "Claude",
-        "codex": "Codex",
-        "gemini": "Gemini",
-        "grokbuild": "Grok Build",
-        "opencode": "OpenCode",
-        "openclaw": "OpenClaw",
-        "hermes": "Hermes",
-        "mcode": "MiniMax Code"
-      }
+      "searchAriaLabel": "搜尋已管理的 MCP 伺服器"
     },
     "loading": "載入中...",
     "wizard": {
-      "urlRequired": "請輸入 URL",
-      "title": "MCP 設定精靈",
-      "hint": "快速設定 MCP 伺服器，自動產生 JSON 設定",
-      "type": "類型",
-      "command": "命令",
-      "commandPlaceholder": "npx 或 uvx",
-      "args": "參數",
-      "env": "環境變數",
-      "url": "URL",
-      "urlPlaceholder": "https://api.example.com/mcp",
-      "headers": "請求標頭（選填）",
-      "preview": "設定預覽",
-      "apply": "套用設定"
+      "urlRequired": "請輸入 URL"
     },
     "error": {
       "idRequired": "請填寫標識",
@@ -3406,95 +3124,25 @@
       "piSseUnsupported": "Pi 不支援 SSE 連線方式的 MCP 伺服器，請改用 HTTP（streamable HTTP）",
       "piInvalidName": "Pi 的 MCP 伺服器名稱只能包含字母、數字、_ 和 -：{{id}}",
       "piNameConflict": "Pi 會把只差 - 和 _ 的伺服器名稱視為同一個：{{id}} 與已有的 {{other}} 衝突",
-      "saveFailed": "儲存失敗",
-      "deleteFailed": "刪除失敗"
+      "agySseUnsupported": "Antigravity 不支援 SSE 連線方式的 MCP 伺服器，請改用 HTTP（streamable HTTP）",
+      "saveFailed": "儲存失敗"
     },
     "presets": {
       "fetch": {
-        "description": "通用 HTTP 請求工具，支援 GET/POST 等 HTTP 方法，適合快速請求 API / 抓取網頁資料",
-        "name": "mcp-server-fetch"
+        "description": "通用 HTTP 請求工具，支援 GET/POST 等 HTTP 方法，適合快速請求 API / 抓取網頁資料"
       },
       "time": {
-        "description": "時間查詢工具，提供目前時間、時區轉換、日期計算等功能",
-        "name": "mcp-server-time"
+        "description": "時間查詢工具，提供目前時間、時區轉換、日期計算等功能"
       },
       "memory": {
-        "description": "知識圖譜記憶系統，支援儲存實體、關係和觀察，讓 AI 記住對話中的重要資訊",
-        "name": "@modelcontextprotocol/server-memory"
+        "description": "知識圖譜記憶系統，支援儲存實體、關係和觀察，讓 AI 記住對話中的重要資訊"
       },
       "sequential-thinking": {
-        "description": "順序思考工具，協助 AI 將複雜問題分解為多個步驟，逐步深入思考",
-        "name": "@modelcontextprotocol/server-sequential-thinking"
+        "description": "順序思考工具，協助 AI 將複雜問題分解為多個步驟，逐步深入思考"
       },
       "context7": {
-        "description": "Context7 文件搜尋工具，提供最新的函式庫文件和程式碼範例，設定 key 會有更高限額",
-        "name": "@upstash/context7-mcp"
-      },
-      "title": "選擇 MCP 類型",
-      "enable": "啟用",
-      "enabled": "已啟用",
-      "installed": "已安裝",
-      "docs": "文件"
-    },
-    "title": "MCP 管理",
-    "import": "匯入",
-    "importExisting": "匯入已有",
-    "addMcp": "新增 MCP",
-    "claudeTitle": "Claude Code MCP 管理",
-    "codexTitle": "Codex MCP 管理",
-    "geminiTitle": "Gemini MCP 管理",
-    "userLevelPath": "使用者級 MCP 設定路徑",
-    "serverList": "伺服器清單",
-    "empty": "暫無 MCP 伺服器",
-    "emptyDescription": "點擊右上角按鈕新增第一個 MCP 伺服器",
-    "add": "新增 MCP",
-    "addServer": "新增 MCP",
-    "editServer": "編輯 MCP",
-    "addClaudeServer": "新增 Claude Code MCP",
-    "editClaudeServer": "編輯 Claude Code MCP",
-    "addCodexServer": "新增 Codex MCP",
-    "editCodexServer": "編輯 Codex MCP",
-    "configPath": "設定路徑",
-    "serverCount": "已設定 {{count}} 個 MCP 伺服器",
-    "enabledCount": "已啟用 {{count}} 個",
-    "template": {
-      "fetch": "快速範本：mcp-fetch"
-    },
-    "form": {
-      "title": "MCP 標題（唯一）",
-      "name": "顯示名稱",
-      "namePlaceholder": "例如 mcp-server-time",
-      "enabledApps": "啟用至應用程式",
-      "description": "描述",
-      "descriptionPlaceholder": "選填的描述資訊",
-      "tags": "標籤（逗號分隔）",
-      "tagsPlaceholder": "stdio, time, utility",
-      "homepage": "首頁連結",
-      "docs": "文件連結",
-      "tomlConfig": "完整的 TOML 設定"
-    },
-    "id": "標識 (唯一)",
-    "type": "類型",
-    "command": "命令",
-    "validateCommand": "驗證命令",
-    "args": "參數",
-    "argsPlaceholder": "例如：mcp-server-fetch --help",
-    "env": "環境變數 (一行一個，KEY=VALUE)",
-    "envPlaceholder": "FOO=bar\nHELLO=world",
-    "reset": "重設",
-    "msg": {
-      "saved": "已儲存",
-      "deleted": "已刪除",
-      "enabled": "已啟用",
-      "disabled": "已停用"
-    },
-    "validation": {
-      "ok": "命令可用",
-      "fail": "命令不可用"
-    },
-    "confirm": {
-      "deleteTitle": "刪除 MCP 伺服器",
-      "deleteMessage": "確定要刪除 MCP 伺服器 \"{{id}}\" 嗎？此操作無法復原。"
+        "description": "Context7 文件搜尋工具，提供最新的函式庫文件和程式碼範例，設定 key 會有更高限額"
+      }
     }
   },
   "prompts": {
@@ -3616,8 +3264,7 @@
       "imported": "已匯入 {{path}} 的內容，檔案沒有改動",
       "importedPi": "已把 AGENTS.md 存進提示庫，檔案沒有改動",
       "copied": "已把「{{name}}」複製到 {{apps}}"
-    },
-    "confirm": {}
+    }
   },
   "profiles": {
     "switcherAriaLabel": "專案：{{name}}",
@@ -3688,16 +3335,12 @@
       "noSearchResults": "沒有找到符合的每日記憶。",
       "searching": "搜尋中...",
       "searchFailed": "搜尋失敗",
-      "matchCount": "{{count}} 處相符",
-      "createFailed": "建立每日記憶檔案失敗"
-    },
-    "title": "Workspace 檔案管理",
-    "manage": "Workspace"
+      "matchCount": "{{count}} 處相符"
+    }
   },
   "openclaw": {
     "apiProtocol": "API 協定",
     "selectProtocol": "選擇 API 協定",
-    "apiProtocolHint": "選擇與供應商 API 相容的協定類型。大多數供應商使用 OpenAI Completions 格式。",
     "baseUrl": "API 端點",
     "models": "模型設定",
     "addModel": "新增模型",
@@ -3718,19 +3361,15 @@
     "cacheReadCost": "快取讀取",
     "cacheWriteCost": "快取寫入",
     "userAgent": "發送 User-Agent",
-    "userAgentHint": "部分供應商需要瀏覽器 User-Agent 才能正常存取。",
+    "userAgentHint": "部分供應商會拒絕沒有瀏覽器 User-Agent 的請求，存取被拒時再開啟。",
     "env": {
       "title": "環境變數",
-      "editorHint": "以 JSON 形式編輯整個 env 節點。支援 env.vars、env.shellEnv 等巢狀物件。",
+      "editorHint": "openclaw.json 裡的 env 節點（JSON），可以寫 env.vars、env.shellEnv 等巢狀物件。",
       "objectRequired": "OpenClaw 的 env 必須是 JSON 物件。",
       "invalidJson": "OpenClaw 的 env 必須是合法 JSON。",
       "empty": "OpenClaw 的 env 不能為空。空物件請使用 {}。",
       "saveSuccess": "環境變數已儲存",
-      "saveFailed": "儲存環境變數失敗",
-      "keyPlaceholder": "變數名稱",
-      "valuePlaceholder": "值",
-      "add": "新增變數",
-      "loadFailed": "讀取環境變數失敗"
+      "saveFailed": "儲存環境變數失敗"
     },
     "tools": {
       "title": "工具權限",
@@ -3749,15 +3388,12 @@
       "addAllow": "新增允許",
       "addDeny": "新增拒絕",
       "saveSuccess": "工具權限已儲存",
-      "saveFailed": "儲存工具權限失敗",
-      "loadFailed": "讀取工具權限失敗"
+      "saveFailed": "儲存工具權限失敗"
     },
     "agents": {
       "title": "Agents 設定",
-      "description": "管理 openclaw.json 中的 agents.defaults 設定（預設模型、執行參數等）",
       "modelSection": "模型設定",
       "primaryModel": "預設模型",
-      "primaryModelHint": "從已設定供應商的模型中選擇預設模型",
       "notSet": "未設定",
       "fallbackModels": "備用模型",
       "fallbackModelsHint": "當主模型不可用時，依優先順序依次嘗試以下備用模型",
@@ -3772,8 +3408,7 @@
       "legacyTimeoutTitle": "檢測到舊版逾時欄位",
       "legacyTimeoutDescription": "目前設定仍在使用 agents.defaults.timeout。儲存本頁面時會遷移為 timeoutSeconds。",
       "saveSuccess": "Agents 設定已儲存",
-      "saveFailed": "儲存 Agents 設定失敗",
-      "loadFailed": "讀取 Agents 設定失敗"
+      "saveFailed": "儲存 Agents 設定失敗"
     },
     "health": {
       "title": "檢測到 OpenClaw 設定警告",
@@ -3782,8 +3417,7 @@
       "stringifiedEnvVars": "env.vars 應為物件，但目前值看起來像被字串化或已損壞。",
       "stringifiedShellEnv": "env.shellEnv 應為物件，但目前值看起來像被字串化或已損壞。",
       "parseFailed": "openclaw.json 不是合法 JSON5。請先修復檔案，再透過這裡編輯。"
-    },
-    "backupCreated": "已建立備份：{{path}}"
+    }
   },
   "hermes": {
     "form": {
@@ -3801,7 +3435,7 @@
       "baseUrlInvalid": "API 端點不是有效的 URL",
       "models": "模型清單",
       "addModel": "新增模型",
-      "noModels": "暫無模型設定。切換至此供應商時將不會更新預設模型。",
+      "noModels": "暫無模型設定。設為預設時不會更新預設模型。",
       "modelId": "模型 ID",
       "modelIdPlaceholder": "anthropic/claude-opus-5",
       "modelName": "顯示名稱",
@@ -3809,9 +3443,9 @@
       "supportsVision": "支援圖片輸入",
       "toggleModelDetails": "展開或收合模型詳細資訊",
       "removeModel": "移除模型",
-      "modelsHint": "啟用為目前供應商時，第一個模型會設為 Hermes 預設模型。",
+      "modelsHint": "設為預設後，第一個模型就是 Hermes 的預設模型。",
       "rateLimitDelay": "請求間隔（秒）",
-      "rateLimitDelayHint": "連續請求間的最小間隔秒數（選填）。留空表示無限制。"
+      "rateLimitDelayPlaceholder": "留空不限制"
     },
     "webui": {
       "offline": "Hermes Web UI 未啟動，請先執行 `hermes dashboard` 啟動服務。",
@@ -3820,8 +3454,7 @@
       "launchConfirmMessage": "是否開啟終端機並執行 `hermes dashboard` 啟動服務？\n\n啟動完成後會自動開啟瀏覽器。\n\n若終端機提示找不到 hermes 或缺少 web 相依套件，請先執行：\npip install hermes-agent[web]",
       "launchConfirmAction": "開啟終端機並啟動",
       "launching": "已在終端機啟動 hermes dashboard",
-      "launchFailed": "開啟終端機失敗",
-      "open": "開啟 Hermes Web UI"
+      "launchFailed": "開啟終端機失敗"
     },
     "memory": {
       "disabledHint": "在重新啟用前 Hermes 會跳過此記憶",
@@ -3971,18 +3604,14 @@
       "addSuccess": "儲存庫 {{owner}}/{{name}} 已新增，識別到 {{count}} 個技能",
       "addFailed": "新增失敗",
       "removeSuccess": "儲存庫 {{owner}}/{{name}} 已刪除",
-      "skillCount": "識別到 {{count}} 個技能",
-      "description": "新增或刪除 GitHub / GitLab / Gitea 技能儲存庫來源",
-      "path": "技能路徑"
+      "skillCount": "識別到 {{count}} 個技能"
     },
     "installedSearchAriaLabel": "搜尋已安裝技能",
     "skillssh": {
       "installs": "{{count}} 次安裝",
       "loading": "正在搜尋 skills.sh...",
       "error": "搜尋 skills.sh 失敗",
-      "poweredBy": "由 skills.sh 提供",
-      "searchPlaceholder": "搜尋 skills.sh（至少 2 個字元）...",
-      "noResults": "未找到 \"{{query}}\" 相關技能"
+      "poweredBy": "由 skills.sh 提供"
     },
     "importSuccess": "成功匯入 {{count}} 個技能",
     "noUnmanagedFound": "未發現需要匯入的技能。所有技能已在 CC Switch 統一管理中。",
@@ -4002,19 +3631,14 @@
       "deleteConfirmTitle": "確認刪除備份",
       "deleteConfirmMessage": "確定要刪除技能備份 \"{{name}}\" 嗎？此操作無法復原。",
       "success": "技能 {{name}} 已從備份還原",
-      "failed": "從備份還原失敗",
-      "button": "從備份中還原",
-      "description": "選擇一個 Skills 備份，將檔案還原至本地並重新加入目前清單。",
-      "path": "備份路徑"
+      "failed": "從備份還原失敗"
     },
     "installFromZip": {
       "noSkillsFound": "ZIP 檔案中未找到技能（需包含 SKILL.md 檔案）",
       "skippedTitle": "跳過了 {{count}} 個 Skill：目錄名已被佔用",
       "allSkipped": "沒有安裝：ZIP 裡的 {{count}} 個 Skill 目錄名都已被佔用",
       "skippedItem": "{{directory}}（已被 {{name}} 使用）",
-      "skippedBody": "{{list}}。要換成 ZIP 裡的版本，先解除安裝同名的 Skill 再安裝。",
-      "button": "從 ZIP 安裝",
-      "installing": "安裝中..."
+      "skippedBody": "{{list}}。要換成 ZIP 裡的版本，先解除安裝同名的 Skill 再安裝。"
     },
     "moreActions": "Skills 的更多操作",
     "storageSheet": {
@@ -4022,7 +3646,7 @@
       "open": "儲存與同步",
       "resync": "立即重新同步",
       "resyncing": "正在重新同步…",
-      "resyncHint": "修改只對之後啟用或更新的 Skill 生效。要讓已啟用的 Skill 也換成目前方式，點「立即重新同步」。",
+      "resyncHint": "已啟用的 Skill 要重新同步後，才會換成目前方式。",
       "resyncDone": "已按目前方式把 Skill 重新同步到各應用",
       "resyncPartial": "{{count}} 個應用沒有同步完整：{{apps}}",
       "resyncSkillItem": "{{directory}}：{{error}}",
@@ -4042,68 +3666,11 @@
       "syncTitle": "同步到各應用的方式",
       "syncAuto": "自動：優先用軟連結，失敗時複製（推薦）",
       "syncSymlink": "只用軟連結",
-      "syncSymlinkDesc": "Windows 未開啟開發人員模式時改用目錄連接（junction），不需要系統管理員權限",
+      "syncSymlinkDesc": "未開啟開發人員模式時改用目錄連接（junction）",
       "syncCopy": "只用複製",
-      "syncCopyDesc": "佔用更多空間，更新後會重新複製",
-      "moveHint": "切換位置會把 {{count}} 個 Skill 移動過去。"
+      "syncCopyDesc": "佔用更多空間，更新後會重新複製"
     },
-    "updatesIncomplete": "沒有發現更新，但有 {{count}} 個倉庫沒有讀到",
-    "manage": "Skills",
-    "title": "Skills 管理",
-    "description": "從熱門的儲存庫發現並安裝技能，擴充 Claude Code/Codex/Gemini 的能力",
-    "refresh": "重新整理",
-    "refreshing": "重新整理中...",
-    "repoManager": "儲存庫管理",
-    "count": "共 {{count}} 個技能",
-    "empty": "暫無可用技能",
-    "emptyDescription": "新增技能儲存庫以發現可用的技能",
-    "installed": "已安裝",
-    "installing": "安裝中...",
-    "uninstalling": "解除安裝中...",
-    "view": "檢視",
-    "noDescription": "暫無描述",
-    "loadFailed": "載入失敗",
-    "installSuccess": "技能 {{name}} 已安裝",
-    "uninstallFailed": "解除安裝失敗",
-    "updating": "更新中...",
-    "updateAll": "全部更新 ({{count}})",
-    "updatingAll": "更新中...",
-    "search": "搜尋技能",
-    "searchPlaceholder": "搜尋技能名稱或儲存庫名稱...",
-    "installedSearchPlaceholder": "搜尋已安裝技能的名稱、描述或儲存庫...",
-    "noInstalledSearchResults": "未找到相符的已安裝技能",
-    "searchSource": {
-      "repos": "儲存庫",
-      "skillssh": "skills.sh"
-    },
-    "filter": {
-      "placeholder": "狀態篩選",
-      "all": "全部",
-      "installed": "已安裝",
-      "uninstalled": "未安裝",
-      "repo": "儲存庫篩選"
-    },
-    "noResults": "未找到相符的技能",
-    "noInstalled": "暫無已安裝的技能",
-    "noInstalledDescription": "從儲存庫發現並安裝技能，或匯入已有的技能",
-    "discover": "發現技能",
-    "import": "匯入已有",
-    "importDescription": "選擇要匯入至 CC Switch 統一管理的技能",
-    "importSelected": "匯入已選 ({{count}})",
-    "unmanagedAvailable": "發現可匯入的技能",
-    "foundIn": "發現於",
-    "local": "本地",
-    "uninstallConfirm": "確定要解除安裝技能 \"{{name}}\" 嗎？這將從所有應用程式中移除該技能，並在刪除前自動建立本地備份。",
-    "uninstallInMainPanel": "請在主面板中解除安裝技能",
-    "notFound": "未找到技能",
-    "apps": {
-      "claude": "Claude",
-      "codex": "Codex",
-      "gemini": "Gemini",
-      "opencode": "OpenCode",
-      "openclaw": "OpenClaw"
-    },
-    "backToInstalled": "返回已安裝"
+    "updatesIncomplete": "沒有發現更新，但有 {{count}} 個倉庫沒有讀到"
   },
   "deeplink": {
     "confirmImport": "確認匯入供應商設定",
@@ -4136,7 +3703,6 @@
     "notes": "備註",
     "import": "匯入",
     "importing": "匯入中...",
-    "warning": "請確認以上資訊準確無誤後再匯入。匯入後可在供應商清單中編輯或刪除。",
     "providerEnabledWarning": "匯入後將立即切換到此供應商，用戶端請求會改送到上面的位址",
     "apiFormat": "介面格式",
     "switchAfterImport": "匯入後立即切換到這個供應商",
@@ -4202,8 +3768,7 @@
       "privateEndpoint": "該位址指向本機或內部網路。若非你自建的本機服務，請勿匯入。",
       "shellCommand": "該設定透過 shell 執行整段命令，實際執行的內容在參數裡，請逐行核對。",
       "mcpDangerousField": "該 MCP 設定包含高風險擴充欄位，可能會讀取主機環境變數並外傳（如 bearer_token_env_var、env_http_headers、env_vars）、執行輔助指令（http_headers_helper）或劫持工作目錄（cwd）。請務必確認來源完全可信。"
-    },
-    "icon": "圖示"
+    }
   },
   "iconPicker": {
     "search": "搜尋圖示",
@@ -4234,20 +3799,13 @@
       "tooLarge": "圖片超過 2 MB",
       "decodeFailed": "無法讀取這張圖片，請換一張試試",
       "dimensions": "圖片尺寸太大（寬高不能超過 4096 像素）"
-    },
-    "category": {
-      "cloud": "雲端平台",
-      "tool": "開發工具",
-      "other": "其他"
     }
   },
   "providerIcon": {
     "selectIcon": "選擇圖示",
     "clickToChange": "點擊更換圖示",
     "clickToSelect": "點擊選擇圖示",
-    "change": "更換圖示",
-    "label": "圖示",
-    "preview": "預覽"
+    "change": "更換圖示"
   },
   "migration": {
     "success": "設定遷移成功",
@@ -4258,25 +3816,14 @@
   "health": {
     "operational": "正常",
     "degraded": "降級",
-    "circuitOpen": "斷路",
-    "failed": "失敗",
-    "consecutiveFailures": "連續失敗 {{count}} 次"
+    "circuitOpen": "斷路"
   },
   "failover": {
     "enabled": "{{app}} 故障轉移已啟用",
     "disabled": "{{app}} 故障轉移已關閉",
     "toggleFailed": "操作失敗：{{detail}}",
     "queueAddFailed": "加入佇列失敗：{{detail}}",
-    "queueRemoveFailed": "移出佇列失敗：{{detail}}",
-    "inQueue": "已加入",
-    "addQueue": "加入",
-    "priority": {
-      "tooltip": "故障轉移優先順序 {{priority}}"
-    },
-    "tooltip": {
-      "enabled": "{{app}} 故障轉移已啟用\n按佇列優先順序（P1→P2→...）選擇供應商",
-      "disabled": "啟用 {{app}} 故障轉移\n將立即切換至佇列 P1，並在失敗時自動切換至下一個"
-    }
+    "queueRemoveFailed": "移出佇列失敗：{{detail}}"
   },
   "proxy": {
     "settings": {
@@ -4285,77 +3832,12 @@
         "saveFailed": "儲存失敗：{{error}}"
       },
       "invalidPort": "連接埠無效，請輸入 1024-65535 之間的數字",
-      "invalidAddress": "位址無效，請輸入 IPv4（如 127.0.0.1）、IPv6（如 ::1）或 localhost",
-      "title": "路由服務設定",
-      "description": "設定本地路由伺服器的監聽位址、連接埠和執行參數，儲存後立即生效。",
-      "basic": {
-        "title": "基礎設定",
-        "description": "設定路由服務監聽的位址與連接埠。"
-      },
-      "advanced": {
-        "title": "進階參數",
-        "description": "控制請求的穩定性和日誌紀錄。"
-      },
-      "timeout": {
-        "title": "逾時設定",
-        "description": "設定串流和非串流請求的逾時時間。"
-      },
-      "fields": {
-        "listenAddress": {
-          "label": "監聽位址",
-          "placeholder": "127.0.0.1",
-          "description": "路由伺服器監聽的 IP 位址（推薦 127.0.0.1）"
-        },
-        "listenPort": {
-          "label": "監聽連接埠",
-          "placeholder": "15721",
-          "description": "路由伺服器監聽的連接埠號（1024 ~ 65535）"
-        },
-        "maxRetries": {
-          "label": "最大重試次數",
-          "placeholder": "3",
-          "description": "請求失敗時的重試次數（0 ~ 10）"
-        },
-        "requestTimeout": {
-          "label": "請求逾時（秒）",
-          "placeholder": "0（不限）或 300",
-          "description": "單個請求的最大等待時間（0 表示不限制，或設定 10 ~ 600 秒）"
-        },
-        "enableLogging": {
-          "label": "記錄請求用量",
-          "description": "將路由請求的用量與狀態寫入本機統計資料庫"
-        },
-        "streamingFirstByteTimeout": {
-          "label": "串流首位元組逾時（秒）",
-          "description": "等待首個資料區塊的最大時間"
-        },
-        "streamingIdleTimeout": {
-          "label": "串流閒置逾時（秒）",
-          "description": "資料區塊之間的最大間隔"
-        },
-        "nonStreamingTimeout": {
-          "label": "非串流逾時（秒）",
-          "description": "非串流請求的總逾時時間"
-        }
-      },
-      "actions": {
-        "save": "儲存設定"
-      },
-      "configSaved": "路由設定已儲存",
-      "configSaveFailed": "儲存設定失敗",
-      "restartRequired": "修改位址或連接埠後需要重新啟動路由服務才能生效"
+      "invalidAddress": "位址無效，請輸入 IPv4（如 127.0.0.1）、IPv6（如 ::1）或 localhost"
     },
     "takeover": {
       "enabled": "{{app}} 路由已啟用",
       "disabled": "{{app}} 路由已關閉",
-      "failed": "切換路由狀態失敗：{{detail}}",
-      "ariaLabel": "{{appLabel}} 本地路由",
-      "hint": "選擇要路由的應用程式，啟用後該應用程式的請求將透過本地路由轉發",
-      "tooltip": {
-        "active": "{{appLabel}} 路由中 - {{address}}:{{port}}\n切換供應商只改路由，直連供應商不變",
-        "broken": "{{appLabel}} 路由中，但路由服務未執行",
-        "inactive": "路由 {{appLabel}} 的請求，讓該應用程式請求走本地路由"
-      }
+      "failed": "切換路由狀態失敗：{{detail}}"
     },
     "stackMode": {
       "enabled": "{{app}} 已進入聚合模式",
@@ -4364,9 +3846,9 @@
         "authTitle": "Codex 可能仍快取著切換前的帳號；重新啟動背景服務才能載入新登入",
         "title": "Codex 還在用舊的模型清單，切換後的模型不會出現",
         "unverifiedTitle": "切換前就開著的 Codex 可能還在用之前的帳號或模型清單",
-        "unverifiedHint": "CC Switch 看不到桌面版和編輯器擴充功能是否在執行；沒開著的話直接關掉這則提示即可。",
+        "unverifiedHint": "桌面版和編輯器擴充功能都沒開著的話，關掉這則提示即可。",
         "daemon": "命令列：重開 codex 不夠，要重新啟動背景的守護行程。",
-        "others": "桌面版：要完全結束再重開（macOS 上按 ⌘Q，只關視窗不行）；編輯器擴充功能要重開編輯器視窗。",
+        "others": "桌面版：完全結束再開啟（macOS 按 ⌘Q）；編輯器擴充功能：重開視窗。",
         "restart": "重新啟動 Codex 守護行程",
         "restartDesktop": "重新啟動 Codex 桌面版",
         "confirmTitle": "重新啟動 Codex 守護行程？",
@@ -4375,40 +3857,37 @@
         "restarted": "Codex 守護行程已重新啟動，重開 codex 以載入最新帳號和模型清單",
         "notRunning": "Codex 守護行程沒有在執行，下次啟動時會載入目前的登入和模型清單",
         "failed": "重新啟動 Codex 守護行程失敗：{{error}}"
-      },
-      "ariaLabel": "{{appLabel}} 聚合模式"
+      }
     },
     "autoFailover": {
-      "info": "當故障轉移佇列中設定了多個供應商時，系統會在請求失敗時按優先順序依次嘗試。當某個供應商連續失敗達到閾值時，斷路器會打開並在一段時間內跳過該供應商。",
       "configSaved": "自動故障轉移設定已儲存",
       "configSaveFailed": "儲存失敗",
       "validationFailed": "以下欄位超出有效範圍：{{fields}}",
       "retrySettings": "重試與逾時設定",
       "failureThreshold": "失敗閾值",
-      "failureThresholdHint": "連續失敗多少次後打開斷路器（建議：3-10）",
+      "failureThresholdHint": "建議 3–10",
       "timeout": "恢復等待時間（秒）",
-      "timeoutHint": "斷路器打開後，等待多久後嘗試恢復（建議：30-120）",
+      "timeoutHint": "建議 30–120",
       "circuitBreakerSettings": "斷路器設定",
+      "circuitBreakerHelp": "供應商連續失敗達到失敗閾值，或請求達到最小請求數後錯誤率超過閾值，就暫時跳過它。等夠恢復等待時間後放行試探請求，成功次數達到恢復成功閾值就恢復使用。",
       "successThreshold": "恢復成功閾值",
-      "successThresholdHint": "半開狀態下成功多少次後關閉斷路器",
+      "successThresholdHint": "1–10",
       "errorRate": "錯誤率閾值 (%)",
-      "errorRateHint": "錯誤率超過此值時打開斷路器",
+      "errorRateHint": "0–100",
       "minRequests": "最小請求數",
-      "minRequestsHint": "計算錯誤率前的最小請求數",
+      "minRequestsHint": "5–100",
       "maxRetries": "最大重試次數",
       "timeoutSettings": "逾時設定",
       "streamingFirstByte": "串流首位元組逾時",
       "streamingIdle": "串流閒置逾時",
       "nonStreaming": "非串流逾時",
-      "maxRetriesHint": "請求失敗時的重試次數（0-10）",
-      "streamingFirstByteHint": "等待首個資料區塊的最大時間，範圍 1-120 秒，預設 60 秒",
-      "streamingIdleHint": "資料區塊之間的最大間隔，範圍 60-600 秒，填 0 停用（防止中途卡住）",
-      "nonStreamingHint": "非串流請求的總逾時時間，範圍 60-1200 秒，預設 600 秒（10 分鐘）"
+      "maxRetriesHint": "0–10",
+      "streamingFirstByteHint": "1–120 秒，預設 60",
+      "streamingIdleHint": "60–600 秒，0 為不限",
+      "nonStreamingHint": "60–1200 秒，預設 600"
     },
     "logging": {
-      "failed": "切換日誌狀態失敗",
-      "enabled": "日誌紀錄已啟用",
-      "disabled": "日誌紀錄已關閉"
+      "failed": "切換日誌狀態失敗"
     },
     "server": {
       "started": "路由服務已啟動 - {{address}}:{{port}}",
@@ -4417,31 +3896,7 @@
       "stopFailed": "停止路由服務失敗：{{detail}}"
     },
     "stoppedWithRestore": "路由服務已關閉，所有應用程式已退回直連",
-    "stopWithRestoreFailed": "停止失敗：{{detail}}",
-    "panel": {
-      "openSettings": "設定路由服務",
-      "stats": {
-        "activeConnections": "活躍連線",
-        "totalRequests": "總請求數",
-        "successRate": "成功率",
-        "uptime": "運作時間"
-      }
-    },
-    "switchFailed": "切換失敗：{{error}}",
-    "failover": {
-      "proxyRequired": "需要先啟動路由服務才能設定故障轉移"
-    },
-    "failoverQueue": {
-      "title": "故障轉移佇列",
-      "description": "管理各應用程式的供應商故障轉移順序",
-      "info": "啟用自動故障轉移後，將按佇列優先順序選擇供應商（P1 優先）。當請求失敗時，系統會按佇列順序依次嘗試下一個供應商。",
-      "empty": "故障轉移佇列為空。新增供應商以啟用自動故障轉移。",
-      "toggleEnabled": "啟用/停用",
-      "addSuccess": "已新增至故障轉移佇列",
-      "addFailed": "新增失敗",
-      "removeSuccess": "已從故障轉移佇列移除",
-      "toggleFailed": "狀態更新失敗"
-    }
+    "stopWithRestoreFailed": "停止失敗：{{detail}}"
   },
   "streamCheck": {
     "reachable": "{{providerName}} 連通正常 ({{responseTimeMs}}ms)",
@@ -4517,9 +3972,7 @@
     "savedAndSynced": "已儲存並同步至所有應用程式",
     "savedButSyncFailed": "通用供應商已儲存，但同步失敗",
     "configJsonPreview": "設定 JSON 預覽",
-    "configJsonPreviewHint": "以下是將要同步至各應用程式的設定內容（僅覆寫顯示的欄位，保留其他自訂設定）",
-    "added": "通用供應商已新增",
-    "hint": "跨應用程式通用設定，自動同步至 Claude/Codex/Gemini"
+    "configJsonPreviewHint": "以下是將要同步至各應用程式的設定內容（僅覆寫顯示的欄位，保留其他自訂設定）"
   },
   "omo": {
     "mainAgents": "主 Agent",
@@ -4630,57 +4083,7 @@
       "designer": "現代響應式設計、CSS / Tailwind 精通",
       "fixer": "程式碼實作、重構、測試、驗證",
       "council": "多模型共識代理，並行執行多個唯讀 councillor，再由 master 彙整最終答案。"
-    },
-    "editProfile": "編輯 OMO 設定",
-    "newProfile": "新增 OMO 設定",
-    "profileName": "名稱",
-    "noCustomAgents": "暫無自訂 Agent",
-    "globalConfig": "OMO 全域設定",
-    "globalConfigShort": "OMO 設定",
-    "addProfile": "新增 OMO 設定",
-    "disabledItems": "停用項目設定",
-    "profileCreated": "OMO 設定已建立",
-    "profileUpdated": "OMO 設定已更新",
-    "confirmDelete": "刪除設定",
-    "confirmDeleteMsg": "確定刪除 \"{{name}}\" 嗎？",
-    "profileDeleted": "設定已刪除",
-    "imported": "已匯入為 \"{{name}}\"",
-    "import": "匯入",
-    "global": "全域",
-    "empty": "暫無設定。點擊 + 新增或從本地匯入。",
-    "applied": "已套用",
-    "apply": "套用",
-    "enable": "啟用",
-    "enabled": "啟用中",
-    "selectPlaceholder": "請選擇...",
-    "clear": "清空",
-    "clearWrapped": "（清空）",
-    "selectEnabledModel": "選擇已設定模型",
-    "selectModelFirst": "先選擇模型",
-    "noVariantsForModel": "該模型無思考等級",
-    "modelNamePlaceholder": "模型名",
-    "searchOrType": "搜尋或輸入自訂值...",
-    "noMatches": "無相符項目",
-    "jsonInvalid": "{{field}} 包含無效 JSON",
-    "importGlobalSuccess": "已從本地檔案匯入全域設定（未儲存）",
-    "importGlobalFailed": "讀取本地檔案失敗：{{error}}",
-    "saveGlobalConfig": "儲存全域設定",
-    "schemaUrl": "$schema",
-    "resetDefault": "還原預設",
-    "sisyphusAgentConfig": "Sisyphus Agent 設定",
-    "disabledAgents": "Agents",
-    "disabledAgentsPlaceholder": "停用的 Agents",
-    "disabledMcps": "MCPs",
-    "disabledMcpsPlaceholder": "停用的 MCPs",
-    "disabledHooks": "Hooks",
-    "disabledHooksPlaceholder": "停用的 Hooks",
-    "disabledSkills": "Skills",
-    "disabledSkillsPlaceholder": "停用的 Skills",
-    "advancedLsp": "LSP 設定",
-    "advancedExperimental": "實驗性功能",
-    "advancedBackgroundTask": "背景任務",
-    "advancedBrowserAutomation": "瀏覽器自動化",
-    "advancedClaudeCode": "Claude Code"
+    }
   },
   "subscription": {
     "title": "訂閱額度",
@@ -4736,10 +4139,7 @@
     "expiredHint": "請執行 {{tool}} 命令重新整理登入",
     "expiredHintAccounts": "請在授權中心重新登入這個帳號",
     "queryFailed": "查詢失敗",
-    "refresh": "重新整理",
-    "weeklyLimit": "每週",
-    "utilization": "{{value}}%",
-    "expired": "工作階段已過期"
+    "refresh": "重新整理"
   },
   "nav": {
     "mainLabel": "主導覽",
@@ -4770,9 +4170,10 @@
     "plugins": "外掛"
   },
   "appsPage": {
-    "showInSidebar": "在側欄顯示 {{name}}",
-    "enableApp": "啟用 {{name}}",
-    "hiddenInSidebar": "已從側欄隱藏，點擊重新顯示",
+    "appState": "{{name}} 的狀態",
+    "stateEnabled": "啟用",
+    "stateHidden": "僅隱藏",
+    "stateDisabled": "停用",
     "appEnabled": "已啟用 {{name}}",
     "appDisabled": "已停用 {{name}}",
     "appDisabledDesc": "CC Switch 不再讀寫它的設定；已有的資料和設定檔都原樣保留。",
@@ -4785,7 +4186,7 @@
     "checkUpdates": "檢查更新",
     "moreActions": "更多操作",
     "sortByName": "按名稱排序",
-    "manualCommands": "安裝指令",
+    "manualCommands": "安裝方式",
     "installCommandApp": "搜尋應用程式",
     "installAppNotFound": "沒有符合的應用程式",
     "installOfficialSite": "官方頁面",
@@ -4803,7 +4204,6 @@
     "installDownload": "官方文件",
     "installManagerMissing": "{{manager}} 或其執行環境未在 PATH 中找到",
     "installAlreadyInstalled": "已安裝",
-    "installedFromOfficialClient": "官方用戶端",
     "installDownloadChina": "中國大陸站",
     "installDownloadGlobal": "國際站",
     "installWslDetectionHint": "選擇 WSL 會顯示 Linux 安裝指令。若要讓 CC Switch 在 WSL 中偵測此工具，請在設定中選擇對應的 WSL 設定目錄。",
@@ -4812,21 +4212,19 @@
     "installManualUpdate": "請使用原本的安裝程式或套件管理員更新此應用程式。",
     "installPrereleaseUpdate": "請透過原本的預發佈管道更新。此處不顯示穩定版安裝命令，以免切換發佈管道。",
     "installDownloadRequired": "請前往官方頁面查看適用於目前平台的下載方式。",
-    "opencodeV2Notice": "OpenCode 官方已遷移至 v2（新套件 @opencode/cli，v1 的 opencode-ai 已逐步退出）。如仍在使用 v1 或準備安裝，建議依官方指南遷移至 v2（升級前需先解除安裝 v1 以免指令衝突）。",
+    "opencodeV2Notice": "OpenCode 已遷移到 v2（@opencode/cli）。裝 v2 前先解除安裝 v1，否則指令會衝突。",
     "opencodeV2MigrationGuide": "v2 遷移指南",
     "columnApp": "應用",
     "sectionInstalled": "已安裝 · {{count}}",
     "sectionNotInstalled": "未安裝 · {{count}}",
     "dragHandle": "拖曳調整 {{name}} 的順序",
     "columnVersion": "版本",
-    "columnVisible": "啟用",
-    "visibleHelp": "關掉後，CC Switch 不再管這個應用：它不再出現在側欄、系統匣選單、MCP / Skills 的應用欄，以及提示詞和工作階段的應用下拉選單裡，CC Switch 也不再讀寫它的設定檔、不再匯入它的工作階段用量。已有的供應商、MCP 等資料都留著，它自己的設定檔保持原樣；重新打開後恢復同步。在路由模式的應用會先切回直連。",
+    "columnVisible": "狀態",
+    "visibleHelp": "啟用：顯示在側欄，設定照常同步。僅隱藏：不出現在側欄、系統匣和各功能頁裡，設定照常同步。停用：同樣不出現，CC Switch 也不再讀寫它的設定、匯入它的用量；已有資料和設定檔都保留，重新啟用後恢復同步。在路由模式的應用停用時會先切回直連。",
     "desktopHelp": "點擊「安裝」查看 Claude Desktop 的可用安裝方式。CC Switch 透過它的設定檔接入。",
     "workbuddyHelp": "WorkBuddy 是桌面應用，不能在這裡安裝或升級，它會自己更新；CC Switch 透過所選版本的設定檔（~/.workbuddy/models.json 或國際版 ~/.workbuddy-ai/models.json）接入。",
-    "agyDesktopHelp": "Antigravity 桌面應用程式會自行更新，無法在這裡安裝或解除安裝；它與 Antigravity CLI 共用 ~/.gemini/config 下的 MCP、Skills 與提示詞設定，並在側欄共用同一個 Antigravity 入口，是否顯示由上方 Antigravity CLI 一列的開關控制。沒有透過安裝程式安裝的版本（例如解壓縮後直接執行）可能顯示「未偵測到」，不影響設定。",
-    "grokBuildDesktopHelp": "Grok Build Desktop 會自行更新，無法在這裡安裝或解除安裝；它和 Grok Build CLI 在側欄共用同一個 Grok Build 入口，是否顯示由上方 Grok Build 一列的開關控制。可以在授權中心切換它的登入帳號，也可以在供應商裡開啟同步，把位址和 API Key 寫進去；MCP 和外掛會一起同步，Skills 和 CLI 共用一份。沒有透過安裝程式安裝的版本可能顯示「未偵測到」，不影響設定。",
-    "dshDesktopHelp": "DeepSeek Harness 桌面應用程式會自行更新（連同其隨附的 dsh 命令列），無法在這裡安裝或解除安裝；它與 DeepSeek Harness CLI 共用 ~/.dsh 下的設定、MCP、Skills 與提示詞，並在側欄共用同一個 DeepSeek Harness 入口，是否顯示由上方 DeepSeek Harness 一列的開關控制。沒有透過安裝程式安裝的版本（例如解壓縮後直接執行）可能顯示「未偵測到」，不影響設定。",
-    "opencodeDesktopHelp": "OpenCode 桌面應用程式會自行更新（連同其隨附的 opencode-cli 命令列），無法在這裡安裝或解除安裝；它與 OpenCode CLI 共用 ~/.config/opencode 下的設定、MCP、Skills 與提示詞，並在側欄共用同一個 OpenCode 入口，是否顯示由上方 OpenCode 一列的開關控制。沒有透過安裝程式安裝的版本（例如解壓縮後直接執行）可能顯示「未偵測到」，不影響設定。",
+    "grokBuildDesktopHelp": "桌面應用程式會自行更新，無法在這裡安裝或解除安裝；側欄入口由上方 Grok Build 那一列控制。帳號在授權中心切換，位址和 API Key 在供應商裡開啟同步。顯示「未偵測到」不影響設定。",
+    "companionDesktopHelp": "桌面應用程式會自行更新，無法在這裡安裝或解除安裝。它和 CLI 共用設定和側欄入口，是否顯示由上方那一列的「狀態」控制。顯示「未偵測到」不影響設定。",
     "zcodeHelp": "ZCode 是桌面應用程式，無法在此安裝或升級，由它自行更新。CC Switch 透過設定檔（~/.zcode/v2/provider_config.json）與它對接。",
     "desktopUnsupported": "目前系統不支援",
     "desktopConnected": "已接入",
@@ -4862,6 +4260,7 @@
     "installSourceUnknown": "來源未知",
     "desktopInstallation": "桌面應用程式",
     "detectedInstalled": "已安裝",
+    "bundledCli": "內建 CLI",
     "bundledCliVersion": "內建 CLI {{version}}",
     "updateNeedsNode": "新版本 {{version}} 需要 Node {{required}}，這處安裝用的是 Node {{current}}，需要先升級 Node。",
     "toolQueued": "排隊中，等前一個應用完成",
@@ -4908,18 +4307,20 @@
     "moreRouteSettings": "更多路由設定",
     "stackSettings": {
       "title": "聚合設定",
-      "subagentDescription": "子代理預設跟隨主模型。選一個聚合裡的模型後，主代理派出的子代理預設使用它（主代理派單時自己指定了模型的除外）。不用重新啟動 Codex，新開的對話就會用上；已經開著的對話仍按原來的設定。",
+      "subagentDescription": "修改後不用重新啟動 Codex，新開的對話就會用上。",
       "subagentModel": "子代理模型",
+      "subagentModelHelp": "主代理派出的子代理預設使用這個模型；派單時自己指定了模型的除外。",
       "followMain": "跟隨主模型",
       "subagentEffort": "子代理推理強度",
       "effortModelDefault": "模型預設",
       "effortModelDefaultNamed": "模型預設（{{effort}}）",
       "unavailableOption": "{{model}}（已不在聚合裡）",
-      "unavailable": "所選模型已不在聚合名單裡（成員被移除或模型不再發布），子代理暫時跟隨主模型；加回來後自動恢復。",
+      "unavailable": "所選模型已不在聚合裡，子代理暫時跟隨主模型；加回來後自動恢復。",
       "noModels": "聚合名單裡還沒有發布的模型，先把供應商加入聚合。",
-      "classicOff": "當子代理和主代理不在同一家時，Codex 新版的子 agent 工具會把任務加密，只有主代理那家解得開，子代理會收不到任務。必須打開下面的「聚合模式下子 agent 用經典工具」。",
+      "classicOff": "子代理和主代理不在同一家時會收不到任務，請打開下面的經典工具開關。",
       "autoReviewModel": "自動審批模型",
-      "autoReviewDescription": "Codex 開了自動審批（Approve for me）時，判斷操作能不能放行所用的模型，可以選聚合裡別家的模型。修改後需要重新啟動 Codex。",
+      "autoReviewDescription": "Codex 開了自動審批（Approve for me）時，用這個模型判斷操作能不能放行，可以選聚合裡別家的模型。",
+      "autoReviewRestartNote": "修改後需要重新啟動 Codex。",
       "autoReviewDefaultOfficial": "官方 Auto Review（預設）",
       "autoReviewDefaultMain": "主模型自己審批（預設）",
       "autoReviewUnavailable": "所選模型已不在聚合名單裡（成員被移除或模型不再發布），審批暫時使用預設模型；加回來後自動恢復。",
@@ -4953,7 +4354,7 @@
       "stackValue": "{{name}} · 另有 {{count}} 家共 {{models}} 個模型"
     },
     "activate": {
-      "viewing": "你在查看「{{view}}」，{{app}} 目前是{{active}}。",
+      "viewing": "{{app}} 目前是{{active}}。",
       "route": "開始路由",
       "stack": "切換到聚合模式",
       "direct": "回到直連"
@@ -4963,7 +4364,7 @@
       "startService": "啟動服務",
       "backToDirect": "回到直連",
       "officialLoginPaused": "Codex 已暫停使用官方登入",
-      "officialLoginPausedBody": "官方模型送不出去，Codex 側欄「專案」裡原來的對話暫時看不到。官方額度恢復後點「恢復官方登入」，再徹底結束並重新開啟 Codex。",
+      "officialLoginPausedBody": "官方模型無法使用，Codex 裡原來的對話暫時看不到。額度恢復後記得恢復官方登入。",
       "resumeOfficialLogin": "恢復官方登入",
       "attachFailed": "上次的{{mode}}模式沒能接上，{{app}} 已回到直連。",
       "agyAdminGateway": "系統裡另有一份 Antigravity 設定，會覆蓋 CC Switch 的設定。",
@@ -5006,9 +4407,9 @@
       "stackNoteEmpty": "還沒有加入其他供應商，切換後只有預設供應商；可以之後在「聚合」分頁裡加入。",
       "stackNoteNoFailover": "聚合模式不做故障轉移；佇列和設定會保留，回到路由模式後恢復。",
       "stackNoteRestartCodex": "需要重新啟動 {{app}} 才能看到聚合的模型；桌面版要徹底結束後重新開啟。",
-      "stackSubagentLead": "子代理預設跟隨主模型，也可以選聚合裡的一個模型（之後在「聚合設定」裡隨時能改）。",
-      "leaveStackNote": "以 ccs- 開頭的聚合模型會從 /model 裡消失；聚合名單不會刪，切回聚合模式就回來。正在用其中某個的話，要在 /model 裡換回一般模型。",
-      "desktopLeaveStackNote": "聚合的模型會從 Claude Desktop 的模型清單撤下，重新啟動後生效；聚合名單不會刪，切回聚合模式就回來。正在用其中某個的話，要換回一般模型。",
+      "stackSubagentHelpNote": "之後在「聚合設定」裡隨時能改。",
+      "leaveStackNote": "ccs- 開頭的聚合模型會從 /model 裡消失，正在用的要換回一般模型；聚合名單保留。",
+      "desktopLeaveStackNote": "聚合的模型會從 Claude Desktop 的模型清單撤下，重新啟動後生效；正在用的要換回一般模型。聚合名單保留。",
       "exitTitle": "把 {{app}} 從「{{from}}」切回直連？",
       "exitLead": "{{app}} 會直接連線 {{provider}}，請求不再經過 CC Switch。",
       "exitNoteFile": "會把 {{file}} 裡的位址和金鑰改回 {{provider}} 的，其他設定不動。",
@@ -5023,8 +4424,7 @@
       "routeAndUse": "開始路由並使用它",
       "agyStackNoteMembers": "另有 {{names}} 共 {{count}} 個模型，會以 ccs- 前綴出現在 Antigravity 的模型選擇器裡。",
       "agyStackNoteOtherProtocol": "{{names}} 和預設的那家協定不同，模型暫不發布，留在名單裡。",
-      "agyLeaveStackNote": "以 ccs- 開頭的聚合模型會從 Antigravity 的模型選擇器裡消失；聚合名單不會刪，切回聚合模式就回來。正在用其中某個的話，要換回一般模型。",
-      "needsRouteFeatureOff": "「路由」功能現在關著，繼續會先開啟它。",
+      "agyLeaveStackNote": "ccs- 開頭的聚合模型會從 Antigravity 的模型選擇器裡消失，正在用的要換回一般模型；聚合名單保留。",
       "turnOnRouteAndUse": "開啟路由並使用"
     },
     "help": {
@@ -5032,8 +4432,7 @@
       "direct": "直連：CC Switch 不經手任何請求，用戶端直接連所選供應商，體驗最原生。",
       "route": "路由：請求經本機 CC Switch 轉發，可熱切換供應商，並支援故障轉移、格式轉換等進階功能。",
       "stack": "聚合：多家供應商的模型同列在 /model，在用戶端內即可無感切換。"
-    },
-    "activeTitle": "{{mode}}生效中"
+    }
   },
   "providerCard": {
     "status": {
@@ -5069,8 +4468,7 @@
       "noModels": "沒有模型",
       "hermesManaged": "Hermes 託管",
       "defaultModel": "預設模型 {{model}}",
-      "otherProtocol": "協定不同",
-      "direct": "直連"
+      "otherProtocol": "協定不同"
     },
     "reason": {
       "noRoute": "官方訂閱不經過路由，回到直連後可用。",
@@ -5129,7 +4527,6 @@
     "port": "監聽連接埠",
     "saveAndRestart": "儲存並重新啟動服務",
     "clientHost": "連線位址",
-    "clientHostHint": "用戶端連路由用的位址；留空依監聽位址",
     "clientHostInvalid": "請輸入用戶端能存取的 IP 位址或主機名稱",
     "clientHostHelp": "CC Switch 寫入用戶端設定的代理主機（含 Claude Desktop 的閘道位址）。留空時依監聽位址推導。用戶端無法透過本機回送存取時填寫，例如 WSL2（NAT 模式）中的 Claude Desktop 工作階段：將監聽位址設為 0.0.0.0，在此填入 WSL 能存取的 Windows IP（如 vEthernet (WSL) 介面卡的位址），並在防火牆中放行連接埠。",
     "logging": "記錄請求用量",
@@ -5146,6 +4543,7 @@
     "failoverHelp": "這裡調整各應用的逾時、重試和熔斷。佇列在各應用頁的「路由」分頁裡管理。"
   },
   "quota": {
+    "percent": "{{value}}%",
     "tierShort": "{{label}} {{value}}%",
     "tierLeft": "{{labelSp}}剩餘 {{value}}%",
     "tierUsedUp": "{{labelSp}}已用完",
@@ -5234,7 +4632,7 @@
     },
     "ompDiscovery": {
       "title": "Oh My Pi 的實際載入範圍",
-      "help": "Oh My Pi 除了 ~/.omp/agent 自己的設定，還會從其他 Agent 的目錄發現 MCP 伺服器、技能、命令、鉤子、規則和設定（如 Claude 的 ~/.claude、Codex 的 ~/.codex 等）。要讓 Oh My Pi 的實際生效內容與 CC Switch 介面一致，請在 ~/.omp/agent/config.yml 用 disabledProviders 停用不需要的發現來源（id 與文件一致，如 claude、codex、gemini、opencode、github、agents）。",
+      "help": "Oh My Pi 還會讀取其他 Agent 的目錄（如 ~/.claude、~/.codex），所以這裡沒勾選的也可能生效。要關掉某個來源，在 ~/.omp/agent/config.yml 的 disabledProviders 裡寫上它的 id（如 claude、codex、gemini）。",
       "docsLink": "怎樣讓 Oh My Pi 不讀取其他 Agent 的設定"
     }
   },
@@ -5243,7 +4641,6 @@
       "available": "本機有 {{count}} 個 MCP 尚未納入 CC Switch 管理。",
       "review": "查看並匯入",
       "ignore": "忽略",
-      "readOnly": "探索過程只讀取應用程式的使用者層級設定，點擊匯入後才會加入管理。",
       "partial": "無法讀取這些應用程式的 MCP 設定：{{apps}}。其他來源已檢查。",
       "failed": "檢查本機 MCP 設定失敗。",
       "retry": "重新檢查",
@@ -5304,6 +4701,7 @@
     "deleteBodyApps": "會從 CC Switch 以及 {{apps}} 的設定檔裡刪除這一項，無法復原。",
     "deleteBody": "會從 CC Switch 裡刪除這一項，無法復原。",
     "toast": {
+      "authIgnored": "{{app}} 會忽略部分驗證欄位：{{ids}}",
       "written": "已寫入 {{app}}",
       "rowAllOn": "{{id}} 已在全部 {{count}} 個應用啟用",
       "rowAllOff": "{{id}} 已在所有應用關閉",
@@ -5418,9 +4816,11 @@
       "writeToHelpTitle": "怎麼寫進各應用",
       "writeToHelp": "同一份設定原樣寫進勾選的每個應用；某個應用要不同參數時，另建一條只勾它。MiniMax Code 只替換連線欄位，mcp.json 裡的其他欄位保留。",
       "sseAsHttpTitle": "{{apps}} 不支援 SSE，會按 HTTP 連線",
-      "sseAsHttpBody": "{{apps}} 只支援 stdio 和 HTTP（Streamable HTTP），會把這個位址當作 HTTP 連線；伺服器只支援 SSE 時會連不上。伺服器也提供 Streamable HTTP 的話，建議改選 HTTP。",
+      "sseAsHttpBody": "伺服器只支援 SSE 時會連不上；也提供 Streamable HTTP 的話，請改選 HTTP。",
       "sseRejectedTitle": "{{apps}} 不支援 SSE",
-      "sseRejectedBody": "這些應用只支援 stdio 和 HTTP（Streamable HTTP），儲存時會寫入失敗。請改選 HTTP，或取消勾選這些應用。",
+      "sseRejectedBody": "儲存時會寫入失敗。請改選 HTTP，或取消勾選這些應用。",
+      "authIgnoredTitle": "{{apps}} 會忽略部分驗證欄位",
+      "authIgnoredBody": "{{fields}} 在那裡不會生效，其餘設定照常寫入。伺服器需要驗證的話，請在該應用裡登入，或設定靜態 headers。",
       "meta": "說明與連結",
       "metaHint": "顯示名稱、描述、標籤、首頁、文件",
       "displayName": "顯示名稱",
@@ -5596,7 +4996,7 @@
       "submit": "匯入 {{count}} 個"
     },
     "restore": {
-      "lead": "選一個備份，把檔案還原到本機並重新加入列表，並在 {{apps}} 啟用（「探索」裡的「安裝到」決定）。"
+      "lead": "還原後會在 {{apps}} 啟用。"
     },
     "missing": {
       "title": "{{count}} 個 Skill 的檔案已不在",
@@ -5622,7 +5022,7 @@
   "pluginsPage": {
     "title": "外掛",
     "helpTitle": "外掛",
-    "help": "安裝、啟用、移除 Claude Code、Codex、Grok Build、MiniMax Code、OpenClaw、Pi 和 Antigravity CLI 的外掛。CC Switch 呼叫各應用程式自帶的命令列，效果和在終端機執行它的外掛指令相同。Pi 的外掛就是 Pi 套件，目錄取自 npm。",
+    "help": "CC Switch 呼叫各應用程式自帶的命令列，效果和在終端機執行它的外掛指令相同。Pi 的外掛就是 Pi 套件，目錄取自 npm。",
     "appAria": "應用程式",
     "viewAria": "外掛檢視",
     "viewInstalled": "已安裝",
@@ -5672,6 +5072,8 @@
     "addMarketplaceBody": "GitHub 的 owner/repo、Git 網址，或本機資料夾（用正斜線，不含空格）。",
     "addMarketplaceWaiting": "正在下載市集倉庫，倉庫較大時可能要幾分鐘（最長 5 分鐘）。可以先關閉這個視窗，完成後會通知你。",
     "sourceLabel": "來源",
+    "sourcePlaceholder": "owner/repo、Git 網址或本機資料夾",
+    "sourceHelp": "本機資料夾的路徑用正斜線，不能有空格。",
     "removeMarketplace": "移除",
     "confirmUninstallTitle": "解除安裝 {{name}}？",
     "confirmUninstallBody": "從 {{app}} 移除這個外掛和它的快取檔案。之後可以在「探索」裡重新安裝。",
@@ -5770,13 +5172,13 @@
       "copy": "複製驗證碼",
       "copied": "驗證碼已複製。",
       "open": "開啟授權頁面",
-      "note": "已在瀏覽器開啟授權頁面，完成後這裡會自動更新。注意 {{service}} 的使用條款。",
+      "note": "請留意 {{service}} 的使用條款。",
       "browserNote": "已在瀏覽器開啟 {{service}} 的登入頁，登入並同意授權後這裡會自動更新。",
       "reopen": "重新開啟登入頁",
       "copyLink": "複製登入連結",
       "linkCopied": "登入連結已複製。",
       "linkNote": "登入連結已複製。在你要用的瀏覽器裡開啟，登入並同意授權後這裡會自動更新。",
-      "linkCodeNote": "登入連結已複製。在你要用的瀏覽器裡開啟並輸入驗證碼，完成後這裡會自動更新。注意 {{service}} 的使用條款。"
+      "linkCodeNote": "登入連結已複製，在你要用的瀏覽器裡開啟並輸入驗證碼。請留意 {{service}} 的使用條款。"
     },
     "toast": {
       "added": "已新增 {{service}} 帳號。",
@@ -5843,8 +5245,7 @@
         "detail": "積分剩餘 {{remaining}} / 共 {{total}}，已用 {{used}}",
         "usedDetail": "本週期已用 {{used}} 積分",
         "refreshPending": "權杖待 CodeBuddy 續期，切到這個帳號用一次後再查"
-      },
-      "login": "登入新帳號"
+      }
     },
     "workbuddy": {
       "addedOn": "{{date}}收錄",
@@ -5868,7 +5269,7 @@
       "unrecognizedBody": "登入檔案的格式可能變了，暫時無法收錄。在供應商列表切換到別的帳號前會把它原樣暫存。",
       "notImportedTitle": "{{app}} 目前登著 {{login}}，還沒收錄到這裡。",
       "alreadyTitle": "目前登入的帳號已在清單中（副本已更新）",
-      "alreadyBody": "要新增另一個帳號：先完全結束 {{app}}，點「登入另一個帳號」（CC Switch 只在本機讓 {{app}} 停在登入頁，不會在伺服器端登出目前帳號），在 {{app}} 裡登入另一個帳號，再回來點「新增帳號」。",
+      "alreadyBody": "要新增別的帳號：完全結束 {{app}} 後點「登入另一個帳號」。目前帳號不會在伺服器端登出。",
       "signedOutTitle": "{{app}} 目前沒有登入",
       "signedOutBody": "在 {{app}} 裡登入後，回到這裡點「新增帳號」收錄。",
       "prepareNewLogin": "登入另一個帳號",
@@ -5882,13 +5283,7 @@
       "notInstalledBody": "未在本機找到 {{app}}（{{dir}}）的安裝或登入記錄。安裝並登入後回到這裡點「新增帳號」，或在「應用」頁切換版本。",
       "preparedNewLoginEdition": "已收錄目前帳號，{{app}} 開啟後會停在登入頁。登入另一個帳號後，它會自動出現在帳號列表裡。",
       "openEdition": "開啟 {{app}}",
-      "editionHint": "目前管理{{edition}}帳號，可在「應用」頁切換版本。",
-      "reauthPrepared": "WorkBuddy 開啟後會停在登入頁。請登入 {{login}}，登入後 CC Switch 會用新的登入取代它的快照。",
-      "reauthRunningTitle": "WorkBuddy 正在執行，無法讓它停在登入頁",
-      "reauthRunningBody": "可以先完全結束 WorkBuddy（含選單列/系統匣）再點「重新登入」；也可以直接在 WorkBuddy 裡登出目前帳號、重新登入 {{login}}，CC Switch 會自動取代它的快照。",
-      "runningTitle": "WorkBuddy 正在執行",
-      "runningBody": "切換帳號或登入另一個帳號前，請先完全結束 WorkBuddy（含選單列／系統匣），否則它會把目前的登入寫回去。",
-      "preparedNewLogin": "已收錄目前帳號，WorkBuddy 開啟後會停在登入頁。登入另一個帳號後，它會自動出現在帳號列表裡。"
+      "editionHint": "{{edition}} · 在「應用」頁切換"
     },
     "claude": {
       "pasteSubmitted": "已送出，正在完成登入…",
@@ -5915,7 +5310,7 @@
     },
     "grokbuildDesktop": {
       "addedOn": "{{date}}收錄",
-      "alreadyBody": "要新增另一個帳號：先關閉 Grok Build Desktop，再點「登入另一個帳號」（只清除這台電腦上的登入，不會在伺服器端登出），在重新開啟的桌面版裡登入，然後回到這裡點「新增帳號」。",
+      "alreadyBody": "要新增別的帳號：關閉桌面版後點「登入另一個帳號」。只清除這台電腦上的登入，不會在伺服器端登出。",
       "alreadyTitle": "目前登入的帳號已在清單裡（副本已更新）",
       "empty": "還沒有 Grok Build Desktop 帳號。先在桌面版登入，再點「新增帳號」收錄目前登入。",
       "importNow": "收錄",
@@ -5983,12 +5378,10 @@
       "primaryHidden": "Kimi Code 自己的登入已移出列表，重新登入同一帳號即可找回",
       "removeCurrentHint": "這個帳號正在使用，請先切換到其他帳號再刪除",
       "managedHint": "先移除這個官方帳號，或到授權中心刪除它（連同登入一起刪）。",
-      "connectionManaged": "連線和登入由授權中心管理，這裡只編輯模型。拉取模型會讀取這個帳號目前可用的官方模型。",
+      "connectionManaged": "帳號在授權中心管理，這裡只編輯模型。",
       "primaryShort": "Kimi Code 自己的登入",
       "empty": "還沒有 Kimi 帳號。Kimi Code 中已登入的帳號會自動出現在這裡。",
-      "help": "可新增多個 Kimi 程式設計方案帳號，每個帳號在 Kimi Code 中有自己的供應商和模型。「使用此帳號」會把 Kimi Code 的預設模型換成這個帳號的，之後新開的對話都用它。Kimi Code 自己登入的帳號會自動出現在這裡，聯網搜尋和網頁擷取始終用它；在這裡刪除它只會移出列表，不會讓 Kimi Code 登出。",
-      "description": "可新增多個 Kimi 程式開發方案帳號，各自儲存憑證與供應商。在此管理登入，再選擇帳號使用其官方模型。",
-      "manageAccounts": "管理 Kimi 帳號"
+      "help": "可新增多個 Kimi 程式設計方案帳號，每個帳號在 Kimi Code 中有自己的供應商和模型。「使用此帳號」會把 Kimi Code 的預設模型換成這個帳號的，之後新開的對話都用它。Kimi Code 自己登入的帳號會自動出現在這裡，聯網搜尋和網頁擷取始終用它；在這裡刪除它只會移出列表，不會讓 Kimi Code 登出。"
     },
     "modelSelectionHint": "點擊供應商卡片的切換按鈕選擇預設供應商；若要指定其他模型，請在 Kimi Code 中使用 /model。",
     "configTomlScope": "這裡只能寫 [providers.{{key}}] 和屬於它的 [models.*] 表；供應商標識請在上方修改。",
@@ -6030,7 +5423,7 @@
     "form": {
       "discoveryType": "模型自動探索",
       "discoveryOff": "不自動探索",
-      "discoveryHint": "開啟後，Oh My Pi 會自己向介面查詢有哪些模型，不必逐一手動填寫，新上架的模型也會自動出現。線上服務大多選「OpenAI 模型列表」，本機執行的模型選對應的軟體；Anthropic 格式的介面通常查不到列表，維持「不自動探索」即可。手動新增的模型仍然生效。",
+      "discoveryHint": "開啟後 Oh My Pi 會自己向介面查詢模型，手動新增的仍然生效。Anthropic 格式的介面通常查不到，維持「不自動探索」。",
       "discoveryTypes": {
         "openaiModelsList": "OpenAI 模型列表（大多數線上服務）",
         "proxy": "代理（每個模型自帶格式）",
@@ -6051,8 +5444,7 @@
       "manualEdit": "此 YAML 使用了 CC Switch 無法安全編輯的格式或語法，請手動編輯 models.yml。",
       "duplicateProvider": "此 Oh My Pi 供應商識別碼已存在。",
       "providerMissing": "此 Oh My Pi 供應商已不在儲存的清單中。",
-      "legacyModelsJson": "Oh My Pi 目錄裡仍是舊的 models.json，omp 會在下次啟動時將它遷移為 models.yml。請先執行一次 omp，再回來新增供應商。",
-      "renameProvider": "Oh My Pi 供應商識別碼不能重新命名。"
+      "legacyModelsJson": "Oh My Pi 目錄裡仍是舊的 models.json，omp 會在下次啟動時將它遷移為 models.yml。請先執行一次 omp，再回來新增供應商。"
     }
   },
   "codebuddy": {
@@ -6064,7 +5456,7 @@
     "modelIdDuplicate": "此模型 ID 已被使用，請更換",
     "modelIdInvalid": "模型 ID 不能以空格開頭或結尾。",
     "vendor": "廠商標籤",
-    "urlHint": "填寫完整路徑，通常以 /chat/completions 結尾；支援 ${VAR} 環境變數參照。",
+    "urlHint": "填完整路徑，通常以 /chat/completions 結尾；也支援 ${VAR} 參照環境變數。",
     "apiKeyPlaceholder": "輸入 API Key，或寫成 ${MY_API_KEY} 參照環境變數",
     "maxInputTokens": "最大輸入 Token",
     "maxOutputTokens": "最大輸出 Token",
@@ -6082,11 +5474,7 @@
       "switchFailed": "切換失敗：{{error}}",
       "removeHint": "CodeBuddy 同時只能登入一個帳號，新增另一張官方卡即可切換",
       "accountRemoved": "此帳號已從授權中心移除",
-      "unboundManaged": "未綁定官方帳號，請前往授權中心登入",
-      "account": "登入帳號",
-      "accountHint": "選擇這張卡要用的 CodeBuddy 帳號。CodeBuddy 同時只能登入一個帳號：在供應商列表裡點這張卡的「新增」，CodeBuddy 的登入就會換成它，正在執行的 CodeBuddy 也會自動換過去。",
-      "accountDeleted": "帳號已刪除，請重新選擇",
-      "importCurrent": "收錄目前登入（{{login}}）"
+      "unboundManaged": "未綁定官方帳號，請前往授權中心登入"
     },
     "login": {
       "confirmTitle": "登入新的 CodeBuddy 帳號",
@@ -6095,8 +5483,7 @@
       "pendingReplacing": "已讓 CodeBuddy 暫時登出原來的帳號，並在終端機開啟了 codebuddy。依提示登入新帳號，完成後這裡會自動收錄。",
       "restore": "恢復原來的登入",
       "restored": "已恢復原來的 CodeBuddy 登入。",
-      "restoreFailed": "沒能恢復原來的登入（CodeBuddy 可能正在寫入登入檔）。可以在授權中心重新登入，或在終端機裡登入。",
-      "signedInHint": "CodeBuddy 已登入時，登入新帳號會先讓它暫時登出原來的帳號：寫入後，正在執行的 CodeBuddy 工作階段會暫時變為未登入，直到你完成登入。"
+      "restoreFailed": "沒能恢復原來的登入（CodeBuddy 可能正在寫入登入檔）。可以在授權中心重新登入，或在終端機裡登入。"
     }
   },
   "dsh": {
@@ -6105,7 +5492,6 @@
       "description": "設定請求網址、API Key 和模型。現有的自訂供應商會自動顯示在這裡。"
     },
     "sharedProviders": "已加入的供應商會一起寫進 DeepSeek Harness 的 Web 和 Desktop 設定（以及已初始化的 headless、acp），在 DeepSeek Harness 裡選模型即可。",
-    "sharedProvidersNote": "Web 和 Desktop 共用這份列表",
     "account": {
       "help": "DeepSeek 帳號以瀏覽器登入（OAuth），可以在這裡登入，也可以在 DeepSeek Harness 裡登入。登入資訊儲存在 $DSH_HOME/.credentials.yaml（預設 ~/.dsh/.credentials.yaml），DeepSeek Harness 的 Web 和 Desktop 共用：任一處登入或登出，兩端同時生效，執行中的 DeepSeek Harness 會自動重新讀取。帳號路由的模型用量在用量頁單獨顯示為「DeepSeek 帳號（OAuth）」。",
       "statusFailed": "無法讀取 DeepSeek 帳號的登入狀態",
@@ -6125,9 +5511,7 @@
       "cardSubtitle": "官方帳號 · Web 和 Desktop 共用",
       "expiredChip": "登入已失效",
       "editDisabled": "帳號下的模型由 DeepSeek Harness 自動提供，無需編輯。",
-      "managedHint": "帳號在授權中心管理：登出後這張卡會自動消失。",
-      "presetDescription": "以瀏覽器登入 DeepSeek 帳號後，DeepSeek Harness 會直接提供帳號下的模型，不用再新增供應商；Web 和 Desktop 共用這份登入。登入和登出在授權中心管理，登入後帳號會出現在「已加入」裡。",
-      "manageAccounts": "管理 DeepSeek 帳號"
+      "managedHint": "帳號在授權中心管理：登出後這張卡會自動消失。"
     },
     "deleteSessionHint": "請在 DeepSeek Harness 中刪除此工作階段，以保持原生歷史記錄一致。"
   },
@@ -6154,22 +5538,19 @@
     "addModel": "新增模型",
     "baseUrl": "基礎 URL",
     "baseUrlHint": "自訂 API 端點位址",
-    "kind": "供應商類型",
-    "kindHint": "此供應商使用的 API 協定格式",
-    "kindPlaceholder": "選擇供應商類型",
+    "kind": "介面格式",
+    "kindPlaceholder": "選擇介面格式",
     "modelId": "模型 ID",
     "modelLimits": "Token 限制",
-    "modelLimitsHint": "留空則沿用 ZCode 的建議值。",
     "models": "模型",
-    "modelsHint": "模型 ID 就是請求介面時傳送的模型名稱。",
+    "modelsHint": "模型 ID 就是傳給介面的模型名稱。上下文視窗和最大輸出 Token 留空時用 ZCode 的建議值。",
     "providerKeyHint": "在 ~/.zcode/v2/provider_config.json 中的唯一識別碼。僅能使用字母、數字、冒號、底線和連字號。",
     "providerKeyInvalid": "格式無效。僅能使用字母、數字、冒號、底線和連字號。",
     "providerKeyLockedHint": "識別碼就是 provider_config.json 裡的 providerId，建立後不能再修改。",
-    "providerName": "供應商名稱",
-    "providerNameHint": "在 ZCode 中顯示的名稱",
+    "providerName": "在 ZCode 裡顯示的名稱",
     "providerNamePlaceholder": "我的供應商",
     "toggleModelDetails": "切換模型詳情",
-    "activationHint": "ZCode 的供應商是疊加式的：儲存後寫入 ZCode 的供應商清單，但需要在 ZCode 應用的供應商選擇器中手動切換到該供應商才會實際生效。"
+    "activationHint": "儲存後還要在 ZCode 裡選中這家供應商才會生效。"
   },
   "agy": {
     "official": {
@@ -6187,7 +5568,7 @@
     "deleteCurrentAccountConfirm": "確定從 CC Switch 移除目前帳號「{{name}}」？只刪除 CC Switch 儲存的登入資訊，Qoder 仍保持此帳號登入，其他帳號和供應商設定保留。",
     "deleteSessionHint": "請在 Qoder CLI 中刪除工作階段，以同時更新工作階段狀態和歷史。",
     "edition": "Qoder 版本",
-    "editionHint": "目前管理{{edition}}帳號，可在「應用」頁切換版本。",
+    "editionHint": "{{edition}} · 在「應用」頁切換",
     "globalEdition": "國際版",
     "invalidProviderId": "以字母或数字开头，只能包含字母、数字、点、下划线和连字符，不能使用保留名称。",
     "loggedInAs": "已登入：{{name}}",
@@ -6209,7 +5590,7 @@
     "vision": "圖片輸入",
     "configJsonSchema": "設定必須是一個 JSON 物件",
     "modelSelectionHint": "這些模型會出現在 Qoder 的 /model 清單中。在「更多」選單的「設為預設」裡選擇 Qoder 預設使用哪一個。",
-    "officialCardManaged": "這張卡對應授權中心裡的一個 Qoder 帳號，登入和移除帳號都在授權中心。",
+    "officialCardManaged": "帳號在授權中心管理。",
     "providerDefaultModelHint": "在「更多」裡把這家設為預設、又沒選具體模型時使用它。",
     "empty": {
       "title": "還沒有 Qoder 供應商",
@@ -6222,25 +5603,7 @@
       "collectFirst": "Qoder 目前登入的 {{name}} 尚未收錄，切換會覆蓋它的登入。請先在授權中心收錄。",
       "removeHint": "Qoder 同時只能登入一個帳號，新增另一張官方卡即可切換",
       "statusLoading": "正在讀取帳號…"
-    },
-    "accountCount": "已儲存 {{count}} 個帳號",
-    "addAccount": "新增帳號",
-    "currentAccount": "目前登入",
-    "deleteAccount": "移除帳號 {{name}}",
-    "deleteAccountTitle": "移除 Qoder 帳號",
-    "loginBrowserFailed": "無法開啟瀏覽器，請點擊下方按鈕重試。",
-    "loginOpenBrowser": "開啟登入頁面",
-    "loginWaiting": "等待瀏覽器授權…",
-    "loginWithBrowser": "登入 Qoder",
-    "refreshAccounts": "重新整理 Qoder 帳號",
-    "signedIn": "已登入",
-    "signedOut": "尚未登入",
-    "signInAgain": "重新登入",
-    "useAccount": "使用此帳號"
-  },
-  "app": {
-    "title": "CC Switch",
-    "description": "Claude Code / Codex / Gemini CLI 全方位輔助工具"
+    }
   },
   "codexTasks": {
     "image": "Codex 生圖",
@@ -6299,59 +5662,8 @@
     "remaining": "剩餘：{{value}} {{unit}}",
     "cardQuota": "各 API Key 額度"
   },
-  "claudeCode": {
-    "needsRouting": "需要路由"
-  },
-  "appSwitcher": {
-    "more": "更多應用程式"
-  },
-  "console": {
-    "openLinkFailed": "開啟連結失敗：",
-    "updateFailed": "更新失敗：",
-    "checkUpdateFailed": "檢查更新失敗：",
-    "openReleaseNotesFailed": "開啟更新日誌失敗："
-  },
-  "proxyConfig": {
-    "proxyEnabled": "路由總開關",
-    "circuitBreaker": "斷路器設定",
-    "circuitBreakerSettings": "斷路器設定",
-    "failureThreshold": "失敗閾值",
-    "successThreshold": "恢復閾值",
-    "errorRateThreshold": "錯誤率閾值",
-    "minRequests": "最小請求數",
-    "timeoutConfig": "逾時設定",
-    "streamingFirstByte": "串流首位元組逾時",
-    "streamingIdle": "串流閒置逾時",
-    "nonStreaming": "非串流逾時"
-  },
-  "openclawConfig": {
-    "defaultModel": {
-      "title": "預設模型",
-      "description": "設定 OpenClaw 的預設主模型和備用模型",
-      "primary": "主模型",
-      "fallbacks": "備用模型",
-      "addFallback": "新增備用模型",
-      "saved": "預設模型設定已儲存",
-      "saveFailed": "儲存預設模型失敗"
-    },
-    "modelCatalog": {
-      "title": "模型目錄",
-      "description": "設定可用模型的別名和允許清單",
-      "modelId": "模型 ID",
-      "modelIdPlaceholder": "例如: deepseek/deepseek-chat",
-      "alias": "別名",
-      "saved": "模型目錄已儲存",
-      "saveFailed": "儲存模型目錄失敗",
-      "empty": "暫無模型目錄設定",
-      "emptyHint": "新增模型至目錄以設定別名"
-    },
-    "suggestedDefaults": "套用建議預設設定",
-    "suggestedDefaultsHint": "使用此預設推薦的預設模型設定"
-  },
   "modelIntelligence": {
     "failed": "失敗",
-    "failedCount": "無排名 {{count}}",
-    "pendingCount": "待完成 {{count}}",
     "viewResults": "查看模型測試結果",
     "title": "模型指紋偵測",
     "models": "測試模型",
@@ -6368,8 +5680,6 @@
     "primaryKey": "主要 Key",
     "testedAt": "測試時間：{{time}}",
     "testError": "模型指紋偵測失敗。{{error}}",
-    "rankedCount": "已排名 {{count}}",
-    "partialCount": "部分樣本 {{count}}",
     "samplingNotice": "每輪針對每個模型和 Key 組合傳送三條 Dubias 挑戰。首次執行需要下載公開參考資料。儲存後開始定期偵測，預設每小時一次，也可從供應商卡片手動偵測。",
     "referenceNotice": "信心水準僅反映參考庫中候選模型的相對可能性，無法證明模型身分或衡量推理能力。",
     "ranked": "已排名",
@@ -6378,7 +5688,9 @@
     "unscorable": "有效樣本不足",
     "validSamples": "有效樣本 {{used}} / {{total}}",
     "lowConfidence": "信心不足",
-    "sampleError": "樣本 {{number}} 請求失敗。{{error}}"
+    "sampleError": "樣本 {{number}} 請求失敗。{{error}}",
+    "roundResult": "第 {{number}} 輪 · {{time}} · 首選符合 {{matched}}/{{total}}（{{rate}}）",
+    "roundHelp": "每格代表今天一輪檢測。首選模型與受測模型相符的組合占比為 100% 顯示綠色，80% 至未滿 100% 顯示黃色，低於 80% 顯示紅色。"
   },
   "stepcode": {
     "empty": {

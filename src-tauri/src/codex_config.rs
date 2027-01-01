@@ -904,7 +904,10 @@ pub fn sync_codex_managed_oauth_live_auth_after_refresh(
     Ok(true)
 }
 
-const CODEX_UNMANAGED_MCP_SERVERS: &[&str] = &["node_repl", "computer-use"];
+pub(crate) const IMAGE_MCP_NAME: &str = "cc_switch_image";
+pub(crate) const IMAGE_MCP_PATH: &str = "/codex/mcp/images";
+// The image server belongs to the active local route, never to a synced MCP snapshot.
+const CODEX_UNMANAGED_MCP_SERVERS: &[&str] = &["node_repl", "computer-use", IMAGE_MCP_NAME];
 
 /// Codex 自己生成和更新的 MCP 条目（如 `node_repl`、`computer-use`）。
 /// 它们指向 Codex 自带或版本化的运行时路径，Codex 升级或启停功能后会自行更新，

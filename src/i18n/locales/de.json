@@ -6014,6 +6014,7 @@
     "image": "Codex-Bilderzeugung",
     "compact": "Separate Komprimierung",
     "imageHelp": "Bilder über die Images-API des gewählten Anbieters erstellen und bearbeiten. Gilt nur über den lokalen Proxy.",
+    "imageToolHint": "Bei einem festen Anbieter registriert der lokale Proxy generate_image in Codex. Falls das Werkzeug fehlt, Codex neu starten und einen neuen Chat öffnen. Anfragen gehen nur an diesen Anbieter und können Kosten verursachen.",
     "compactHelp": "Zusammenfassungen beim gewählten Modell anfordern. Fehlt der Anbieter, wird das Sitzungsmodell verwendet. Nach 3 Fehlern in Folge pausiert die Komprimierung für diese Sitzung und dieses Modell 5 Minuten.",
     "imageProvider": "Bildanbieter",
     "compactProvider": "Anbieter für Komprimierung",

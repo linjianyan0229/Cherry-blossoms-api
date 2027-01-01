@@ -6014,6 +6014,7 @@
     "image": "Codex image generation",
     "compact": "Independent compaction",
     "imageHelp": "Generate and edit images with the selected provider’s Images API. Applies through the local proxy only.",
+    "imageToolHint": "Selecting a fixed provider registers generate_image with Codex via the local proxy. If missing, restart Codex and start a new chat. The tool sends prompts only to that provider, never falls back and may incur charges.",
     "compactHelp": "Send summaries to the selected model. If the provider is missing, use the session model. Three consecutive failures pause compaction for that session and model for 5 minutes.",
     "imageProvider": "Image provider",
     "compactProvider": "Compaction provider",

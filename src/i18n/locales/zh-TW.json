@@ -6014,6 +6014,7 @@
     "image": "Codex 生圖",
     "compact": "獨立壓縮",
     "imageHelp": "生成和編輯圖片時使用所選供應商的 Images 介面。僅影響經過本機代理的請求。",
+    "imageToolHint": "指定供應商後，本機代理會為 Codex 註冊 generate_image 工具。若看不到，請重新啟動 Codex 並開啟新對話。此工具僅將提示詞傳給指定的供應商，可能產生費用，不會改用預設路由。",
     "compactHelp": "僅將壓縮請求送到所選模型。目標不存在時跟隨對話。同一對話和模型連續失敗 3 次後暫停 5 分鐘。",
     "imageProvider": "生圖供應商",
     "compactProvider": "壓縮供應商",

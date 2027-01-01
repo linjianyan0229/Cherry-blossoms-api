@@ -903,6 +903,15 @@ pub(crate) fn plan(
     let config = CodexConfigPatch {
         top,
         nested,
+        image_mcp_url: match target {
+            Target::Proxy { base_url, .. }
+                if crate::settings::codex_image_route()
+                    .is_some_and(|r| r.provider_id.is_some()) =>
+            {
+                crate::live::project::codex::image_mcp_url(base_url)
+            }
+            _ => None,
+        },
         exclusive,
         outgoing: outgoing_exclusive(owner),
         keep: kept_model_fields(owner, target, projection.as_ref()),
@@ -1296,6 +1305,9 @@ fn contract_of(
     // 暂停使用官方登录改的是不进契约的 `requires_openai_auth`：单独记一笔，开关一动就重写。
     if without_login {
         parts["without_login"] = Value::Bool(true);
+    }
+    if let Some(url) = &config.image_mcp_url {
+        parts["image_mcp_url"] = Value::String(url.clone());
     }
     let key = digest(Some(
         &serde_json::to_vec(&parts).expect("contract parts serialize"),

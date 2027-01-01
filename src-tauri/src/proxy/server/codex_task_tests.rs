@@ -45,6 +45,9 @@ async fn codex_task_routes_do_not_change_chat_or_duplicate_charges() {
                 return (StatusCode::PAYLOAD_TOO_LARGE,"request too large").into_response();
             }
             if uri.path().contains("/images/") {
+                if body["prompt"] == "mcp-test" {
+                    return Json(json!({"data":[{"b64_json":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="}]})).into_response();
+                }
                 if body["prompt"] == "limited" && auth.ends_with("art-key") {
                     return (StatusCode::TOO_MANY_REQUESTS, "quota").into_response();
                 }
@@ -101,6 +104,7 @@ x-tenant = "independent"
     state::update(&store, |live| {
         let codex = live.apps.entry("codex".into()).or_default();
         codex.mode = Some(Mode::Proxy);
+        codex.attached = true;
         codex.proxy_route = Some("chat".into());
     })
     .unwrap();
@@ -251,6 +255,76 @@ x-tenant = "independent"
     send("responses", &chat).send().await.unwrap();
     assert_eq!(seen.lock().await.pop().unwrap().0, "/chat/v1/responses");
 
+    let mcp = |body: &Value| {
+        client
+            .post(format!("http://127.0.0.1:{port}/codex/mcp/images"))
+            .json(body)
+    };
+    let rpc = |id: u64, method: &str, params: Value| json!({"jsonrpc":"2.0","id":id,"method":method,"params":params});
+    let init = rpc(1, "initialize", json!({"protocolVersion":"2025-06-18"}));
+    let list = rpc(2, "tools/list", json!({}));
+    let call = rpc(
+        3,
+        "tools/call",
+        json!({"name":"generate_image","arguments":{"prompt":"mcp-test","quality":"medium"}}),
+    );
+    let init: Value = mcp(&init).send().await.unwrap().json().await.unwrap();
+    assert_eq!(init["result"]["protocolVersion"], "2025-06-18");
+    assert!(init["result"]["instructions"]
+        .as_str()
+        .unwrap()
+        .contains("generate_image"));
+    let listed: Value = mcp(&list).send().await.unwrap().json().await.unwrap();
+    assert_eq!(listed["result"]["tools"][0]["name"], "generate_image");
+    assert_eq!(
+        mcp(&call)
+            .header("origin", "https://example.com")
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::FORBIDDEN
+    );
+    let mut notification = call.clone();
+    notification.as_object_mut().unwrap().remove("id");
+    assert_eq!(
+        mcp(&notification).send().await.unwrap().status(),
+        StatusCode::ACCEPTED
+    );
+    for bad in [
+        json!({"prompt":""}),
+        json!({"prompt":"abc","size":"bad"}),
+        json!({"prompt":"abc","model":"other"}),
+        json!({"prompt":"abc","output_path":"other"}),
+    ] {
+        let request = rpc(
+            4,
+            "tools/call",
+            json!({"name":"generate_image","arguments":bad}),
+        );
+        let invalid: Value = mcp(&request).send().await.unwrap().json().await.unwrap();
+        assert_eq!(invalid["error"]["code"], -32602);
+    }
+    assert!(seen.lock().await.is_empty());
+    let generated: Value = mcp(&call).send().await.unwrap().json().await.unwrap();
+    assert_eq!(generated["result"]["isError"], false, "{generated}");
+    let path = generated["result"]["content"][0]["text"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("Saved image: ")
+        .unwrap();
+    assert!(std::path::Path::new(path).starts_with(
+        crate::codex_config::get_codex_config_dir().join("generated_images/cc-switch")
+    ));
+    assert!(std::fs::read(path).unwrap().starts_with(b"\x89PNG"));
+    let requests = std::mem::take(&mut *seen.lock().await);
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0].0, "/art/v1/images/generations");
+    assert_eq!(
+        requests[0].2,
+        json!({"model":"art/model","prompt":"mcp-test","quality":"medium","size":"1536x1024","n":1})
+    );
+
     let image = json!({"model":"gpt-image-2","prompt":"draw"});
     settings.codex_image_route.as_mut().unwrap().provider_id = Some("deleted".into());
     crate::settings::update_settings(settings.clone()).unwrap();
@@ -267,6 +341,9 @@ x-tenant = "independent"
         .unwrap()
         .fallback_to_default = true;
     crate::settings::update_settings(settings.clone()).unwrap();
+    let missing: Value = mcp(&call).send().await.unwrap().json().await.unwrap();
+    assert_eq!(missing["result"]["isError"], true);
+    assert!(seen.lock().await.is_empty());
     send("images/generations", &image).send().await.unwrap();
     let (url, _, sent) = seen.lock().await.pop().unwrap();
     assert_eq!(url, "/chat/v1/images/generations");
@@ -284,6 +361,11 @@ x-tenant = "independent"
     route.provider_id = None;
     route.model = None;
     crate::settings::update_settings(settings).unwrap();
+    let empty: Value = mcp(&list).send().await.unwrap().json().await.unwrap();
+    assert_eq!(empty["result"]["tools"], json!([]));
+    let stale: Value = mcp(&call).send().await.unwrap().json().await.unwrap();
+    assert_eq!(stale["result"]["isError"], true);
+    assert!(seen.lock().await.is_empty());
     let turn = json!({"model":"ccs-p/member-model","input":"go","client_metadata":{"x-codex-turn-metadata":"{\"turn_id\":\"t1\"}"}});
     send("responses", &turn).send().await.unwrap();
     assert_eq!(seen.lock().await.pop().unwrap().0, "/member/v1/responses");

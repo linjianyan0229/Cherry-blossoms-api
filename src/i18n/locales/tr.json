@@ -6014,6 +6014,7 @@
     "image": "Codex görsel üretimi",
     "compact": "Bağımsız sıkıştırma",
     "imageHelp": "Seçilen sağlayıcının Images API’si ile görsel oluşturun ve düzenleyin. Yalnızca yerel vekil üzerinden geçerlidir.",
+    "imageToolHint": "Sabit bir sağlayıcı seçildiğinde yerel vekil, generate_image aracını Codex’e kaydeder. Araç görünmüyorsa Codex’i yeniden başlatıp yeni bir sohbet açın. İstemler yalnızca seçilen sağlayıcıya gönderilir ve ücret doğabilir.",
     "compactHelp": "Özetler seçilen modele gönderilir. Sağlayıcı yoksa oturum modeli kullanılır. Aynı oturum ve modelde art arda 3 hatadan sonra sıkıştırma 5 dakika duraklatılır.",
     "imageProvider": "Görsel sağlayıcısı",
     "compactProvider": "Sıkıştırma sağlayıcısı",

@@ -203,6 +203,11 @@ function TaskFields({
           )}
         </SelectContent>
       </Select>
+      {image && provider && (
+        <p className="text-caption text-fg-2">
+          {t("codexTasks.imageToolHint")}
+        </p>
+      )}
       {missing && (
         <p role="alert" className="text-caption text-warning-text">
           {t("codexTasks.missing")}

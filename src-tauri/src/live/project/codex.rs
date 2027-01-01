@@ -15,6 +15,7 @@ use std::path::Path;
 use serde_json::Value;
 use toml_edit::{DocumentMut, InlineTable, Item, Table, TableLike, Value as TomlValue};
 
+use crate::codex_config::{IMAGE_MCP_NAME, IMAGE_MCP_PATH};
 use crate::error::AppError;
 use crate::live::floor;
 use crate::live::patch::toml::{same_value, shape_error, TomlDocPatch};
@@ -629,10 +630,89 @@ pub struct CodexConfigPatch {
     /// 不清的模型字段：重写正在用的同一张卡时，行里没写的留着 live 的值。
     pub keep: Vec<Vec<String>>,
     pub route: RouteWrite,
+    /// Local tool discovery is independent of the conversation provider and its login.
+    pub image_mcp_url: Option<String>,
     /// 生成了模型目录：行里没有自己的指针时，`model_catalog_json` 写成 CC Switch 的目录。
     pub catalog: bool,
     /// 旧版按别的 id 写进去的表，能证明是 CC Switch 写的就删掉（里面可能有真实 Key）。
     pub retired: Vec<KnownTable>,
+}
+
+pub(crate) fn image_mcp_url(base: &str) -> Option<String> {
+    let mut url = url::Url::parse(base).ok()?;
+    if url.scheme() != "http"
+        || !matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"))
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return None;
+    }
+    url.set_path(IMAGE_MCP_PATH);
+    Some(url.to_string())
+}
+
+fn patch_image_mcp(doc: &mut DocumentMut, endpoint: Option<&str>) {
+    if endpoint.is_some() && !doc.contains_key("mcp_servers") {
+        let mut servers = Table::new();
+        servers.set_implicit(true);
+        doc.insert("mcp_servers", Item::Table(servers));
+    }
+    let inline = doc.get("mcp_servers").is_some_and(Item::is_inline_table);
+    let Some(servers) = doc.get_mut("mcp_servers").and_then(Item::as_table_like_mut) else {
+        return;
+    };
+    if let Some(existing) = servers.get(IMAGE_MCP_NAME) {
+        // Keep user servers, including a same-name command or a different URL, intact.
+        let ours = existing
+            .get("url")
+            .and_then(Item::as_str)
+            .is_some_and(|url| image_mcp_url(url).as_deref() == Some(url))
+            && existing.get("command").is_none();
+        // One-time migration of the local 4.0.86 stdio adapter. Match its
+        // exact installation path and invocation, not just the server name.
+        let adapter =
+            crate::config::get_default_app_config_dir().join("cc-switch-image-mcp-v4.0.86.cjs");
+        let legacy = existing
+            .get("command")
+            .and_then(Item::as_str)
+            .and_then(|cmd| Path::new(cmd).file_name())
+            .is_some_and(|name| name == "node" || name == "node.exe")
+            && existing
+                .get("args")
+                .and_then(Item::as_array)
+                .is_some_and(|args| {
+                    args.len() == 1
+                        && args.get(0).and_then(TomlValue::as_str).map(Path::new)
+                            == Some(adapter.as_path())
+                });
+        if legacy {
+            servers.remove(IMAGE_MCP_NAME);
+        } else if !ours {
+            return;
+        }
+    }
+    let Some(url) = endpoint else {
+        servers.remove(IMAGE_MCP_NAME);
+        return;
+    };
+    if !servers.contains_key(IMAGE_MCP_NAME) {
+        let table = if inline {
+            Item::Value(TomlValue::InlineTable(InlineTable::new()))
+        } else {
+            Item::Table(Table::new())
+        };
+        servers.insert(IMAGE_MCP_NAME, table);
+    }
+    if let Some(server) = servers
+        .get_mut(IMAGE_MCP_NAME)
+        .and_then(Item::as_table_like_mut)
+    {
+        put_value(server, "url", &TomlValue::from(url));
+        // The actual timeout is enforced dynamically by the proxy (up to 3600s).
+        put_value(server, "tool_timeout_sec", &TomlValue::from(3660_i64));
+    }
 }
 
 impl TomlDocPatch for CodexConfigPatch {
@@ -816,6 +896,7 @@ impl CodexConfigPatch {
 
         // 4. 选路和路由表。
         self.write_route(path, doc)?;
+        patch_image_mcp(doc, self.image_mcp_url.as_deref());
         let root = doc.as_table_mut();
 
         // 5. 目标值：已有就原位改，没有就追加。
@@ -1388,6 +1469,7 @@ mod tests {
             outgoing: Vec::new(),
             keep: Vec::new(),
             route,
+            image_mcp_url: None,
             catalog: false,
             retired: Vec::new(),
         };
@@ -1396,6 +1478,48 @@ mod tests {
             .apply_to(Path::new("config.toml"), &mut doc)
             .expect("apply");
         doc
+    }
+
+    #[test]
+    fn image_mcp_is_loopback_only_and_leaves_user_servers_intact() {
+        let url = image_mcp_url("http://127.0.0.1:15721/v1").unwrap();
+        assert_eq!(url, "http://127.0.0.1:15721/codex/mcp/images");
+        for remote in [
+            "http://192.168.1.5/v1",
+            "https://remote.example/v1",
+            "http://user@127.0.0.1:15721/v1",
+        ] {
+            assert_eq!(image_mcp_url(remote), None);
+        }
+        let mut doc = "mcp_servers = { keep = { command = 'keep' } }"
+            .parse::<DocumentMut>()
+            .unwrap();
+        patch_image_mcp(&mut doc, Some(&url));
+        let parsed = toml::from_str::<toml::Table>(&doc.to_string()).unwrap();
+        assert_eq!(
+            parsed["mcp_servers"][IMAGE_MCP_NAME]["url"].as_str(),
+            Some(url.as_str())
+        );
+        patch_image_mcp(&mut doc, None);
+        assert!(!doc.to_string().contains(IMAGE_MCP_NAME));
+        let other = "[mcp_servers.cc_switch_image]\ncommand = 'other'\nargs = ['my-tool']\n";
+        let mut doc = other.parse::<DocumentMut>().unwrap();
+        patch_image_mcp(&mut doc, Some(&url));
+        patch_image_mcp(&mut doc, None);
+        assert_eq!(doc.to_string(), other);
+        let mut legacy = "[mcp_servers.cc_switch_image]\ncommand = 'node'\n"
+            .parse::<DocumentMut>()
+            .unwrap();
+        let path =
+            crate::config::get_default_app_config_dir().join("cc-switch-image-mcp-v4.0.86.cjs");
+        let args: toml_edit::Array = [path.to_string_lossy().to_string()].into_iter().collect();
+        legacy["mcp_servers"][IMAGE_MCP_NAME]["args"] = toml_edit::value(args);
+        patch_image_mcp(&mut legacy, Some(&url));
+        assert!(!legacy.to_string().contains("command"));
+        assert_eq!(
+            legacy["mcp_servers"][IMAGE_MCP_NAME]["url"].as_str(),
+            Some(url.as_str())
+        );
     }
 
     #[test]
@@ -1460,6 +1584,7 @@ command = "keep"
             outgoing: Vec::new(),
             keep: Vec::new(),
             route: RouteWrite::Default,
+            image_mcp_url: None,
             catalog: true,
             retired: Vec::new(),
         };

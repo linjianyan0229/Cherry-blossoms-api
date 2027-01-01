@@ -124,7 +124,11 @@ describe("StackSettingsSheet", () => {
       await user.click(button);
       await waitFor(() => expect(button).not.toBeInTheDocument());
     };
+    expect(
+      screen.queryByText("codexTasks.imageToolHint"),
+    ).not.toBeInTheDocument();
     await select("codexTasks.imageProvider", "Artwork");
+    expect(screen.getByText("codexTasks.imageToolHint")).toBeInTheDocument();
     await user.type(
       screen.getByLabelText("codexTasks.imageModel"),
       "vendor/paint",
@@ -158,6 +162,9 @@ describe("StackSettingsSheet", () => {
       screen.queryByRole("combobox", { name: COMPACT }),
     ).not.toBeInTheDocument();
     await select("codexTasks.imageProvider", "codexTasks.session");
+    expect(
+      screen.queryByText("codexTasks.imageToolHint"),
+    ).not.toBeInTheDocument();
     await save();
     expect(saved.at(-1)?.codexImageRoute).not.toHaveProperty("providerId");
     await select("codexTasks.imageProvider", "codexTasks.defaultImage");

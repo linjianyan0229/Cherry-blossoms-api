@@ -6054,6 +6054,7 @@
     "image": "Geração de imagens do Codex",
     "compact": "Compactação independente",
     "imageHelp": "Gere e edite imagens com a API Images do provedor selecionado pelo proxy local.",
+    "imageToolHint": "Ao fixar um provedor, o proxy local registra generate_image no Codex. Se a ferramenta não aparecer, reinicie o Codex e abra uma nova conversa. Os prompts vão apenas ao provedor escolhido e podem gerar cobranças.",
     "compactHelp": "Envia os resumos ao modelo selecionado. Se o provedor estiver indisponível, usa o modelo da sessão. Três falhas seguidas pausam a compactação por 5 minutos nessa sessão e modelo.",
     "imageProvider": "Provedor de imagens",
     "compactProvider": "Provedor de compactação",

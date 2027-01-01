@@ -9,6 +9,7 @@
 
 pub(super) mod codex_handoff;
 pub(super) mod codex_tasks;
+pub(super) mod image_mcp;
 
 use super::{
     codex_preturn_reroute,
@@ -2220,6 +2221,18 @@ async fn handle_codex_standalone_passthrough(
     request: axum::extract::Request,
     canonical_endpoint: &'static str,
 ) -> Result<axum::response::Response, ProxyError> {
+    let image_route = (canonical_endpoint != "/alpha/search")
+        .then(crate::settings::codex_image_route)
+        .flatten();
+    dispatch_codex_standalone(state, request, canonical_endpoint, image_route).await
+}
+
+async fn dispatch_codex_standalone(
+    state: ProxyState,
+    request: axum::extract::Request,
+    canonical_endpoint: &'static str,
+    image_route: Option<crate::settings::CodexImageRoute>,
+) -> Result<axum::response::Response, ProxyError> {
     let (parts, req_body) = request.into_parts();
     let method = parts.method.clone();
     let uri = parts.uri;
@@ -2230,9 +2243,6 @@ async fn handle_codex_standalone_passthrough(
     let mut body: Value = serde_json::from_slice(&body_bytes)
         .map_err(|e| ProxyError::InvalidRequest(format!("Failed to parse request body: {e}")))?;
 
-    let image_route = (canonical_endpoint != "/alpha/search")
-        .then(crate::settings::codex_image_route)
-        .flatten();
     let stack = if let Some(route) = &image_route {
         codex_tasks::image_target(&state, &headers, &mut body, route).await?
     } else if canonical_endpoint == "/alpha/search" {

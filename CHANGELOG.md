@@ -7,6 +7,15 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.87] - 2027-01-01
+
+### Fixed / 修复
+
+- 固定生图供应商后，本机代理会向 Codex 注册独立的 `generate_image` 工具。即使当前会话没有内置生图工具，也能通过已配置的供应商生成图片。首次使用时若看不到工具，请重启 Codex 并新建会话。
+- The local proxy registers a separate `generate_image` tool for a fixed image provider. Codex can use it when native image generation is unavailable. Restart Codex and open a new chat if the tool is missing.
+- 新工具只使用所选供应商，不回退到聊天路由。切回默认路由、跟随会话或退出代理时，自动移除该工具的配置。
+- The tool sends prompts only to the selected provider. Its registration is removed when returning to the default route, following the session or leaving proxy mode.
+
 ## [4.0.86] - 2027-01-01
 
 ### Added / 新增

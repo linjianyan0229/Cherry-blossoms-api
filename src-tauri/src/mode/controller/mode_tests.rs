@@ -8036,6 +8036,50 @@ async fn startup_finishes_leaving_a_mode_whose_feature_is_off() {
     }
 }
 
+#[tokio::test]
+#[serial]
+async fn codex_image_mcp_tracks_fixed_routes_without_changing_login_or_user_tools() {
+    for stack in [false, true] {
+        let _home = Home::new();
+        let login = chatgpt_login("acct");
+        seed_codex("[mcp_servers.keep]\ncommand = 'keep'\n", Some(&login));
+        let [a, b] = codex_a_b();
+        let state = state_with(AppType::Codex, &[a, b], "a").await;
+        enter(&state, &AppType::Codex, stack).await.unwrap();
+        let before = codex_doc();
+        let mut settings = crate::settings::get_settings();
+        let fixed = crate::settings::CodexImageRoute {
+            provider_id: Some("b".to_owned()),
+            model: Some("image-only".to_owned()),
+            size: None,
+            timeout_seconds: 300,
+            fallback_to_default: false,
+        };
+        settings.codex_image_route = Some(fixed.clone());
+        crate::settings::update_settings(settings.clone()).unwrap();
+        resync_codex_proxy(&state).await.unwrap();
+        let active = codex_doc();
+        let mcp = &active["mcp_servers"]["cc_switch_image"];
+        assert!(mcp["url"].as_str().unwrap().ends_with("/codex/mcp/images"));
+        assert_eq!(mcp["tool_timeout_sec"].as_integer(), Some(3660));
+        assert_eq!(active["mcp_servers"]["keep"], before["mcp_servers"]["keep"]);
+        assert_eq!(active.get("model_provider"), before.get("model_provider"));
+        assert_eq!(active.get("openai_base_url"), before.get("openai_base_url"));
+        assert_eq!(codex_login_file().as_ref(), Some(&login));
+        assert!(!codex_text().contains("image-only"));
+        settings.codex_image_route.as_mut().unwrap().provider_id = None;
+        crate::settings::update_settings(settings.clone()).unwrap();
+        resync_codex_proxy(&state).await.unwrap();
+        assert_eq!(codex_doc()["mcp_servers"], before["mcp_servers"]);
+        settings.codex_image_route = Some(fixed);
+        crate::settings::update_settings(settings).unwrap();
+        resync_codex_proxy(&state).await.unwrap();
+        assert_eq!(&codex_doc()["mcp_servers"]["cc_switch_image"], mcp);
+        exit(&state, &AppType::Codex).await.unwrap();
+        assert_eq!(codex_doc()["mcp_servers"], before["mcp_servers"]);
+    }
+}
+
 // #8797: Codex inspects the local provider before offering its image tool.
 #[tokio::test]
 #[serial]

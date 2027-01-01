@@ -412,6 +412,11 @@ impl ProxyServer {
                 "/codex/v1/alpha/search",
                 post(handlers::handle_alpha_search),
             )
+            // A separate, loopback-only MCP tool for the fixed image provider.
+            .route(
+                crate::codex_config::IMAGE_MCP_PATH,
+                post(handlers::image_mcp::handle).layer(DefaultBodyLimit::max(128 * 1024)),
+            )
             // Codex built-in ImageGen still calls the legacy OpenAI Images API.
             .route(
                 "/images/generations",

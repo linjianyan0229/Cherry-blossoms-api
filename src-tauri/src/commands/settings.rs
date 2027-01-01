@@ -423,6 +423,15 @@ fn normalize_stack_compaction(settings: &mut crate::settings::AppSettings) -> Re
     Ok(())
 }
 
+// The proxy reads model, size and timeout on demand. Only adding/removing
+// a fixed provider changes MCP discovery (in routing as well as stack mode).
+fn has_image_mcp(settings: &crate::settings::AppSettings) -> bool {
+    settings
+        .codex_image_route
+        .as_ref()
+        .is_some_and(|route| route.provider_id.is_some())
+}
+
 // 压缩模型由代理实时读取，只有阈值和原有的目录设置需要重写客户端。
 fn stack_catalog_changed(
     merged: &crate::settings::AppSettings,
@@ -451,6 +460,9 @@ async fn resync_stack_settings(
                 existing.codex_stack_subagent_reasoning_effort.clone();
             rollback.codex_stack_auto_review_model = existing.codex_stack_auto_review_model.clone();
             rollback.codex_stack_compact_threshold = existing.codex_stack_compact_threshold;
+            if has_image_mcp(&rollback) != has_image_mcp(existing) {
+                rollback.codex_image_route = existing.codex_image_route.clone();
+            }
             if let Err(rollback_err) = crate::settings::update_settings(rollback) {
                 log::error!("回滚 Codex 聚合设置失败: {rollback_err}");
             }
@@ -521,6 +533,7 @@ pub async fn save_settings(
         merged.unify_codex_session_history != existing.unify_codex_session_history;
     let unify_codex_enabled = merged.unify_codex_session_history;
     let stack_settings_changed = stack_catalog_changed(&merged, &existing);
+    let image_mcp_changed = has_image_mcp(&merged) != has_image_mcp(&existing);
     let tray_style_changed = merged.native_tray_menu != existing.native_tray_menu;
     let visible_apps_changed = merged.visible_apps.clone().unwrap_or_default()
         != existing.visible_apps.clone().unwrap_or_default();
@@ -592,9 +605,15 @@ pub async fn save_settings(
     }
 
     resync_stack_settings(
-        stack_settings_changed,
+        stack_settings_changed || image_mcp_changed,
         &existing,
-        crate::mode::controller::resync_codex_stack_catalog(state.inner()),
+        async {
+            if image_mcp_changed {
+                crate::mode::controller::resync_codex_proxy(state.inner()).await
+            } else {
+                crate::mode::controller::resync_codex_stack_catalog(state.inner()).await
+            }
+        },
     )
     .await?;
 

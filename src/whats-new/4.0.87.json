@@ -1,0 +1,13 @@
+{
+  "version": "4.0.87",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.87",
+  "items": [
+    {
+      "type": "fix",
+      "zh": "固定生图供应商后，没有内置生图工具的 Codex 会话也能生成图片",
+      "zh-TW": "指定生圖供應商後，沒有內建生圖工具的 Codex 對話也能生成圖片",
+      "en": "A fixed image provider now works in Codex chats without the native image tool",
+      "ja": "画像生成プロバイダーを固定すると、標準ツールがない Codex でも画像を生成できます"
+    }
+  ]
+}

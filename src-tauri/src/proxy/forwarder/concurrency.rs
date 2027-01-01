@@ -86,6 +86,7 @@ impl RequestForwarder {
         codex_responses_to_anthropic: bool,
         resolved_claude_api_format: Option<&str>,
         deadline: Option<tokio::time::Instant>,
+        provider_proxy: Option<&str>,
         quota_token: Option<&str>,
         quota_request_model: Option<&str>,
         client_headers: &http::HeaderMap,
@@ -135,6 +136,7 @@ impl RequestForwarder {
                                 request_is_streaming,
                                 preserve_exact_header_case,
                                 deadline,
+                                provider_proxy,
                             )
                             .await?;
                         let response = guard.observe_response(response);

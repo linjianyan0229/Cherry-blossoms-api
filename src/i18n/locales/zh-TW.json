@@ -103,6 +103,7 @@
       "appsTitle": "管理哪些應用",
       "appsBody": "勾上你要用的。沒勾的不會出現在側欄，CC Switch 也不讀寫它的設定。",
       "appsCallout": "之後可以在「應用」頁隨時修改。在這一步跳過教學會啟用全部應用和功能。",
+      "appsCalloutNewInstall": "之後可以在「應用」頁隨時修改。在這一步跳過教學會啟用預設勾選的應用和全部功能。",
       "featuresTitle": "開啟哪些功能",
       "featuresBody": "用不到的可以關掉：入口會隱藏，CC Switch 也不再為它讀寫各應用的檔案（授權中心只隱藏入口）。",
       "featuresCallout": "之後可以在「設定 → 通用」裡隨時修改。在這一步跳過教學會保留剛選的應用，並開啟全部功能。",
@@ -530,7 +531,7 @@
       "confirmDesktopRestartHelp": "關閉後，點擊提示中的「重啟應用」將略過確認對話框並直接重啟正在執行的桌面應用。"
     },
     "authCenter": {
-      "description": "管理用於路由注入的 OAuth 訂閱帳號（GitHub Copilot、ChatGPT、xAI，相關供應商需在路由模式下使用，Codex 官方登入綁定除外），Claude、Kimi Code、Antigravity、Grok Build Desktop、WorkBuddy、CodeBuddy 與 Qoder 的官方多帳號切換（Qoder 管理的是「應用」頁所選的版本），以及 DeepSeek Harness 的官方登入（單帳號）。",
+      "description": "管理用於路由注入的 OAuth 訂閱帳號（GitHub Copilot、ChatGPT、xAI，相關供應商需在路由模式下使用，Codex 官方登入綁定除外），Claude、Kimi Code、Antigravity、Grok Build Desktop、WorkBuddy、WorkBuddy Code 與 Qoder 的官方多帳號切換（Qoder 管理的是「應用」頁所選的版本），以及 DeepSeek Harness 的官方登入（單帳號）。",
       "beta": "Beta"
     },
     "advanced": {
@@ -624,7 +625,7 @@
           "addRule": "新增規則",
           "addFirstRule": "新增第一條規則",
           "resetAllBuiltin": "全部還原預設",
-          "customHint": "命中位置重疊時，自訂規則優先於內建規則；佔位符留空則使用目前語言對應的預設佔位符。注意：若將專案名或目錄名設為關鍵字，系統提示中的工作目錄路徑（如 /Users/me/[已脫敏]/src）也會一併被替換，可能影響模型依路徑尋找檔案。",
+          "customHint": "命中位置重疊時，自訂規則優先於內建規則；佔位符留空則使用目前語言對應的預設佔位符，自訂佔位符建議加上括號（如 [NAME]）。注意：若將專案名或目錄名設為關鍵字，系統提示中的工作目錄路徑（如 /Users/me/[已脫敏]/src）也會一併被替換，可能影響模型依路徑尋找檔案。",
           "emptyTitle": "暫無自訂規則",
           "emptyDescription": "可新增關鍵字以保護敏感專案名稱，或新增正規表示式比對非常規格式金鑰。",
           "toggleCustomRule": "啟用自訂規則 {{name}}",
@@ -1681,9 +1682,10 @@
     "deleteEllipsis": "刪除",
     "selectSessionLabel": "選擇 {{title}}",
     "mcodeDeleteHint": "請在 MiniMax Code 中刪除",
-    "codebuddyDeleteHint": "請在 CodeBuddy 中管理此會話：背景任務、團隊成員和檔案歷史都引用它的記錄",
+    "codebuddyDeleteHint": "請在 WorkBuddy Code 中管理此會話：背景任務、團隊成員和檔案歷史都引用它的記錄",
     "zcodeDeleteHint": "請在 ZCode 中刪除此會話，以保持會話歷史和用量記錄一致",
     "openclawDeleteHint": "請在 OpenClaw 中刪除此會話，以保持它的資料庫和封存一致",
+    "grokBuildHostDeleteHint": "請在 Grok Build 中刪除此會話，以保持它的資料庫和子代理記錄一致",
     "agyDeleteHint": "請在 Antigravity 中刪除工作階段，以同步清理執行狀態",
     "groupMeta": "{{count}} 個工作階段 · {{time}}",
     "bucketToday": "今天",
@@ -2102,6 +2104,11 @@
     "fetchModelsEndpointNotFound": "未找到可用的模型清單端點，請檢查 Base URL 或確認供應商是否開放該 API",
     "fetchModelsTimeout": "請求逾時，請檢查網路連線",
     "customUserAgentHelp": "替換轉發到供應商的請求裡的 User-Agent。",
+    "proxyUrl": "代理位址",
+    "proxyUrlHelp": "這家供應商的請求（轉發、測速、取得模型）走這個代理。留空則跟隨系統代理。啟用全域代理時以全域代理為準。",
+    "proxyUrlHelpDirect": "CC Switch 替這家供應商發出的請求（測速、取得模型）走這個代理；應用本身直連供應商，不受影響。留空則跟隨系統代理。啟用全域代理時以全域代理為準。",
+    "proxyUrlGlobalEnabled": "已啟用全域代理，此項不生效。如需為該供應商單獨設定代理，請先在設定中清除全域代理。",
+    "proxyUrlInvalid": "代理位址格式無效，支援 http、https、socks5、socks5h。",
     "localProxyRequestOverridesHelp": "作用於格式轉換後發給上游的請求。",
     "upstreamStreamMode": "上游串流",
     "upstreamStreamModeAuto": "不改（預設）",
@@ -2473,7 +2480,7 @@
     "loginWith": {
       "deepseek": "使用 DeepSeek 帳號登入",
       "workbuddy": "用 WorkBuddy 帳號登入",
-      "codebuddy": "用 CodeBuddy 帳號登入",
+      "codebuddy": "用 WorkBuddy Code 帳號登入",
       "kimi": "使用 Kimi 帳號登入",
       "claude": "用 Claude 帳號登入",
       "chatgpt": "用 ChatGPT 帳號登入",
@@ -3001,6 +3008,401 @@
       "requests": "工作階段請求",
       "refresh": "重新整理工作階段",
       "metadataFailed": "無法讀取工作階段目錄資訊，請重新整理後再試"
+    },
+    "annualReport": {
+      "entryButton": "年度報告",
+      "entryTip": "開啟你的年度程式設計報告",
+      "cover": {
+        "title": "{{year}} AI 編碼年度總結",
+        "source": "資料只來自本機，不上傳",
+        "moreTools": "{{names}} 等 {{count}} 個工具"
+      },
+      "persona": {
+        "advice": {
+          "minimalTestCommand": "把能跑通的最小測試命令寫進 AGENTS.md",
+          "lightModelForSmallTasks": "一句話的問題交給輕量模型",
+          "nightIdeasToTodo": "深夜的想法先記進 todo，白天再派活",
+          "reuseSession": "同一件事留在同一個會話裡做完",
+          "commitSmallSteps": "每做完一小步就提交一次",
+          "splitToSubagents": "互不相干的活拆給子代理並行做",
+          "retryWithoutReading": "沒看報錯就重跑同一條命令",
+          "hoardSkills": "裝一堆只用一兩回的 Skill",
+          "keepFlakyMcp": "留著總出錯的 MCP 服務不修",
+          "cramIntoOneDay": "把一週的活擠在一天",
+          "fillWeekends": "把週末排滿",
+          "oneModelForAll": "大小活都交給同一個模型"
+        },
+        "clauses": {
+          "cacheSaver": {
+            "neutral": {
+              "headline": "快取命中高",
+              "detail": "{{value}} 的輸入來自快取，重複的上下文省下不少。"
+            },
+            "roast": {
+              "headline": "快取命中 {{value}}",
+              "detail": "同一段上下文來回讀，快取都快背下來了。"
+            }
+          },
+          "longStreak": {
+            "neutral": {
+              "headline": "連著 {{value}}沒停",
+              "detail": "最長一段連著用了 {{value}}，幾乎成了日常。"
+            },
+            "roast": {
+              "headline": "{{value}}，日曆沒留空格",
+              "detail": "連著 {{value}}開工，勞基法管不到 Agent，好像也沒管到你。"
+            }
+          },
+          "steadyCommands": {
+            "neutral": {
+              "headline": "命令跑得穩",
+              "detail": "AI 跑的終端機命令裡 {{value}} 成功，很少卡在報錯上。"
+            },
+            "roast": {
+              "headline": "命令成功率 {{value}}",
+              "detail": "剩下那點失敗，大概是留給報錯訊息刷存在感的。"
+            }
+          },
+          "manyModels": {
+            "neutral": {
+              "headline": "模型挑著用",
+              "detail": "用量超過 1000 萬 Token 的模型有 {{value}}，不同的工作交給不同的模型。"
+            },
+            "roast": {
+              "headline": "{{value}}模型輪著上",
+              "detail": "每個都用到千萬 Token 以上，選擇困難也算一種工作方式。"
+            }
+          },
+          "manyTools": {
+            "neutral": {
+              "headline": "工具換著用",
+              "detail": "請求不少於 20 次的開發工具有 {{value}}，哪個順手用哪個。"
+            },
+            "roast": {
+              "headline": "{{value}}工具輪流上崗",
+              "detail": "光記住哪個視窗在跑什麼，就夠忙一陣了。"
+            }
+          },
+          "nightShift": {
+            "neutral": {
+              "headline": "夜裡開工多",
+              "detail": "{{value}} 的 Token 花在 0–5 點，夜深人靜正好專心。"
+            },
+            "roast": {
+              "headline": "夜班占了 {{value}}",
+              "detail": "凌晨 0–5 點燒掉 {{value}} 的 Token，頭髮和 Token 是一起掉的吧？"
+            }
+          },
+          "earlyBird": {
+            "neutral": {
+              "headline": "清早就開工",
+              "detail": "{{value}} 的 Token 花在 5–9 點，別人還沒上線，你已經做完一輪。"
+            },
+            "roast": {
+              "headline": "早班占了 {{value}}",
+              "detail": "5–9 點就用掉 {{value}} 的 Token，是起得早，還是根本沒睡？"
+            }
+          },
+          "weekendWorker": {
+            "neutral": {
+              "headline": "週末也常開工",
+              "detail": "{{value}} 的 Token 花在週六、週日，週末也沒閒著。"
+            },
+            "roast": {
+              "headline": "週末占了 {{value}}",
+              "detail": "週六、週日用掉 {{value}} 的 Token，週休二日是什麼，能跑測試嗎？"
+            }
+          },
+          "tokenScale": {
+            "neutral": {
+              "headline": "一年用掉 {{value}}",
+              "detail": "全年一共用了 {{value}}，是個重度使用者。"
+            },
+            "roast": {
+              "headline": "{{value}}，說燒就燒",
+              "detail": "全年燒掉 {{value}}，模型廠商的尾牙，有你一份功勞。"
+            }
+          },
+          "manyDays": {
+            "neutral": {
+              "headline": "{{value}}都在用",
+              "detail": "一年裡有 {{value}}在用，早就是日常工具。"
+            },
+            "roast": {
+              "headline": "打卡 {{value}}",
+              "detail": "一年打卡 {{value}}，比健身房去得勤多了。"
+            }
+          },
+          "manyCommands": {
+            "neutral": {
+              "headline": "終端機交給 AI",
+              "detail": "AI 替你跑了 {{value}}終端機命令，打命令的事基本交出去了吧？"
+            },
+            "roast": {
+              "headline": "{{value}}命令沒親手打",
+              "detail": "AI 跑了 {{value}}終端機命令，你的 Enter 鍵快失業了吧？"
+            }
+          },
+          "manyCommits": {
+            "neutral": {
+              "headline": "提交很勤",
+              "detail": "Git 提交了 {{value}}，每一步都留了記錄吧？"
+            },
+            "roast": {
+              "headline": "提交了 {{value}}",
+              "detail": "Git 提交 {{value}}，其中有多少條寫的是 fix？"
+            }
+          },
+          "manySubagents": {
+            "neutral": {
+              "headline": "會派工",
+              "detail": "派出子 Agent {{value}}，能平行的工作都分出去了吧？"
+            },
+            "roast": {
+              "headline": "子 Agent 出動 {{value}}",
+              "detail": "子 Agent 出動 {{value}}，你已經當上不寫程式的主管了吧？"
+            }
+          },
+          "daysLogged": {
+            "neutral": {
+              "headline": "這一年用了 {{value}}",
+              "detail": "有用量記錄的日子一共 {{value}}，每一天都算數。"
+            },
+            "roast": {
+              "headline": "一年露面 {{value}}",
+              "detail": "習慣還沒成形，想吐槽都找不到把柄。"
+            }
+          }
+        }
+      },
+      "poster": {
+        "title": "{{year}} 年分享海報",
+        "themeLabel": "海報配色",
+        "saveButton": "儲存 PNG",
+        "copyButton": "複製圖片",
+        "saveSuccess": "海報已儲存至 {{path}}",
+        "saveFailed": "儲存海報失敗：{{error}}",
+        "copySuccess": "海報圖片已複製到剪貼簿",
+        "copyFailed": "複製海報失敗：{{error}}",
+        "copyUnsupported": "目前環境不支援複製圖片到剪貼簿",
+        "themeLight": "淺色",
+        "themeDark": "深色",
+        "back": "返回報告",
+        "previewAlt": "{{year}} 年分享海報：{{tokens}} Token，活躍 {{days}}，快取命中 {{hitRate}}，Lv.{{level}} {{levelTitle}}。",
+        "previewBadges": "徽章：{{badges}}。",
+        "previewFailed": "海報無法產生：{{error}}",
+        "posterTitle": "AI 編碼年度總結",
+        "tokens": "Token",
+        "activeDays": "活躍",
+        "cacheHit": "快取命中",
+        "footerSource": "由 CC Switch 產生"
+      },
+      "shell": {
+        "title": "{{year}} 年度總結",
+        "chapters": "章節",
+        "close": "關閉年度報告",
+        "pickYear": "選擇年份，目前 {{year}}",
+        "start": "開始回顧",
+        "next": "下一屏：{{name}}",
+        "previous": "上一屏：{{name}}",
+        "makePoster": "生成海報",
+        "poster": "海報",
+        "loading": "正在統計這一年的用量…",
+        "emptyTitle": "{{year}} 年沒有用量紀錄",
+        "emptyDescription": "用 CC Switch 記錄到會話或路由請求後，這裡會產生年度總結。",
+        "errorTitle": "年度報告載入失敗",
+        "errorUnknown": "沒有傳回具體原因",
+        "retry": "重試",
+        "screens": {
+          "cover": "封面",
+          "volume": "總量",
+          "calendar": "年曆",
+          "clock": "作息",
+          "lineup": "陣容",
+          "craft": "手藝",
+          "seals": "徽章",
+          "portrait": "畫像"
+        }
+      },
+      "volume": {
+        "title": "這一年流過的 Token",
+        "headline": "每 100 個 Token 裡，{{cached}} 個是快取重讀，新寫出來的有 {{output}} 個。",
+        "headlineUnderOne": "每 100 個 Token 裡，{{cached}} 個是快取重讀，新寫出來的不到 1 個。",
+        "requests": "請求",
+        "requestsValue": "{{value}} 次",
+        "output": "輸出",
+        "outputValue": "{{value}}，平均每天 {{perDay}}",
+        "cost": "估算花費",
+        "compositionLabel": "Token 構成：{{parts}}",
+        "parts": {
+          "cacheRead": "快取讀",
+          "cacheWrite": "快取寫",
+          "input": "輸入",
+          "output": "輸出"
+        },
+        "note": "總 Token 含快取讀寫。花費按模型單價估算，不是帳單。"
+      },
+      "calendar": {
+        "title": "{{elapsed}} 天裡，活躍 {{active}} 天",
+        "daysUnit": "天",
+        "longestStreak": "最長連續",
+        "streakRange": "{{start}} – {{end}}",
+        "peakLabel": "巔峰一天（圈出的那格）",
+        "spent": "花了 {{tokens}} Token",
+        "busiestMonth": "最忙的月份",
+        "yearLabel": "{{year}} 年每天的用量：一列一個月，一格一天，點越大用量越多；活躍 {{count}} 天。",
+        "dayTokens": "{{date}} · {{tokens}} Token",
+        "dayNight": "其中深夜 0–5 點 {{tokens}}",
+        "dayEmpty": "{{date}} · 沒有紀錄",
+        "daytime": "白天",
+        "wholeDay": "當天用量",
+        "night": "其中深夜 0–5 點的部分",
+        "noRecord": "沒有紀錄",
+        "sizeHint": "點越大，當天用量越多",
+        "note": "按本機時區統計。",
+        "noteNight": "按本機時區統計。深夜用量從 {{date}}起累計，更早的日子只有全天總量。"
+      },
+      "lineup": {
+        "title": "主力是 {{tool}}，最常用 {{model}}",
+        "titleToolOnly": "主力是 {{tool}}",
+        "titleGeneric": "用過的工具和模型",
+        "tools": "工具",
+        "models": "模型",
+        "otherTools": "其他 {{count}} 個",
+        "lightNone": "沒用過輕量模型，一句話的問題也由大模型回答。",
+        "lightLow": "輕量模型只佔 {{share}}，一句話的問題也常由大模型回答。",
+        "lightHigh": "輕量模型佔 {{share}}，小問題沒有都交給大模型。",
+        "note": "佔比按總 Token 算，含快取讀寫。",
+        "toolsLabel": "工具佔比：{{parts}}"
+      },
+      "clock": {
+        "title": "最忙的是{{time}} 點，佔全天 {{share}}",
+        "chartLabel": "一天 24 小時的 Token 分布，{{hour}} 點最高，0 到 5 點占 {{share}}",
+        "night": "深夜 0–5 點",
+        "nightHint": "的 Token 在這五個小時裡花掉",
+        "weekend": "週末 · 全年",
+        "weekendHint": "的 Token 花在週六、週日",
+        "weekday": "最忙的星期幾 · 全年",
+        "weekdayHint": "占全年 Token 的 {{share}}",
+        "note": "小時分布從 {{date}}起累計，按本機時區；週末和星期幾按全年算。柱高是該小時占全天 Token 的比例。",
+        "rest": "其餘時段"
+      },
+      "craft": {
+        "title": "Agent 替你敲了 {{commands}} 條命令",
+        "matrixLabel": "每 100 條已知結果的命令裡，約 {{succeeded}} 條成功，{{failed}} 條失敗",
+        "succeeded": "每 100 條有結果的命令裡 {{succeeded}} 條成功",
+        "failed": "{{failed}} 條失敗",
+        "commits": "git 提交",
+        "commitsHint": "只算成功的 git commit",
+        "buildTests": "建置與測試",
+        "buildTestsHint": "通過率 {{rate}}，先寫測試時的紅燈也算在裡面",
+        "mcp": "MCP 呼叫",
+        "mcpHint": "{{servers}} 個服務，已知結果裡 {{rate}} 成功",
+        "mcpHintUnknown": "{{servers}} 個服務，結果都未知",
+        "skills": "Skill 呼叫",
+        "skillsHint": "用過 {{skills}} 種，其中 {{rare}} 種只用過一兩回",
+        "subagents": "子代理",
+        "subagentsHint": "派出去幹活的次數",
+        "resultUnknown": "沒有已知結果",
+        "note": "從 {{date}}起累計，只含 Claude Code 與 Codex。一條命令裡串了幾步時，成敗按整條算；結果未知的不算成功。"
+      },
+      "seals": {
+        "title": "點亮 {{lit}} 枚，Lv.{{level}} {{title}}",
+        "note": "{{xp}} XP 來自徽章：每枚銅 10、銀 25、金 50、炫彩 100。檔位是趣味門檻，不代表排名或能力。",
+        "bar": "門檻：{{targets}}",
+        "yours": "你：{{values}}"
+      },
+      "portrait": {
+        "tone": "語氣",
+        "neutral": "中性",
+        "roast": "銳評",
+        "headlineJoin": "{{first}}，{{second}}",
+        "detailJoin": "{{first}}{{second}}",
+        "levelHint": "只看使用習慣，不評能力，不做排名。",
+        "do": "宜",
+        "dont": "忌"
+      },
+      "tiers": {
+        "locked": "待點亮",
+        "bronze": "銅",
+        "silver": "銀",
+        "gold": "金",
+        "prismatic": "炫彩"
+      },
+      "titles": {
+        "trainee": "新手上路",
+        "apprentice": "初露鋒芒",
+        "artisan": "工匠",
+        "expert": "專家",
+        "master": "大師",
+        "grandmaster": "宗師",
+        "legend": "傳奇"
+      },
+      "badges": {
+        "token_whale": "Token 巨鯨",
+        "active_days": "全勤打卡",
+        "daily_streak": "連日不斷",
+        "week_regular": "每週常客",
+        "output_master": "輸出大戶",
+        "cache_master": "快取煉金",
+        "peak_day": "火力全開",
+        "model_sommelier": "模型品鑑師",
+        "model_taster": "模型嘗鮮",
+        "tool_hopper": "工具旅人",
+        "multi_tool_day": "三刀流",
+        "frugal_mix": "精算小錢包",
+        "weekend_warrior": "週末戰士",
+        "night_owl": "夜貓子",
+        "early_bird": "早起的鳥",
+        "terminal_ninja": "終端忍者",
+        "commit_crafter": "提交狂魔",
+        "test_runner": "測試跑者",
+        "steady_hand": "穩如老手",
+        "green_build": "一路綠燈",
+        "hive_mind": "影分身術",
+        "skill_collector": "技能圖鑑",
+        "mcp_conductor": "插頭指揮家"
+      },
+      "metrics": {
+        "units": {
+          "tokens": "{{value}} Token",
+          "commands": "{{value}} 條",
+          "calls": "{{value}} 次",
+          "kinds": "{{value}} 種",
+          "items": "{{value}} 個",
+          "times": "{{value}} 倍"
+        },
+        "totalTokens": "共 {{value}}",
+        "outputTokens": "模型輸出 {{value}}",
+        "peakDayTokens": "最多一天 {{value}}",
+        "activeDays": "活躍 {{value}}",
+        "longestStreak": "連續 {{value}}",
+        "activeWeeks": "有 {{value}}用過",
+        "cacheHitRate": "快取命中 {{value}}",
+        "regularModels": "常用 {{value}}模型",
+        "usedModels": "用過 {{value}}模型",
+        "regularTools": "常用 {{value}}開發工具",
+        "multiToolDays": "{{value}}同時用 3 個以上開發工具",
+        "lightModelShare": "輕量模型占 {{value}}",
+        "topModelShare": "最常用的模型占 {{value}}",
+        "weekendShare": "週末用量占 {{value}}",
+        "nightShare": "凌晨 0–5 點占 {{value}}",
+        "morningShare": "早上 5–9 點占 {{value}}",
+        "commands": "AI 跑了 {{value}}終端機命令",
+        "commandFailures": "失敗 {{value}}命令",
+        "commandSuccessRate": "終端機命令成功率 {{value}}",
+        "commits": "Git 提交 {{value}}",
+        "buildTests": "跑了 {{value}}建置與測試",
+        "buildTestPassRate": "建置與測試通過率 {{value}}",
+        "subagents": "派出子 Agent {{value}}",
+        "skills": "用過 {{value}} Skill",
+        "skillCalls": "呼叫 Skill {{value}}",
+        "rarelyUsedSkills": "{{value}}只用過一兩回",
+        "mcpServers": "用過 {{value}} MCP 服務",
+        "mcpCalls": "呼叫 MCP {{value}}",
+        "mcpSuccessRate": "MCP 成功率 {{value}}",
+        "peakToAverage": "巔峰日是日均的 {{value}}"
+      }
     }
   },
   "usageScript": {
@@ -3038,6 +3440,7 @@
     "volcengineKeyConsoleLink": "金鑰建立網址：",
     "zhipuTeamHint": "組織 ID 和專案 ID 在團隊用量頁的網址裡；API Key 沿用本供應商的，須是團隊 Key。",
     "zhipuTeamConsoleLink": "團隊用量頁：",
+    "minimaxAdminKeyHint": "MiniMax 按量付費餘額只能用 Admin Key 查詢；不填則卡片不顯示餘額。",
     "organizationId": "組織 ID",
     "organizationIdPlaceholder": "例如：org-xxxxxx",
     "projectId": "專案 ID",
@@ -3711,6 +4114,8 @@
     "parseError": "深層連結解析失敗",
     "importSuccess": "匯入成功",
     "importSuccessDescription": "供應商 \"{{name}}\" 已成功匯入",
+    "importedNotSwitched": "供應商已匯入，但未能切換過去",
+    "promptImportedNotEnabled": "提示詞已匯入，但未能啟用",
     "importError": "匯入失敗",
     "configSource": "設定來源",
     "codexConfigScopeHint": "只匯入其中屬於這個供應商的設定（位址、驗證、模型、推理強度等）；[features]、MCP、權限這類全域設定不會匯入。",
@@ -5135,7 +5540,7 @@
       "chatgptHelp": "用於 Claude Code、Claude Desktop 的 ChatGPT 預設，以及 Codex 官方登入綁定。沒指定帳號的供應商用「預設」帳號。",
       "xaiHelp": "用於 Claude Code、Claude Desktop、Codex 的 xAI 預設，以及 Grok Build CLI 官方登入綁定。沒指定帳號的供應商用「預設」帳號。",
       "agyHelp": "Antigravity 桌面版與 CLI（agy）共用的官方登入。同時只能登入一個帳號，「切換」會寫入選中的帳號並清理桌面端狀態，重新開啟後即生效。「新增帳號」會透過 agy 在應用程式內取得登入連結並由你在瀏覽器完成授權（舊版 agy 會開啟終端機；沒裝 agy 但裝了桌面端時，會開啟桌面端讓你在裡面登入）。額度用 agy 自己的 /usage 查詢，只查得到目前登入的帳號，其他帳號顯示切走前最後一次查到的。",
-      "codebuddyHelp": "CodeBuddy 的官方登入（國內版、國際版都在這裡）。要切換帳號，請在帳號的「…」裡選「將 CodeBuddy 切換到這個帳號」，或在供應商列表裡新增綁定它的「CodeBuddy 官方登入」卡。「新增帳號」會開啟終端機執行 codebuddy，登入後這裡自動收錄；已登入時會先讓 CodeBuddy 暫時登出原來的帳號，放棄可恢復。權杖由 CodeBuddy 自己續期。",
+      "codebuddyHelp": "WorkBuddy Code 的官方登入（國內版、國際版都在這裡）。要切換帳號，請在帳號的「…」裡選「將 WorkBuddy Code 切換到這個帳號」，或在供應商列表裡新增綁定它的「WorkBuddy Code 官方登入」卡。「新增帳號」會開啟終端機執行 codebuddy，登入後這裡自動收錄；已登入時會先讓 WorkBuddy Code 暫時登出原來的帳號，放棄可恢復。權杖由 WorkBuddy Code 自己續期。",
       "qoderHelp": "{{app}} 的官方登入，國內版和國際版各有一套帳號。要切換帳號，請在帳號的「…」裡選「將 {{app}} 切換到這個帳號」，或在供應商列表裡新增綁定它的官方卡。「新增帳號」在瀏覽器裡完成登入，不影響 {{app}} 目前登入的帳號。刪除帳號只移除 CC Switch 儲存的登入資訊，不會讓 {{app}} 登出。",
       "workbuddyHelp": "{{app}} 桌面端的官方登入。CC Switch 不能替 {{app}} 登入，只能收錄 {{app}} 目前登入的帳號（整組登入檔案的快照）。要切換帳號，請在帳號的「…」裡選「將 {{app}} 切換到這個帳號」，或在供應商列表裡加入綁定它的「WorkBuddy 官方登入」卡（同一時間只有一張在「已加入」）。快照只在這台電腦上有效，不會隨雲端同步。",
       "claudeHelpTerminal": "Claude Code 的官方訂閱帳號（Pro / Max / Team）。設定裡覆寫了 Claude 設定目錄，切卡不會切換 Claude Code 的登入；在官方卡上選一個帳號，再從卡片「開啟終端機」使用。",
@@ -5227,16 +5632,16 @@
       "expiredNote": "登入已過期，需要重新登入",
       "addedOn": "{{date}}收錄",
       "imported": "已收錄 {{login}}。",
-      "uncollected": "CodeBuddy 目前登入的是 {{login}}，還沒收錄到這裡。",
+      "uncollected": "WorkBuddy Code 目前登入的是 {{login}}，還沒收錄到這裡。",
       "importCurrent": "收錄目前帳號",
-      "unrecognized": "無法辨識 CodeBuddy 的登入檔格式",
+      "unrecognized": "無法辨識 WorkBuddy Code 的登入檔格式",
       "unrecognizedNote": "可能由 WorkBuddy 加密託管。CC Switch 不會改動它，也無法切換帳號。",
-      "statusLoadFailed": "無法讀取 CodeBuddy 帳號，請重試。",
-      "empty": "還沒有 CodeBuddy 帳號。點「新增帳號」登入，或收錄 CodeBuddy 目前登入的帳號。",
-      "current": "CodeBuddy 使用中",
+      "statusLoadFailed": "無法讀取 WorkBuddy Code 帳號，請重試。",
+      "empty": "還沒有 WorkBuddy Code 帳號。點「新增帳號」登入，或收錄 WorkBuddy Code 目前登入的帳號。",
+      "current": "WorkBuddy Code 使用中",
       "pendingNote": "已在終端機開啟 codebuddy，依提示登入（沒有出現登入畫面就輸入 /login），完成後這裡會自動收錄。",
       "reopenTerminal": "重新開啟終端機",
-      "removeNote": "只刪除 CC Switch 裡的副本，不會讓 CodeBuddy 登出。",
+      "removeNote": "只刪除 CC Switch 裡的副本，不會讓 WorkBuddy Code 登出。",
       "localOnly": "帳號副本只儲存在這台電腦上，不會隨雲端同步，換電腦後需要重新收錄。",
       "quota": {
         "credits": "積分",
@@ -5244,7 +5649,7 @@
         "unlimited": "不限量",
         "detail": "積分剩餘 {{remaining}} / 共 {{total}}，已用 {{used}}",
         "usedDetail": "本週期已用 {{used}} 積分",
-        "refreshPending": "權杖待 CodeBuddy 續期，切到這個帳號用一次後再查"
+        "refreshPending": "權杖待 WorkBuddy Code 續期，切到這個帳號用一次後再查"
       }
     },
     "workbuddy": {
@@ -5450,7 +5855,7 @@
   "codebuddy": {
     "empty": {
       "title": "尚未新增自訂模型",
-      "description": "CodeBuddy 官方模型由 CodeBuddy 自行管理；要切換官方帳號，為帳號建立一張「CodeBuddy 官方登入」卡，在這裡點「新增」。~/.codebuddy/models.json 中已有的自訂模型會自動顯示在這裡。點擊右上角的 +，從預設或自訂設定新增模型。"
+      "description": "官方模型由 WorkBuddy Code 自行管理。要切換官方帳號，為帳號建立一張「WorkBuddy Code 官方登入」卡，在這裡點「新增」。~/.codebuddy/models.json 中已有的自訂模型會自動顯示在這裡。點擊右上角的 +，從預設或自訂設定新增模型。"
     },
     "modelsHint": "模型 ID 寫入 models.json 的 id，也是 /model 中選擇的名稱，通常就是介面的模型名稱，新增後不可修改。顯示名稱與上方的「名稱」是同一個值。",
     "modelIdDuplicate": "此模型 ID 已被使用，請更換",
@@ -5460,30 +5865,30 @@
     "apiKeyPlaceholder": "輸入 API Key，或寫成 ${MY_API_KEY} 參照環境變數",
     "maxInputTokens": "最大輸入 Token",
     "maxOutputTokens": "最大輸出 Token",
-    "jsonHint": "對應 models.json 中的一筆模型設定（id 由上方模型 ID 決定）。儲存後 CodeBuddy 會自動重新載入。",
+    "jsonHint": "對應 models.json 中的一筆模型設定（id 由上方模型 ID 決定）。儲存後 WorkBuddy Code 會自動重新載入。",
     "official": {
-      "presetName": "CodeBuddy 官方登入",
+      "presetName": "WorkBuddy Code 官方登入",
       "accountDeletedChip": "帳號已刪除",
       "unbound": "還沒有選擇帳號，請編輯卡片選擇一個",
       "statusLoading": "正在讀取帳號…",
       "expired": "這個帳號的登入已過期，請在授權中心重新登入後再新增",
       "adding": "正在新增…",
-      "added": "已新增 {{name}}，CodeBuddy 已登入這個帳號。正在執行的 CodeBuddy 會自動換過去，新開的也會使用它。",
+      "added": "已新增 {{name}}，WorkBuddy Code 已登入這個帳號，執行中的用戶端會自動切換。切換國內版和國際版前，請先結束用戶端。如果剛才沒結束，請結束後切換到另一個帳號，再切換回來。",
       "addFailed": "新增失敗：{{error}}",
-      "switched": "CodeBuddy 已切換到 {{name}}。正在執行的 CodeBuddy 會自動換過去，新開的也會使用它。",
+      "switched": "WorkBuddy Code 已切換到 {{name}}，執行中的用戶端會自動切換。切換國內版和國際版前，請先結束用戶端。如果剛才沒結束，請結束後切換到另一個帳號，再切換回來。",
       "switchFailed": "切換失敗：{{error}}",
-      "removeHint": "CodeBuddy 同時只能登入一個帳號，新增另一張官方卡即可切換",
+      "removeHint": "WorkBuddy Code 同時只能登入一個帳號，新增另一張官方卡即可切換",
       "accountRemoved": "此帳號已從授權中心移除",
       "unboundManaged": "未綁定官方帳號，請前往授權中心登入"
     },
     "login": {
-      "confirmTitle": "登入新的 CodeBuddy 帳號",
-      "confirmMessage": "CodeBuddy 目前登入的是 {{login}}，同一時間只能登入一個帳號。繼續後會先把它收錄到授權中心，再讓 CodeBuddy 暫時登出（不刪除登入資訊、不通知伺服器），然後開啟終端機登入新帳號。\n\n寫入後，正在執行的 CodeBuddy 工作階段會暫時變為未登入，直到你完成登入。中途放棄可以一鍵恢復原來的登入。",
+      "confirmTitle": "登入新的 WorkBuddy Code 帳號",
+      "confirmMessage": "WorkBuddy Code 目前登入的是 {{login}}，同一時間只能登入一個帳號。繼續後會先把它收錄到授權中心，再讓 WorkBuddy Code 暫時登出（不刪除登入資訊、不通知伺服器），然後開啟終端機登入新帳號。\n\n寫入後，正在執行的 WorkBuddy Code 工作階段會暫時變為未登入，直到你完成登入。中途放棄可以一鍵恢復原來的登入。",
       "confirm": "繼續登入",
-      "pendingReplacing": "已讓 CodeBuddy 暫時登出原來的帳號，並在終端機開啟了 codebuddy。依提示登入新帳號，完成後這裡會自動收錄。",
+      "pendingReplacing": "已讓 WorkBuddy Code 暫時登出原來的帳號，並在終端機開啟了 codebuddy。依提示登入新帳號，完成後這裡會自動收錄。",
       "restore": "恢復原來的登入",
-      "restored": "已恢復原來的 CodeBuddy 登入。",
-      "restoreFailed": "沒能恢復原來的登入（CodeBuddy 可能正在寫入登入檔）。可以在授權中心重新登入，或在終端機裡登入。"
+      "restored": "已恢復原來的 WorkBuddy Code 登入。",
+      "restoreFailed": "沒能恢復原來的登入（WorkBuddy Code 可能正在寫入登入檔）。可以在授權中心重新登入，或在終端機裡登入。"
     }
   },
   "dsh": {

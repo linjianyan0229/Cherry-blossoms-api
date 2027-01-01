@@ -21,6 +21,7 @@ fn snapshot(url: String) -> TestSnapshot {
             reasoning_effort: Some("high".into()),
         },
         url,
+        proxy_url: None,
         headers: provider_headers(&provider("")).unwrap(),
         primary_key: "primary-candy-secret".into(),
         keys: vec![crate::provider::ApiKeyCandidate {
@@ -168,7 +169,7 @@ async fn refuses_to_send_benchmark_back_to_own_proxy_listener() {
     let port = url::Url::parse(&url).unwrap().port().unwrap();
     let _registration =
         crate::proxy::http_client::register_active_proxy_listener("127.0.0.1", port);
-    let error = ApiClient::production(&url)
+    let error = ApiClient::production(&url, None)
         .unwrap()
         .test(&snapshot(url), 0, "s", "challenge")
         .await
@@ -273,7 +274,7 @@ async fn wire_request_uses_selected_key_and_codex_body_without_answer_leak() {
         "x-tenant",
         HeaderValue::from_static("prefix-primary-candy-secret"),
     );
-    let answer = ApiClient::production(&url)
+    let answer = ApiClient::production(&url, None)
         .unwrap()
         .test(
             &snapshot,
@@ -332,7 +333,7 @@ async fn split_utf8_sse_deduplicates_text_and_prefers_final_answer() {
     let mut server = Server::body(String::new());
     server.chunks = body.as_bytes().chunks(1).map(<[u8]>::to_vec).collect();
     let (url, handle) = serve(server).await;
-    let answer = ApiClient::production(&url)
+    let answer = ApiClient::production(&url, None)
         .unwrap()
         .test(&snapshot(url), 0, "s", "challenge")
         .await
@@ -348,7 +349,7 @@ async fn accepts_completed_json_and_omits_unconfigured_reasoning() {
     let (url, handle) = serve(server).await;
     let mut snapshot = snapshot(url.clone());
     snapshot.config.reasoning_effort = None;
-    let answer = ApiClient::production(&url)
+    let answer = ApiClient::production(&url, None)
         .unwrap()
         .test(&snapshot, 0, "s", "challenge")
         .await
@@ -379,7 +380,7 @@ async fn errors_and_incomplete_streams_never_accept_partial_correct_text_or_retr
         ));
         let seen = server.seen.clone();
         let (url, handle) = serve(server).await;
-        let error = ApiClient::production(&url)
+        let error = ApiClient::production(&url, None)
             .unwrap()
             .test(&snapshot(url), 0, "s", "challenge")
             .await
@@ -396,7 +397,7 @@ async fn response_timeout_limits_body_reads_without_retry() {
     server.delay = Duration::from_millis(200);
     let seen = server.seen.clone();
     let (url, handle) = serve(server).await;
-    let mut api = ApiClient::production(&url).unwrap();
+    let mut api = ApiClient::production(&url, None).unwrap();
     api.request_timeout = Duration::from_millis(30);
     let error = api
         .test(&snapshot(url), 0, "s", "challenge")
@@ -417,7 +418,7 @@ async fn redirects_are_not_followed_and_error_body_is_redacted() {
     source.status = http::StatusCode::TEMPORARY_REDIRECT;
     source.location = Some(destination_url);
     let (url, handle) = serve(source).await;
-    let error = ApiClient::production(&url)
+    let error = ApiClient::production(&url, None)
         .unwrap()
         .test(&snapshot(url), 0, "s", "challenge")
         .await
@@ -438,7 +439,7 @@ async fn rejects_oversized_responses_and_reasoning_only_completion() {
         ])),
     ] {
         let (url, handle) = serve(Server::body(body)).await;
-        assert!(ApiClient::production(&url)
+        assert!(ApiClient::production(&url, None)
             .unwrap()
             .test(&snapshot(url), 0, "s", "challenge")
             .await

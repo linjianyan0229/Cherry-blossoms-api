@@ -179,6 +179,12 @@ fn headers_and_transport_are_part_of_revision_and_header_secrets_are_redacted() 
         "failed [REDACTED]"
     );
     assert_ne!(current.fingerprint, "old-manxue-fingerprint");
+    let proxy = "http://localhost:8311";
+    p.meta.as_mut().unwrap().proxy_url = Some(proxy.into());
+    let proxied = snapshot(&p).unwrap();
+    assert_eq!(proxied.proxy_url.as_deref(), Some(proxy));
+    assert_ne!(proxied.fingerprint, current.fingerprint);
+    assert_eq!(clean_text(proxy, &proxied.secrets), "[REDACTED]");
 }
 
 #[test]
@@ -276,7 +282,7 @@ async fn run_fixture(
         batch.tasks[0].submission_started = true;
     }
     let batch = Arc::new(AsyncMutex::new(batch));
-    let api = ApiClient::production(&current.url).unwrap();
+    let api = ApiClient::production(&current.url, current.proxy_url.as_deref()).unwrap();
     tokio::time::timeout(
         Duration::from_secs(10),
         service.run_batch(&api, current, batch.clone(), None),

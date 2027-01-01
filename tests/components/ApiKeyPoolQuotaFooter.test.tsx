@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProviderCard } from "@/components/providers/ProviderCard";
 import { providersApi } from "@/lib/api/providers";
 import { usageApi } from "@/lib/api/usage";
-import { usageKeys } from "@/lib/query/usage";
+import { providerUsageKeys } from "@/lib/query/usage";
 import type { AppId } from "@/lib/api/types";
 import type { ApiKeyPoolUsage, Provider } from "@/types";
 import { createTestQueryClient } from "../utils/testQueryClient";
@@ -81,7 +81,7 @@ function renderCard({
   });
   const client = createTestQueryClient();
   if (cached)
-    client.setQueryData(usageKeys.script(provider.id, appId), {
+    client.setQueryData(providerUsageKeys.script(provider.id, appId), {
       success: true,
       data: [
         { planName: "old A", remaining: 1 },

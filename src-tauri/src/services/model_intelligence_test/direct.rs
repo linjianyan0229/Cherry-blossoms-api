@@ -125,10 +125,10 @@ pub(super) struct ApiClient {
 }
 
 impl ApiClient {
-    pub(super) fn production(url: &str) -> Result<Self, String> {
+    pub(super) fn production(url: &str, proxy_url: Option<&str>) -> Result<Self, String> {
         Ok(Self {
             // Even protocol-level retries could spend a second model request.
-            client: crate::proxy::http_client::build_for_url(
+            client: crate::proxy::http_client::build_for_provider(
                 reqwest::Client::builder()
                     .retry(reqwest::retry::never())
                     .redirect(reqwest::redirect::Policy::none())
@@ -140,6 +140,7 @@ impl ApiClient {
                     .no_deflate()
                     .no_zstd(),
                 url,
+                proxy_url,
             )
             .map_err(|_| "无法创建模型指纹检测连接".to_string())?,
             request_timeout: Duration::from_secs(10 * 60),

@@ -196,6 +196,7 @@ async fn dispatch(
         app_type: &app,
         method: &method,
         provider,
+        provider_proxy: provider.proxy_url(&app),
         endpoint,
         headers: &headers,
         extensions: &Extensions::new(),

@@ -24,7 +24,7 @@ import { invalidateHermesProviderCaches } from "@/hooks/useHermes";
 import { invalidateZcodeProviderCaches } from "@/hooks/useZcode";
 import { proxyKeys } from "@/lib/query/proxy";
 import { CLAUDE_DESKTOP_STATUS_QUERY_KEY } from "@/lib/query/queries";
-import { usageKeys } from "@/lib/query/usage";
+import { providerUsageKeys } from "@/lib/query/usage";
 import { apiKeyPoolUsageKeys } from "@/lib/query/apiKeyPool";
 import { sessionKeys } from "@/lib/query/sessions";
 import { invalidatePiProviderCaches } from "@/lib/query/pi";
@@ -296,11 +296,11 @@ export const useUpdateProviderMutation = (appId: AppId) => {
         queryKey: apiKeyPoolUsageKeys.provider(provider.id, appId),
       });
       await queryClient.invalidateQueries({
-        queryKey: usageKeys.script(provider.id, appId),
+        queryKey: providerUsageKeys.script(provider.id, appId),
       });
       if (variables.originalId && variables.originalId !== provider.id) {
         await queryClient.invalidateQueries({
-          queryKey: usageKeys.script(variables.originalId, appId),
+          queryKey: providerUsageKeys.script(variables.originalId, appId),
         });
         queryClient.removeQueries({
           queryKey: apiKeyPoolUsageKeys.provider(variables.originalId, appId),

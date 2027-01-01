@@ -1,0 +1,34 @@
+{
+  "version": "4.0.86",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.86",
+  "items": [
+    {
+      "type": "new",
+      "zh": "年度报告可查看全年编程用量、活跃时段和常用模型，并保存为海报",
+      "zh-TW": "年度報告可查看全年開發用量、活躍時段和常用模型，並儲存為海報",
+      "en": "Review your year of coding in Wrapped and save a poster of your activity and favorite models",
+      "ja": "年間レポートで使用量やよく使ったモデルを振り返り、ポスターとして保存できます"
+    },
+    {
+      "type": "new",
+      "zh": "可为供应商单独设置代理，多 Key 额度查询和指纹检测也会使用",
+      "zh-TW": "可為供應商單獨設定代理，多 Key 額度查詢和指紋檢測也會使用",
+      "en": "Set a proxy per provider for requests, per-key quota queries and Codex fingerprint checks",
+      "ja": "プロバイダー別のプロキシを各キーの残高照会と指紋検査にも適用します"
+    },
+    {
+      "type": "new",
+      "zh": "Windows 支持恢复会话，可查看 Grok Build 2.0 记录",
+      "zh-TW": "Windows 可恢復工作階段、檢視 Grok Build 2.0 記錄",
+      "en": "Resume sessions in your preferred Windows terminal and view Grok Build 2.0 sessions",
+      "ja": "Windows でターミナルからセッションを再開し、Grok Build 2.0 の履歴を閲覧可能に"
+    },
+    {
+      "type": "fix",
+      "zh": "修复 Codex 切换模型时用量归属错误和 Qoder 缓存重复计费",
+      "zh-TW": "修正 Codex 切換模型時用量歸屬錯誤和 Qoder 快取重複計費",
+      "en": "Fixed Codex usage attributed to the wrong model and double counting of Qoder cache tokens",
+      "ja": "Codex の使用量が別モデルに集計される問題と Qoder のキャッシュの二重計上を修正"
+    }
+  ]
+}

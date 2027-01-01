@@ -498,7 +498,7 @@ describe("UsageDashboard", () => {
         "Antigravity",
         "Oh My Pi",
         "WorkBuddy",
-        "CodeBuddy CLI",
+        "WorkBuddy Code",
       ]),
     );
   });
@@ -532,7 +532,7 @@ describe("UsageDashboard", () => {
       expect(appFilterNames()).toEqual([
         "Antigravity",
         "WorkBuddy",
-        "CodeBuddy CLI",
+        "WorkBuddy Code",
         "Codex",
         "Grok Build",
         "OpenCode",

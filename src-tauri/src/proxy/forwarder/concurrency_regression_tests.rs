@@ -34,6 +34,7 @@ async fn codex_dispatch(provider: &Provider) -> Result<ProxyResponse, ProxyError
         app_type: &app,
         method: &method,
         provider,
+        provider_proxy: provider.proxy_url(&app),
         endpoint: "/v1/responses",
         headers: &headers,
         extensions: &Extensions::new(),

@@ -60,6 +60,7 @@ enum QueryKind {
 struct QueryConfig {
     kind: QueryKind,
     base_url: String,
+    proxy_url: Option<String>,
     script: UsageScript,
 }
 
@@ -151,6 +152,9 @@ fn resolve_query(app: &AppType, provider: &Provider) -> Result<QueryConfig, &'st
     .trim_end_matches('/')
     .to_string();
 
+    if matches!(kind, QueryKind::Balance) && crate::services::balance::is_minimax(&base_url) {
+        return Err("MiniMax balances belong to the account, not individual inference API keys.");
+    }
     if matches!(kind, QueryKind::CodingPlan)
         && crate::services::coding_plan::detect_provider_id(&base_url) == Some("volcengine")
     {
@@ -160,12 +164,21 @@ fn resolve_query(app: &AppType, provider: &Provider) -> Result<QueryConfig, &'st
     Ok(QueryConfig {
         kind,
         base_url,
+        proxy_url: provider.proxy_url(app).map(str::to_owned),
         script: script.clone(),
     })
 }
 
 impl QueryConfig {
     async fn query(&self, api_key: &str) -> UsageResult {
+        crate::proxy::http_client::scope_provider_proxy(
+            self.proxy_url.as_deref(),
+            self.query_with_proxy(api_key),
+        )
+        .await
+    }
+
+    async fn query_with_proxy(&self, api_key: &str) -> UsageResult {
         let outcome = match self.kind {
             QueryKind::Balance => {
                 crate::services::balance::get_balance(&self.base_url, api_key).await
@@ -188,6 +201,10 @@ impl QueryConfig {
                     Ok(crate::services::coding_plan::CodingPlanOutcome::ZhipuNoPlan(_)) => {
                         crate::services::balance::query_zhipu_balance(&self.base_url, api_key).await
                     }
+                    Ok(crate::services::coding_plan::CodingPlanOutcome::MiniMaxPayg(_)) => {
+                        // No per-key plan quota. Only the account card can query its balance.
+                        crate::services::balance::query_minimax_balance(&self.base_url, None).await
+                    }
                     Err(error) => Err(error),
                 }
             }
@@ -199,6 +216,7 @@ impl QueryConfig {
                 None,
                 self.script.user_id.as_deref(),
                 self.script.template_type.as_deref(),
+                self.proxy_url.as_deref(),
             )
             .await
             .map_err(|error| error.to_string()),
@@ -412,6 +430,9 @@ fn secrets(provider: &Provider, candidates: &[ApiKeyCandidate]) -> Vec<String> {
         .iter()
         .map(|candidate| candidate.api_key.clone())
         .collect::<Vec<_>>();
+    if let Some(proxy) = provider.meta.as_ref().and_then(|meta| meta.proxy_url()) {
+        values.push(proxy.to_owned());
+    }
     if let Some(script) = provider
         .meta
         .as_ref()
@@ -951,12 +972,48 @@ mod tests {
         assert!(primary_api_key(&AppType::OpenCode, &provider).is_none());
     }
 
+    #[tokio::test]
+    async fn minimax_payg_has_no_per_key_quota_or_account_balance() {
+        let mut provider = provider();
+        provider.settings_config["env"]["ANTHROPIC_BASE_URL"] =
+            json!("https://api.minimax.io/anthropic");
+        let script = provider
+            .meta
+            .as_mut()
+            .unwrap()
+            .usage_script
+            .as_mut()
+            .unwrap();
+        script.template_type = Some("token_plan".into());
+        let keys = [candidate("primary", "sk-api-test")];
+        let rows = query_pool_usage(&AppType::Claude, &provider, &keys, true).await;
+        assert!(rows[0].result.success);
+        assert!(matches!(quota_value(&rows[0].result), QuotaValue::Unknown));
+        provider
+            .meta
+            .as_mut()
+            .unwrap()
+            .usage_script
+            .as_mut()
+            .unwrap()
+            .template_type = Some("balance".into());
+        assert!(resolve_query(&AppType::Claude, &provider).is_err());
+    }
+
     #[test]
-    fn cache_identity_changes_with_app_key_endpoint_and_script() {
+    fn cache_identity_changes_with_app_key_proxy_endpoint_and_script() {
         let mut provider = provider();
         let a = candidate("primary", "first-key");
         let query = resolve_query(&AppType::Claude, &provider).unwrap();
         let original = cache_key(&AppType::Claude, &provider, &a, &query);
+        provider.meta.as_mut().unwrap().proxy_url = Some("http://localhost:8311".into());
+        let proxied = resolve_query(&AppType::Claude, &provider).unwrap();
+        assert_eq!(proxied.proxy_url.as_deref(), Some("http://localhost:8311"));
+        assert_ne!(
+            original,
+            cache_key(&AppType::Claude, &provider, &a, &proxied)
+        );
+        provider.meta.as_mut().unwrap().proxy_url = None;
         assert_ne!(original, cache_key(&AppType::Gemini, &provider, &a, &query));
         assert_ne!(
             original,

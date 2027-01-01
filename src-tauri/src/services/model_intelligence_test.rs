@@ -152,6 +152,7 @@ struct StoredBatch {
 struct TestSnapshot {
     config: ModelIntelligenceTest,
     url: String,
+    proxy_url: Option<String>,
     headers: http::HeaderMap,
     primary_key: String,
     keys: Vec<ApiKeyCandidate>,
@@ -245,8 +246,10 @@ fn snapshot(provider: &Provider) -> Result<TestSnapshot, String> {
         adapter.build_url(configured_url.trim(), "/responses")
     };
     let headers = direct::provider_headers(provider)?;
+    let proxy_url = provider.proxy_url(&AppType::Codex);
     let mut secrets: Vec<String> = keys.iter().map(|k| k.api_key.clone()).collect();
     secrets.push(primary_key.clone());
+    secrets.extend(proxy_url.map(str::to_owned));
     secrets.extend(
         headers
             .values()
@@ -270,6 +273,9 @@ fn snapshot(provider: &Provider) -> Result<TestSnapshot, String> {
         &serde_json::to_vec(&config).map_err(|_| "无法读取测试配置".to_string())?,
     );
     hash_field(&mut hash, full_url.as_bytes());
+    if let Some(proxy) = proxy_url {
+        hash_field(&mut hash, proxy.as_bytes());
+    }
     for key in &keys {
         hash_field(&mut hash, key.id.as_bytes());
         hash_field(&mut hash, key.api_key.as_bytes());
@@ -278,6 +284,7 @@ fn snapshot(provider: &Provider) -> Result<TestSnapshot, String> {
     Ok(TestSnapshot {
         config,
         url: full_url,
+        proxy_url: proxy_url.map(str::to_owned),
         headers,
         primary_key,
         keys,
@@ -481,7 +488,7 @@ impl ModelIntelligenceTestService {
                 batch
             }
         };
-        let api = ApiClient::production(&current.url)?;
+        let api = ApiClient::production(&current.url, current.proxy_url.as_deref())?;
         self.save(&batch, app_handle.as_ref()).await?;
         let result = batch.result.clone();
         let batch = Arc::new(AsyncMutex::new(batch));

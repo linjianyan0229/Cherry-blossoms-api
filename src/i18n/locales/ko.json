@@ -103,6 +103,7 @@
       "appsTitle": "관리할 앱",
       "appsBody": "사용할 앱을 체크하세요. 체크하지 않은 앱은 사이드바에 표시되지 않으며, CC Switch가 그 설정을 읽거나 쓰지도 않습니다.",
       "appsCallout": "나중에 ‘앱’ 페이지에서 언제든 바꿀 수 있습니다. 이 단계에서 튜토리얼을 건너뛰면 모든 앱과 기능이 켜집니다.",
+      "appsCalloutNewInstall": "나중에 ‘앱’ 페이지에서 언제든 바꿀 수 있습니다. 이 단계에서 튜토리얼을 건너뛰면 기본으로 선택된 앱과 모든 기능이 켜집니다.",
       "featuresTitle": "켤 기능",
       "featuresBody": "필요 없는 기능은 끌 수 있습니다. 끄면 항목이 사라지고, CC Switch가 그 기능을 위해 앱 파일을 읽거나 쓰지 않습니다(인증 센터는 항목만 숨깁니다).",
       "featuresCallout": "나중에 ‘설정 → 일반’에서 언제든 바꿀 수 있습니다. 이 단계에서 튜토리얼을 건너뛰면 방금 고른 앱은 유지되고 모든 기능이 켜집니다.",
@@ -530,7 +531,7 @@
       "confirmDesktopRestartHelp": "끄면 알림에서 '앱 다시 시작'을 클릭할 때 확인 대화상자를 건너뛰고 실행 중인 데스크톱 앱을 즉시 다시 시작합니다."
     },
     "authCenter": {
-      "description": "라우팅 서비스가 자격 증명을 주입하는 OAuth 구독(GitHub Copilot, ChatGPT, xAI — 라우팅 모드에서 공급자로 사용, Codex 공식 로그인 연결 제외), Claude, Kimi Code, Antigravity, Grok Build Desktop, WorkBuddy, CodeBuddy 및 Qoder(앱 페이지에서 선택한 에디션 대상)의 공식 멀티 계정 전환, 그리고 DeepSeek Harness 공식 로그인(단일 계정)을 관리합니다.",
+      "description": "라우팅 서비스가 자격 증명을 주입하는 OAuth 구독(GitHub Copilot, ChatGPT, xAI — 라우팅 모드에서 공급자로 사용, Codex 공식 로그인 연결 제외), Claude, Kimi Code, Antigravity, Grok Build Desktop, WorkBuddy, WorkBuddy Code 및 Qoder(앱 페이지에서 선택한 에디션 대상)의 공식 멀티 계정 전환, 그리고 DeepSeek Harness 공식 로그인(단일 계정)을 관리합니다.",
       "beta": "베타"
     },
     "advanced": {
@@ -624,7 +625,7 @@
           "addRule": "규칙 추가",
           "addFirstRule": "첫 규칙 추가",
           "resetAllBuiltin": "모두 기본값으로 복원",
-          "customHint": "일치 구간이 겹치면 사용자 지정 규칙이 내장 규칙보다 우선합니다. 대체 텍스트를 비워 두면 기본 대체 텍스트를 사용합니다. 프로젝트나 폴더 이름을 키워드로 등록하면 시스템 프롬프트의 작업 디렉터리 경로(예: /Users/me/[REDACTED]/src)도 함께 바뀌어 파일 탐색에 영향을 줄 수 있습니다.",
+          "customHint": "일치 구간이 겹치면 사용자 지정 규칙이 내장 규칙보다 우선합니다. 대체 텍스트를 비워 두면 기본 대체 텍스트를 사용하며, 직접 입력할 때는 [NAME]처럼 괄호로 감싸는 것을 권장합니다. 프로젝트나 폴더 이름을 키워드로 등록하면 시스템 프롬프트의 작업 디렉터리 경로(예: /Users/me/[REDACTED]/src)도 함께 바뀌어 파일 탐색에 영향을 줄 수 있습니다.",
           "emptyTitle": "사용자 지정 규칙이 없습니다",
           "emptyDescription": "민감한 프로젝트 이름용 키워드나 비정형 토큰용 정규식을 추가하세요.",
           "toggleCustomRule": "사용자 지정 규칙 {{name}} 사용",
@@ -1681,9 +1682,10 @@
     "selectSessionLabel": "{{title}} 선택",
     "agyDeleteHint": "런타임 상태도 제거하려면 Antigravity에서 이 세션을 삭제하세요.",
     "mcodeDeleteHint": "MiniMax Code에서 삭제하세요.",
-    "codebuddyDeleteHint": "이 세션은 CodeBuddy에서 관리하세요. 백그라운드 작업, 팀원, 파일 기록이 해당 대화 기록을 참조합니다",
+    "codebuddyDeleteHint": "이 세션은 WorkBuddy Code에서 관리하세요. 백그라운드 작업, 팀원, 파일 기록이 해당 대화 기록을 참조합니다",
     "zcodeDeleteHint": "세션 기록과 사용량 기록이 일치하도록 ZCode에서 이 세션을 삭제하세요.",
     "openclawDeleteHint": "데이터베이스와 보관 파일이 일치하도록 OpenClaw에서 이 세션을 삭제하세요.",
+    "grokBuildHostDeleteHint": "데이터베이스 및 하위 에이전트 기록의 일관성을 유지하려면 Grok Build에서 이 세션을 삭제하세요.",
     "groupMeta": "세션 {{count}}개 · {{time}}",
     "bucketToday": "오늘",
     "bucketYesterday": "어제",
@@ -2143,7 +2145,12 @@
     "requestConcurrencyHelp": "로컬 프록시에서만 적용됩니다. 모델 요청의 복사본을 같은 키로 동시에 보내고, 첫 번째 유효한 성공 응답을 반환한 뒤 나머지를 취소합니다. 복사본마다 모델 단계로 계산하며 보조 요청은 복제하지 않습니다. 요청 증가로 사용량과 비용이 늘 수 있으며 취소해도 상위 서버의 과금 중단은 보장되지 않습니다.",
     "rateLimitRetries": "일시적인 요청 제한(429) 재시도 횟수",
     "rateLimitRetriesHelp": "사용 가능한 키를 모두 시도한 후 로컬 프록시는 Retry-After 또는 지수 백오프에 따라 기다렸다가 한 번에 하나씩 재전송합니다. 총 대기 시간은 최대 30초입니다. 기본값은 2이며 0으로 설정하면 추가 재시도가 꺼집니다. 장애 조치가 꺼져 있어도 작동합니다.",
-    "requestConcurrencyInvalid": "1부터 32까지의 정수를 입력하세요."
+    "requestConcurrencyInvalid": "1부터 32까지의 정수를 입력하세요.",
+    "proxyUrl": "프록시 URL",
+    "proxyUrlHelp": "이 공급자에 대한 요청(전달, 속도 테스트, 모델 가져오기)이 이 프록시를 통과합니다. 비워 두면 시스템 프록시를 따릅니다. 전역 프록시가 활성화되면 전역 프록시가 우선 적용됩니다.",
+    "proxyUrlHelpDirect": "CC Switch가 이 공급자를 위해 보내는 요청(속도 테스트, 모델 가져오기)이 이 프록시를 통과합니다. 앱 자체는 공급자에 직접 연결되므로 영향을 받지 않습니다. 비워 두면 시스템 프록시를 따릅니다. 전역 프록시가 활성화되면 전역 프록시가 우선 적용됩니다.",
+    "proxyUrlGlobalEnabled": "전역 프록시가 활성화되어 있어 이 설정이 적용되지 않습니다. 공급자별 프록시를 사용하려면 설정에서 전역 프록시를 지우세요.",
+    "proxyUrlInvalid": "유효하지 않은 프록시 URL입니다. 지원되는 프로토콜: http, https, socks5, socks5h."
   },
   "copilot": {
     "autoModelName": "GitHub Copilot Auto",
@@ -2473,7 +2480,7 @@
     "loginWith": {
       "deepseek": "DeepSeek 계정으로 로그인",
       "workbuddy": "WorkBuddy 계정으로 로그인",
-      "codebuddy": "CodeBuddy 계정으로 로그인",
+      "codebuddy": "WorkBuddy Code 계정으로 로그인",
       "kimi": "Kimi 계정으로 로그인",
       "claude": "Claude 계정으로 로그인",
       "chatgpt": "ChatGPT 계정으로 로그인",
@@ -3001,6 +3008,401 @@
       "requests": "세션 요청",
       "refresh": "세션 새로 고침",
       "metadataFailed": "세션 폴더 정보를 불러올 수 없습니다. 새로 고침 후 다시 시도하세요."
+    },
+    "annualReport": {
+      "entryButton": "연간 리포트",
+      "entryTip": "연간 코딩 리포트 열기",
+      "cover": {
+        "title": "{{year}}년 AI 코딩 결산",
+        "source": "이 기기의 데이터만 사용, 업로드 없음",
+        "moreTools": "{{names}} 등 도구 {{count}}개"
+      },
+      "persona": {
+        "advice": {
+          "minimalTestCommand": "통과하는 최소 테스트 명령을 AGENTS.md에 적기",
+          "lightModelForSmallTasks": "한 줄 질문은 경량 모델에 맡기기",
+          "nightIdeasToTodo": "밤에 떠오른 생각은 todo에 적고 낮에 맡기기",
+          "reuseSession": "한 가지 일은 한 세션에서 끝내기",
+          "commitSmallSteps": "작은 단계마다 커밋하기",
+          "splitToSubagents": "서로 무관한 일은 서브에이전트에 나누기",
+          "retryWithoutReading": "오류를 읽지 않고 같은 명령 다시 실행하기",
+          "hoardSkills": "한두 번 쓰고 마는 Skill 쌓아 두기",
+          "keepFlakyMcp": "자주 실패하는 MCP 서버 방치하기",
+          "cramIntoOneDay": "일주일 치 일을 하루에 몰아넣기",
+          "fillWeekends": "주말까지 일로 채우기",
+          "oneModelForAll": "크고 작은 일을 모두 한 모델에 맡기기"
+        },
+        "clauses": {
+          "cacheSaver": {
+            "neutral": {
+              "headline": "캐시 적중률이 높음",
+              "detail": "입력의 {{value}}가 캐시에서 나와 반복되는 컨텍스트 비용을 크게 줄였습니다."
+            },
+            "roast": {
+              "headline": "캐시 적중 {{value}}",
+              "detail": "같은 컨텍스트를 하도 읽어서 캐시가 외울 지경입니다."
+            }
+          },
+          "longStreak": {
+            "neutral": {
+              "headline": "{{value}} 연속 사용",
+              "detail": "가장 긴 연속 기록은 {{value}}, 이제 일상이 되었습니다."
+            },
+            "roast": {
+              "headline": "{{value}}, 달력에 빈칸 없음",
+              "detail": "{{value}} 연속 가동, 근로기준법은 Agent에게도 당신에게도 닿지 않았네요."
+            }
+          },
+          "steadyCommands": {
+            "neutral": {
+              "headline": "명령이 안정적",
+              "detail": "AI가 실행한 터미널 명령의 {{value}}가 성공했습니다. 오류에서 막히는 일이 드뭅니다."
+            },
+            "roast": {
+              "headline": "명령 성공률 {{value}}",
+              "detail": "남은 실패는 오류 메시지에게도 할 일을 준 셈입니다."
+            }
+          },
+          "manyModels": {
+            "neutral": {
+              "headline": "모델을 골라서 사용",
+              "detail": "1000만 Token을 넘긴 모델은 {{value}}입니다. 일에 맞춰 모델을 골라 씁니다."
+            },
+            "roast": {
+              "headline": "모델 {{value}} 교대 근무",
+              "detail": "모두 1000만 Token 이상, 결정 장애도 일하는 방식이긴 합니다."
+            }
+          },
+          "manyTools": {
+            "neutral": {
+              "headline": "도구를 바꿔 가며 사용",
+              "detail": "요청이 20회 이상인 코딩 도구는 {{value}}입니다. 그때그때 맞는 도구를 씁니다."
+            },
+            "roast": {
+              "headline": "도구 {{value}} 교대 근무",
+              "detail": "어느 창에서 뭐가 돌아가는지 기억하는 것만도 일입니다."
+            }
+          },
+          "nightShift": {
+            "neutral": {
+              "headline": "밤에 많이 작업",
+              "detail": "Token의 {{value}}를 0~5시에 썼습니다. 조용해서 집중하기 좋은 시간입니다."
+            },
+            "roast": {
+              "headline": "야간 근무 {{value}}",
+              "detail": "0~5시에 Token의 {{value}}를 태웠네요. 잠은 마감 없는 사람들이나 자는 거죠?"
+            }
+          },
+          "earlyBird": {
+            "neutral": {
+              "headline": "이른 아침부터 시작",
+              "detail": "Token의 {{value}}를 5~9시에 썼습니다. 남들이 시작하기 전에 한 차례 끝냅니다."
+            },
+            "roast": {
+              "headline": "아침 근무 {{value}}",
+              "detail": "5~9시에 Token의 {{value}}를 썼습니다. 일찍 일어난 건가요, 아예 안 잔 건가요?"
+            }
+          },
+          "weekendWorker": {
+            "neutral": {
+              "headline": "주말에도 자주 작업",
+              "detail": "Token의 {{value}}를 토·일요일에 썼습니다. 주말에도 바쁘게 움직였습니다."
+            },
+            "roast": {
+              "headline": "주말 근무 {{value}}",
+              "detail": "토·일요일에 Token의 {{value}}를 썼습니다. 주말이 뭔가요, 테스트는 돌아가나요?"
+            }
+          },
+          "tokenScale": {
+            "neutral": {
+              "headline": "1년에 {{value}}",
+              "detail": "1년 동안 {{value}}을 썼습니다. 상당한 헤비 유저입니다."
+            },
+            "roast": {
+              "headline": "{{value}}, 아낌없이 소비",
+              "detail": "1년에 {{value}}을 태웠습니다. 모델 회사 송년회는 당신 덕분입니다."
+            }
+          },
+          "manyDays": {
+            "neutral": {
+              "headline": "1년 중 {{value}} 사용",
+              "detail": "1년 중 {{value}} 동안 사용했습니다. 이미 매일 쓰는 도구입니다."
+            },
+            "roast": {
+              "headline": "출근 {{value}}",
+              "detail": "1년에 {{value}} 출근, 헬스장보다 훨씬 자주 나왔습니다."
+            }
+          },
+          "manyCommands": {
+            "neutral": {
+              "headline": "터미널은 AI에게",
+              "detail": "AI가 터미널 명령을 {{value}} 실행했습니다. 명령 입력은 거의 맡기셨죠?"
+            },
+            "roast": {
+              "headline": "명령 {{value}}, 직접 친 건 없음",
+              "detail": "AI가 터미널 명령을 {{value}} 실행했습니다. Enter 키는 곧 실직하겠죠?"
+            }
+          },
+          "manyCommits": {
+            "neutral": {
+              "headline": "커밋을 자주",
+              "detail": "Git 커밋 {{value}}, 한 걸음마다 기록을 남기셨죠?"
+            },
+            "roast": {
+              "headline": "커밋 {{value}}",
+              "detail": "Git 커밋 {{value}}, 그중 'fix'라고만 쓴 건 몇 개죠?"
+            }
+          },
+          "manySubagents": {
+            "neutral": {
+              "headline": "일을 잘 나눠 맡김",
+              "detail": "서브에이전트를 {{value}} 실행했습니다. 병렬로 할 수 있는 일은 다 나눠 맡기셨죠?"
+            },
+            "roast": {
+              "headline": "서브에이전트 출동 {{value}}",
+              "detail": "서브에이전트 출동 {{value}}, 이제 코드는 안 짜는 관리자가 되셨죠?"
+            }
+          },
+          "daysLogged": {
+            "neutral": {
+              "headline": "올해 {{value}} 사용",
+              "detail": "사용 기록이 있는 날은 모두 {{value}}입니다. 하루하루가 다 쌓입니다."
+            },
+            "roast": {
+              "headline": "1년에 {{value}} 출석",
+              "detail": "아직 습관이 안 보여서 놀릴 거리가 없습니다."
+            }
+          }
+        }
+      },
+      "poster": {
+        "title": "{{year}}년 공유 포스터",
+        "themeLabel": "포스터 색상",
+        "saveButton": "PNG 저장",
+        "copyButton": "이미지 복사",
+        "saveSuccess": "포스터가 {{path}}에 저장되었습니다",
+        "saveFailed": "포스터 저장 실패: {{error}}",
+        "copySuccess": "포스터 이미지가 클립보드에 복사되었습니다",
+        "copyFailed": "포스터 복사 실패: {{error}}",
+        "copyUnsupported": "이 환경에서는 이미지 클립보드 복사를 지원하지 않습니다",
+        "themeLight": "라이트",
+        "themeDark": "다크",
+        "back": "리포트로 돌아가기",
+        "previewAlt": "{{year}}년 공유 포스터: {{tokens}} 토큰, 활동 {{days}}, 캐시 적중 {{hitRate}}, Lv.{{level}} {{levelTitle}}.",
+        "previewBadges": "배지: {{badges}}.",
+        "previewFailed": "포스터를 만들지 못했습니다: {{error}}",
+        "posterTitle": "AI 코딩 연간 결산",
+        "tokens": "토큰",
+        "activeDays": "활동 일수",
+        "cacheHit": "캐시 적중",
+        "footerSource": "CC Switch로 제작"
+      },
+      "shell": {
+        "title": "{{year}}년 연말 결산",
+        "chapters": "챕터",
+        "close": "연간 리포트 닫기",
+        "pickYear": "연도 선택, 현재 {{year}}",
+        "start": "돌아보기 시작",
+        "next": "다음: {{name}}",
+        "previous": "이전: {{name}}",
+        "makePoster": "포스터 만들기",
+        "poster": "포스터",
+        "loading": "한 해 사용량을 집계하는 중…",
+        "emptyTitle": "{{year}}년 사용 기록이 없습니다",
+        "emptyDescription": "CC Switch가 세션이나 라우팅 요청을 기록하면 여기에 연말 결산이 표시됩니다.",
+        "errorTitle": "연간 리포트를 불러오지 못했습니다",
+        "errorUnknown": "구체적인 원인이 전달되지 않았습니다",
+        "retry": "다시 시도",
+        "screens": {
+          "cover": "표지",
+          "volume": "총량",
+          "calendar": "달력",
+          "clock": "시간대",
+          "lineup": "라인업",
+          "craft": "솜씨",
+          "seals": "배지",
+          "portrait": "초상"
+        }
+      },
+      "volume": {
+        "title": "한 해 동안 흘러간 토큰",
+        "headline": "토큰 100개 중 {{cached}}개는 캐시에서 다시 읽었고, 새로 쓴 것은 {{output}}개입니다.",
+        "headlineUnderOne": "토큰 100개 중 {{cached}}개는 캐시에서 다시 읽었고, 새로 쓴 것은 1개도 안 됩니다.",
+        "requests": "요청",
+        "requestsValue": "{{value}}회",
+        "output": "출력",
+        "outputValue": "{{value}}, 하루 평균 {{perDay}}",
+        "cost": "예상 비용",
+        "compositionLabel": "토큰 구성: {{parts}}",
+        "parts": {
+          "cacheRead": "캐시 읽기",
+          "cacheWrite": "캐시 쓰기",
+          "input": "입력",
+          "output": "출력"
+        },
+        "note": "총 토큰에는 캐시 읽기와 쓰기가 포함됩니다. 비용은 모델 단가로 추정한 값이며 청구 금액이 아닙니다."
+      },
+      "calendar": {
+        "title": "{{elapsed}}일 중 {{active}}일 활동",
+        "daysUnit": "일",
+        "longestStreak": "최장 연속",
+        "streakRange": "{{start}} ~ {{end}}",
+        "peakLabel": "최고 기록일(테두리 표시)",
+        "spent": "{{tokens}} 토큰 사용",
+        "busiestMonth": "가장 바쁜 달",
+        "yearLabel": "{{year}}년 일별 사용량: 한 줄은 한 달, 한 칸은 하루, 점이 클수록 많습니다. 활동한 날 {{count}}일.",
+        "dayTokens": "{{date}} · {{tokens}} 토큰",
+        "dayNight": "그중 심야 0~5시 {{tokens}}",
+        "dayEmpty": "{{date}} · 기록 없음",
+        "daytime": "낮",
+        "wholeDay": "그날 사용량",
+        "night": "그중 심야 0~5시",
+        "noRecord": "기록 없음",
+        "sizeHint": "점이 클수록 사용량이 많음",
+        "note": "기기 시간대 기준입니다.",
+        "noteNight": "기기 시간대 기준입니다. 심야 사용량은 {{date}}부터 집계하며, 그 전은 하루 합계만 있습니다."
+      },
+      "lineup": {
+        "title": "주력은 {{tool}}, 최다 모델은 {{model}}",
+        "titleToolOnly": "주력은 {{tool}}",
+        "titleGeneric": "사용한 도구와 모델",
+        "tools": "도구",
+        "models": "모델",
+        "otherTools": "기타 {{count}}개",
+        "lightNone": "경량 모델은 쓰지 않았습니다. 한 줄 질문도 큰 모델이 답했습니다.",
+        "lightLow": "경량 모델은 {{share}}뿐입니다. 한 줄 질문도 자주 큰 모델이 답했습니다.",
+        "lightHigh": "경량 모델은 {{share}}입니다. 작은 질문까지 모두 큰 모델에 맡기지는 않았습니다.",
+        "note": "비중은 캐시를 포함한 총 토큰 기준입니다.",
+        "toolsLabel": "도구별 비중: {{parts}}"
+      },
+      "clock": {
+        "title": "가장 바쁜 시간은 {{time}}, 하루의 {{share}}",
+        "chartLabel": "시간대별 Token 분포. {{hour}}시가 가장 높고 0~5시는 {{share}}",
+        "night": "심야 0~5시",
+        "nightHint": "의 Token을 이 다섯 시간에 사용",
+        "weekend": "주말 · 연간",
+        "weekendHint": "의 Token을 토·일요일에 사용",
+        "weekday": "가장 바쁜 요일 · 연간",
+        "weekdayHint": "연간 Token의 {{share}}",
+        "note": "시간대 분포는 {{date}}부터 누적(기기 시간 기준), 주말과 요일은 연간 기준입니다. 막대 높이는 시간대별 Token 비율입니다.",
+        "rest": "그 외 시간"
+      },
+      "craft": {
+        "title": "Agent가 대신 실행한 명령 {{commands}}회",
+        "matrixLabel": "결과가 확인된 명령 100회 중 약 {{succeeded}}회 성공, {{failed}}회 실패",
+        "succeeded": "결과가 있는 100회 중 {{succeeded}}회 성공",
+        "failed": "{{failed}}회 실패",
+        "commits": "git 커밋",
+        "commitsHint": "성공한 git commit만 집계",
+        "buildTests": "빌드와 테스트",
+        "buildTestsHint": "통과율 {{rate}}, 테스트를 먼저 쓸 때의 실패도 포함",
+        "mcp": "MCP 호출",
+        "mcpHint": "서버 {{servers}}개, 확인된 결과 중 {{rate}} 성공",
+        "mcpHintUnknown": "서버 {{servers}}개, 결과 알 수 없음",
+        "skills": "Skill 호출",
+        "skillsHint": "{{skills}}종 사용, 그중 {{rare}}종은 한두 번만",
+        "subagents": "서브에이전트",
+        "subagentsHint": "작업을 맡긴 횟수",
+        "resultUnknown": "확인된 결과 없음",
+        "note": "{{date}}부터 누적, Claude Code와 Codex만 포함합니다. 연결된 명령은 전체 결과로 성공 여부를 세고, 결과를 모르면 성공으로 세지 않습니다."
+      },
+      "seals": {
+        "title": "배지 {{lit}}개, Lv.{{level}} {{title}}",
+        "note": "{{xp}} XP는 배지 합계: 브론즈 10, 실버 25, 골드 50, 프리즘 100. 등급은 재미로 정한 기준이며 순위나 실력을 뜻하지 않습니다.",
+        "bar": "기준: {{targets}}",
+        "yours": "나: {{values}}"
+      },
+      "portrait": {
+        "tone": "말투",
+        "neutral": "담백하게",
+        "roast": "따끔하게",
+        "headlineJoin": "{{first}}, {{second}}",
+        "detailJoin": "{{first}} {{second}}",
+        "levelHint": "사용 습관만 보며 실력이나 순위가 아닙니다.",
+        "do": "추천",
+        "dont": "주의"
+      },
+      "tiers": {
+        "locked": "미획득",
+        "bronze": "브론즈",
+        "silver": "실버",
+        "gold": "골드",
+        "prismatic": "프리즘"
+      },
+      "titles": {
+        "trainee": "새내기",
+        "apprentice": "유망주",
+        "artisan": "장인",
+        "expert": "전문가",
+        "master": "마스터",
+        "grandmaster": "그랜드마스터",
+        "legend": "전설"
+      },
+      "badges": {
+        "token_whale": "Token 고래",
+        "active_days": "개근",
+        "daily_streak": "연속 출석",
+        "week_regular": "매주 단골",
+        "output_master": "출력 장인",
+        "cache_master": "캐시 연금술",
+        "peak_day": "전력 질주",
+        "model_sommelier": "모델 소믈리에",
+        "model_taster": "모델 시식",
+        "tool_hopper": "도구 여행자",
+        "multi_tool_day": "삼도류",
+        "frugal_mix": "알뜰 지갑",
+        "weekend_warrior": "주말 전사",
+        "night_owl": "올빼미",
+        "early_bird": "아침형",
+        "terminal_ninja": "터미널 닌자",
+        "commit_crafter": "커밋 장인",
+        "test_runner": "테스트 러너",
+        "steady_hand": "안정된 손",
+        "green_build": "초록불",
+        "hive_mind": "그림자 분신",
+        "skill_collector": "스킬 도감",
+        "mcp_conductor": "MCP 지휘자"
+      },
+      "metrics": {
+        "units": {
+          "tokens": "{{value}} Token",
+          "commands": "{{value}}회",
+          "calls": "{{value}}회",
+          "kinds": "{{value}}종",
+          "items": "{{value}}개",
+          "times": "{{value}}배"
+        },
+        "totalTokens": "총 {{value}}",
+        "outputTokens": "모델 출력 {{value}}",
+        "peakDayTokens": "가장 많은 하루 {{value}}",
+        "activeDays": "활동 {{value}}",
+        "longestStreak": "연속 {{value}}",
+        "activeWeeks": "사용한 주 {{value}}",
+        "cacheHitRate": "캐시 적중 {{value}}",
+        "regularModels": "자주 쓴 모델 {{value}}",
+        "usedModels": "써 본 모델 {{value}}",
+        "regularTools": "자주 쓴 코딩 도구 {{value}}",
+        "multiToolDays": "코딩 도구 3개 이상 쓴 날 {{value}}",
+        "lightModelShare": "경량 모델 {{value}}",
+        "topModelShare": "가장 많이 쓴 모델 {{value}}",
+        "weekendShare": "주말 사용 비중 {{value}}",
+        "nightShare": "새벽 0~5시 {{value}}",
+        "morningShare": "이른 아침 5~9시 {{value}}",
+        "commands": "AI가 실행한 터미널 명령 {{value}}",
+        "commandFailures": "실패한 명령 {{value}}",
+        "commandSuccessRate": "터미널 명령 성공률 {{value}}",
+        "commits": "Git 커밋 {{value}}",
+        "buildTests": "빌드·테스트 실행 {{value}}",
+        "buildTestPassRate": "빌드와 테스트 통과율 {{value}}",
+        "subagents": "서브에이전트 실행 {{value}}",
+        "skills": "Skill {{value}}",
+        "skillCalls": "Skill 호출 {{value}}",
+        "rarelyUsedSkills": "한두 번만 사용 {{value}}",
+        "mcpServers": "사용한 MCP 서버 {{value}}",
+        "mcpCalls": "MCP 호출 {{value}}",
+        "mcpSuccessRate": "MCP 성공률 {{value}}",
+        "peakToAverage": "최고일은 평균의 {{value}}"
+      }
     }
   },
   "usageScript": {
@@ -3038,6 +3440,7 @@
     "volcengineKeyConsoleLink": "다음 위치에서 키를 생성하세요.",
     "zhipuTeamHint": "조직 ID와 프로젝트 ID는 팀 사용량 페이지의 URL에 있습니다. API 키는 이 공급자의 것을 그대로 쓰며, 팀 키여야 합니다.",
     "zhipuTeamConsoleLink": "팀 사용량 페이지:",
+    "minimaxAdminKeyHint": "MiniMax 종량제 잔액은 Admin Key로만 조회할 수 있습니다. 비워 두면 카드에 잔액이 표시되지 않습니다.",
     "organizationId": "조직 ID",
     "organizationIdPlaceholder": "예: org-xxxxxx",
     "projectId": "프로젝트 ID",
@@ -3711,6 +4114,8 @@
     "parseError": "딥링크를 파싱하지 못했습니다.",
     "importSuccess": "가져오기 성공",
     "importSuccessDescription": "공급자 \"{{name}}\"을(를) 성공적으로 가져왔습니다.",
+    "importedNotSwitched": "공급자를 가져왔지만 전환하지 못했습니다",
+    "promptImportedNotEnabled": "프롬프트를 가져왔지만 활성화하지 못했습니다",
     "importError": "가져오지 못했습니다.",
     "configSource": "설정 소스",
     "codexConfigScopeHint": "이 공급자에 속한 설정(엔드포인트, 인증, 모델, 추론 수준 등)만 가져옵니다. [features], MCP, 권한 같은 전역 설정은 가져오지 않습니다.",
@@ -5135,7 +5540,7 @@
       "chatgptHelp": "Claude Code와 Claude Desktop의 ChatGPT 프리셋 및 Codex의 공식 로그인 연결에 사용합니다. 계정을 선택하지 않은 공급자는 기본 계정을 사용합니다.",
       "xaiHelp": "Claude Code, Claude Desktop 및 Codex의 xAI 프리셋과 Grok Build CLI의 공식 로그인 연결에 사용합니다. 계정을 선택하지 않은 공급자는 기본 계정을 사용합니다.",
       "agyHelp": "Antigravity 데스크톱과 CLI(agy)가 공유하는 공식 로그인입니다. 한 번에 하나의 계정만 로그인할 수 있습니다. '전환'을 선택하면 선택한 계정이 기록되고 데스크톱 앱 상태가 정리되며, Antigravity를 다시 열면 적용됩니다. '계정 추가'는 agy로 로그인 링크를 받아 브라우저에서 인증을 완료합니다(구버전 agy는 터미널을 엽니다. agy가 설치되어 있지 않아도 데스크톱 앱이 설치되어 있다면 데스크톱 앱이 열리니 거기서 로그인하세요). 사용량은 agy 자체 /usage로 조회하므로 현재 로그인된 계정만 확인할 수 있고, 다른 계정은 캐시된 마지막 값을 표시합니다.",
-      "codebuddyHelp": "CodeBuddy의 공식 로그인입니다(중국 사이트와 국제 사이트 모두). 계정을 전환하려면 계정의 ‘…’ 메뉴에서 ‘CodeBuddy에서 이 계정 사용’을 선택하거나, 공급자 목록에서 해당 계정에 연결된 \"CodeBuddy 공식 로그인\" 카드의 추가를 클릭하세요. \"계정 추가\"는 터미널에서 codebuddy를 열고, 로그인을 마치면 계정을 여기에 추가합니다. CodeBuddy가 이미 로그인되어 있으면 잠시 로그아웃되며, 중단하면 원래 로그인을 복원할 수 있습니다. 토큰은 CodeBuddy가 직접 갱신합니다.",
+      "codebuddyHelp": "WorkBuddy Code의 공식 로그인입니다(중국 사이트와 국제 사이트 모두). 계정을 전환하려면 계정의 ‘…’ 메뉴에서 ‘WorkBuddy Code에서 이 계정 사용’을 선택하거나, 공급자 목록에서 해당 계정에 연결된 \"WorkBuddy Code 공식 로그인\" 카드의 추가를 클릭하세요. \"계정 추가\"는 터미널에서 codebuddy를 열고, 로그인을 마치면 계정을 여기에 추가합니다. WorkBuddy Code가 이미 로그인되어 있으면 잠시 로그아웃되며, 중단하면 원래 로그인을 복원할 수 있습니다. 토큰은 WorkBuddy Code가 직접 갱신합니다.",
       "qoderHelp": "{{app}}의 공식 로그인입니다. 중국 에디션과 국제 에디션은 계정을 따로 관리합니다. 계정을 전환하려면 계정의 ‘…’ 메뉴에서 ‘{{app}}에서 이 계정 사용’을 선택하거나, 공급자 목록에서 해당 계정에 연결된 공식 카드의 추가를 클릭하세요. ‘계정 추가’는 브라우저에서 로그인하며 {{app}}의 현재 계정에는 영향을 주지 않습니다. 계정을 삭제해도 CC Switch에 저장된 로그인 정보만 제거되고 {{app}}은(는) 로그인된 상태로 유지됩니다.",
       "workbuddyHelp": "{{app}} 데스크톱 앱의 공식 로그인입니다. CC Switch는 사용자를 대신해 {{app}}에 로그인할 수 없으며, {{app}}에 현재 로그인된 계정의 로그인 파일 전체를 스냅샷으로 저장합니다. 계정을 전환하려면 계정의 ‘…’ 메뉴에서 ‘{{app}}에서 이 계정 사용’을 선택하거나, 공급자 목록에서 해당 계정에 연결된 ‘WorkBuddy 공식 로그인’ 카드의 ‘추가’를 클릭하세요. ‘추가됨’ 상태인 공식 카드는 동시에 하나만 유지됩니다. 스냅샷은 이 컴퓨터에서만 사용할 수 있으며 클라우드로 동기화되지 않습니다.",
       "claudeHelpTerminal": "Claude Code 공식 구독 계정(Pro / Max / Team)입니다. 설정에서 Claude 설정 디렉터리를 별도로 지정한 경우, 카드를 전환해도 Claude Code의 로그인 계정은 바뀌지 않습니다. Claude 공식 공급자 카드에서 계정을 선택한 다음, 해당 카드의 ‘터미널 열기’를 이용하세요.",
@@ -5227,16 +5632,16 @@
       "expiredNote": "로그인이 만료되었습니다. 다시 로그인하세요",
       "addedOn": "{{date}}에 추가됨",
       "imported": "{{login}}을(를) 추가했습니다.",
-      "uncollected": "CodeBuddy가 {{login}}(으)로 로그인되어 있지만 이 계정은 아직 목록에 없습니다.",
+      "uncollected": "WorkBuddy Code가 {{login}}(으)로 로그인되어 있지만 이 계정은 아직 목록에 없습니다.",
       "importCurrent": "현재 계정 추가",
-      "unrecognized": "CodeBuddy 로그인 파일의 형식을 인식할 수 없습니다",
+      "unrecognized": "WorkBuddy Code 로그인 파일의 형식을 인식할 수 없습니다",
       "unrecognizedNote": "WorkBuddy가 암호화했을 수 있습니다. CC Switch는 파일을 건드리지 않으며 계정을 전환할 수 없습니다.",
-      "statusLoadFailed": "CodeBuddy 계정을 읽지 못했습니다. 다시 시도하세요.",
-      "empty": "아직 CodeBuddy 계정이 없습니다. 계정 추가를 클릭해 로그인하거나 CodeBuddy에 현재 로그인된 계정을 추가하세요.",
-      "current": "CodeBuddy에서 사용 중",
+      "statusLoadFailed": "WorkBuddy Code 계정을 읽지 못했습니다. 다시 시도하세요.",
+      "empty": "아직 WorkBuddy Code 계정이 없습니다. 계정 추가를 클릭해 로그인하거나 WorkBuddy Code에 현재 로그인된 계정을 추가하세요.",
+      "current": "WorkBuddy Code에서 사용 중",
       "pendingNote": "터미널에서 codebuddy를 열었습니다. 안내에 따라 로그인하세요(로그인 화면이 나타나지 않으면 /login 입력). 완료되면 계정이 여기에 추가됩니다.",
       "reopenTerminal": "터미널 다시 열기",
-      "removeNote": "CC Switch의 사본만 삭제합니다. CodeBuddy는 로그인 상태로 유지됩니다.",
+      "removeNote": "CC Switch의 사본만 삭제합니다. WorkBuddy Code는 로그인 상태로 유지됩니다.",
       "localOnly": "계정 사본은 이 컴퓨터에만 저장되며 클라우드로 동기화되지 않습니다. 다른 컴퓨터에서는 계정을 다시 추가해야 합니다.",
       "quota": {
         "credits": "크레딧",
@@ -5244,7 +5649,7 @@
         "unlimited": "무제한",
         "detail": "{{total}} 크레딧 중 {{remaining}} 남음, {{used}} 사용",
         "usedDetail": "이번 주기에 {{used}} 크레딧 사용",
-        "refreshPending": "CodeBuddy에서 아직 토큰을 갱신하지 않았습니다. 이 계정으로 전환해 한 번 사용한 뒤 다시 확인하세요."
+        "refreshPending": "WorkBuddy Code에서 아직 토큰을 갱신하지 않았습니다. 이 계정으로 전환해 한 번 사용한 뒤 다시 확인하세요."
       }
     },
     "workbuddy": {
@@ -5450,7 +5855,7 @@
   "codebuddy": {
     "empty": {
       "title": "아직 사용자 지정 모델이 없습니다",
-      "description": "CodeBuddy의 공식 모델은 CodeBuddy가 직접 관리합니다. 공식 계정을 전환하려면 해당 계정용 \"CodeBuddy 공식 로그인\" 카드를 만들고 여기에서 추가를 클릭하세요. ~/.codebuddy/models.json에 이미 있는 사용자 지정 모델은 자동으로 여기에 표시됩니다. 오른쪽 위의 + 버튼으로 프리셋 또는 사용자 지정 모델을 추가하세요."
+      "description": "WorkBuddy Code의 공식 모델은 WorkBuddy Code가 직접 관리합니다. 공식 계정을 전환하려면 해당 계정용 \"WorkBuddy Code 공식 로그인\" 카드를 만들고 여기에서 추가를 클릭하세요. ~/.codebuddy/models.json에 이미 있는 사용자 지정 모델은 자동으로 여기에 표시됩니다. 오른쪽 위의 + 버튼으로 프리셋 또는 사용자 지정 모델을 추가하세요."
     },
     "modelsHint": "모델 ID는 models.json에 기록되는 id이자 /model에서 선택하는 이름으로, 보통 엔드포인트의 모델 이름입니다. 추가한 후에는 변경할 수 없습니다. 표시 이름은 위의 이름과 같은 값입니다.",
     "modelIdDuplicate": "이미 사용 중인 모델 ID입니다. 다른 ID를 입력하세요.",
@@ -5460,30 +5865,30 @@
     "apiKeyPlaceholder": "API 키를 입력하거나 ${MY_API_KEY} 형식으로 환경 변수를 참조하세요",
     "maxInputTokens": "최대 입력 토큰",
     "maxOutputTokens": "최대 출력 토큰",
-    "jsonHint": "models.json의 모델 항목 하나입니다(id는 위의 모델 ID에서 가져옵니다). 저장하면 CodeBuddy가 파일을 자동으로 다시 불러옵니다.",
+    "jsonHint": "models.json의 모델 항목 하나입니다(id는 위의 모델 ID에서 가져옵니다). 저장하면 WorkBuddy Code가 파일을 자동으로 다시 불러옵니다.",
     "official": {
-      "presetName": "CodeBuddy 공식 로그인",
+      "presetName": "WorkBuddy Code 공식 로그인",
       "accountDeletedChip": "계정 삭제됨",
       "unbound": "아직 계정을 선택하지 않았습니다. 카드를 편집해 계정을 선택하세요.",
       "statusLoading": "계정을 불러오는 중…",
       "expired": "이 계정의 로그인이 만료되었습니다. 인증 센터에서 다시 로그인한 후 추가하세요.",
       "adding": "추가하는 중…",
-      "added": "{{name}}을(를) 추가했습니다. 이제 CodeBuddy가 이 계정으로 로그인되어 있습니다. 실행 중인 CodeBuddy는 자동으로 전환되며 새 세션도 이 계정을 사용합니다.",
+      "added": "{{name}}을(를) 추가했습니다. 이제 WorkBuddy Code가 이 계정으로 로그인되어 있으며 실행 중인 WorkBuddy Code도 자동으로 전환됩니다. 중국판과 글로벌판 사이를 전환할 때는 먼저 WorkBuddy Code를 종료하세요. 종료하지 않고 전환했다면 종료한 뒤 다른 계정으로 전환했다가 다시 돌아오세요.",
       "addFailed": "추가하지 못했습니다: {{error}}",
-      "switched": "CodeBuddy를 {{name}}(으)로 전환했습니다. 실행 중인 CodeBuddy는 자동으로 전환되며 새 세션도 이 계정을 사용합니다.",
+      "switched": "WorkBuddy Code를 {{name}}(으)로 전환했습니다. 실행 중인 WorkBuddy Code도 자동으로 전환됩니다. 중국판과 글로벌판 사이를 전환할 때는 먼저 WorkBuddy Code를 종료하세요. 종료하지 않고 전환했다면 종료한 뒤 다른 계정으로 전환했다가 다시 돌아오세요.",
       "switchFailed": "전환하지 못했습니다: {{error}}",
-      "removeHint": "CodeBuddy는 한 번에 한 계정만 로그인할 수 있습니다. 전환하려면 다른 공식 카드를 추가하세요.",
+      "removeHint": "WorkBuddy Code는 한 번에 한 계정만 로그인할 수 있습니다. 전환하려면 다른 공식 카드를 추가하세요.",
       "accountRemoved": "이 계정은 인증 센터에서 제거되었습니다",
       "unboundManaged": "연결된 공식 계정이 없습니다. 인증 센터에서 로그인해 주세요"
     },
     "login": {
-      "confirmTitle": "다른 CodeBuddy 계정으로 로그인",
-      "confirmMessage": "CodeBuddy가 {{login}}(으)로 로그인되어 있으며 한 번에 한 계정만 사용할 수 있습니다. 계속하면 먼저 이 계정을 인증 센터에 추가한 다음 CodeBuddy를 잠시 로그아웃하고(로그인 정보는 보존되며 서버에 연결하지 않음), 새 계정에 로그인할 터미널을 엽니다.\n\n이후 로그인을 마칠 때까지 실행 중인 CodeBuddy 세션은 로그아웃 상태로 표시됩니다. 중단하면 클릭 한 번으로 원래 로그인을 복원할 수 있습니다.",
+      "confirmTitle": "다른 WorkBuddy Code 계정으로 로그인",
+      "confirmMessage": "WorkBuddy Code가 {{login}}(으)로 로그인되어 있으며 한 번에 한 계정만 사용할 수 있습니다. 계속하면 먼저 이 계정을 인증 센터에 추가한 다음 WorkBuddy Code를 잠시 로그아웃하고(로그인 정보는 보존되며 서버에 연결하지 않음), 새 계정에 로그인할 터미널을 엽니다.\n\n이후 로그인을 마칠 때까지 실행 중인 WorkBuddy Code 세션은 로그아웃 상태로 표시됩니다. 중단하면 클릭 한 번으로 원래 로그인을 복원할 수 있습니다.",
       "confirm": "로그인 계속",
-      "pendingReplacing": "CodeBuddy를 현재 계정에서 잠시 로그아웃하고 터미널에서 codebuddy를 열었습니다. 안내에 따라 새 계정으로 로그인하세요. 완료되면 여기에 추가됩니다.",
+      "pendingReplacing": "WorkBuddy Code를 현재 계정에서 잠시 로그아웃하고 터미널에서 codebuddy를 열었습니다. 안내에 따라 새 계정으로 로그인하세요. 완료되면 여기에 추가됩니다.",
       "restore": "원래 로그인 복원",
-      "restored": "원래 CodeBuddy 로그인을 복원했습니다.",
-      "restoreFailed": "원래 로그인을 복원하지 못했습니다(CodeBuddy가 로그인 파일을 쓰는 중일 수 있습니다). 인증 센터나 터미널에서 다시 로그인하세요."
+      "restored": "원래 WorkBuddy Code 로그인을 복원했습니다.",
+      "restoreFailed": "원래 로그인을 복원하지 못했습니다(WorkBuddy Code가 로그인 파일을 쓰는 중일 수 있습니다). 인증 센터나 터미널에서 다시 로그인하세요."
     }
   },
   "dsh": {

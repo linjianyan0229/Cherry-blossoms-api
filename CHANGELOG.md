@@ -7,6 +7,22 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.86] - 2027-01-01
+
+### Added / 新增
+
+- Merged 60 upstream commits through `1c0988e99`. Open the annual coding report in Settings → About, resume sessions on Windows, view Grok Build 2.0 sessions and add an MCP server by pasting its URL.
+- 同步上游 60 个提交至 `1c0988e99`。新增年度报告、Windows 会话恢复、Grok Build 2.0 会话查看和粘贴网址添加 MCP 服务。
+- Set a proxy per provider. Concurrent requests, retries, API key quota queries and Codex fingerprint checks use the same proxy priority.
+- 支持单独设置供应商代理。并发转发、重试、多 Key 额度查询和 Codex 指纹检测遵循相同的代理优先级。
+
+### Fixed / 修复
+
+- Corrected Codex model attribution, Qoder cache accounting and precise model pricing. Kept Skill files intact when imports, backups or database writes fail.
+- 修复 Codex 用量归属、Qoder 缓存重复计费和高精度模型价格保存问题。Skill 导入、备份或数据库写入失败时保留原文件。
+
+See [v4.0.86 release notes](docs/release-notes/v4.0.86-zh.md).
+
 ## [4.0.85] - 2026-12-30
 
 ### Changed / 变更

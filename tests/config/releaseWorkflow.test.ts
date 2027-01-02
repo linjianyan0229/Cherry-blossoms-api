@@ -692,7 +692,9 @@ describe("validated release wiring", () => {
     expect(release.on.workflow_dispatch.inputs.macos_runner).toBeUndefined();
     expect(release.jobs["macos-binary"]).toBeUndefined();
     const mac = release.jobs["macos-release"];
-    expect(mac["runs-on"]).toBe("macos-15");
+    expect(mac["runs-on"]).toBe(
+      "${{ needs.release-context.outputs.recovery == 'true' && 'macos-15-intel' || 'macos-15' }}",
+    );
     expect(mac.needs).toEqual(["release-context", "whats-new-check"]);
     const commands = mac.steps.map((step) => step.run).join("\n");
     expect(commands).toContain("tauri build --target aarch64-apple-darwin");

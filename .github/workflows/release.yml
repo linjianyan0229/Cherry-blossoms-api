@@ -569,10 +569,11 @@ jobs:
           echo "Listing bundles in src-tauri/target..."
           find src-tauri/target -maxdepth 4 -type f -name "*.*" 2>/dev/null || true
 
-  # 编译、打包和验签共用一台 Apple Silicon 运行器，避免在步骤间重新排队。
+  # 常规发布使用 Apple Silicon。手动恢复时改用独立的 Intel 运行器池交叉编译，
+  # 两种构建都只生成 aarch64 应用，并在上传前用 lipo 检查架构。
   macos-release:
     name: Build and bundle macOS (Apple Silicon)
-    runs-on: macos-15
+    runs-on: ${{ needs.release-context.outputs.recovery == 'true' && 'macos-15-intel' || 'macos-15' }}
     needs: [release-context, whats-new-check]
     environment: release
     env:

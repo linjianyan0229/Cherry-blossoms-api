@@ -6011,6 +6011,8 @@
     }
   },
   "codexTasks": {
+    "compressToolImages": "壓縮歷史工具圖片",
+    "compressToolImagesHelp": "代理將超過 256 KiB 的歷史工具圖片縮成長邊不超過 1280 像素的預覽。一般對話保留最新工具結果的原圖，產生摘要時也會壓縮這批圖片。使用者附件不變。",
     "image": "Codex 生圖",
     "compact": "獨立壓縮",
     "imageHelp": "生成和編輯圖片時使用所選供應商的 Images 介面。僅影響經過本機代理的請求。",

@@ -9,6 +9,7 @@
 
 pub(super) mod codex_handoff;
 pub(super) mod codex_tasks;
+mod codex_tool_images;
 pub(super) mod image_mcp;
 
 use super::{
@@ -1446,22 +1447,6 @@ async fn handle_responses_for_app(
     let body_bytes = decode_codex_request_body(&mut parts.headers, body_bytes)?;
     let mut body: Value = serde_json::from_slice(&body_bytes)
         .map_err(|e| ProxyError::InvalidRequest(format!("Failed to parse request body: {e}")))?;
-    let preturn_switch = (matches!(app_type, AppType::Codex)
-        && responses_endpoint == ResponsesEndpoint::Responses)
-        .then(|| codex_preturn_reroute::switch_compaction_thread(&body, &parts.headers))
-        .flatten()
-        .map(|thread_id| PreturnSwitchReplay {
-            thread_id,
-            client_model: body
-                .get("model")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string(),
-            method: parts.method.clone(),
-            headers: parts.headers.clone(),
-            extensions: parts.extensions.clone(),
-            bytes: body_bytes.clone(),
-        });
     let identity = matches!(app_type, AppType::Codex)
         .then(|| codex_tasks::Identity::from_request(&parts.headers, &body));
     let compaction = if matches!(app_type, AppType::Codex) {
@@ -1479,6 +1464,33 @@ async fn handle_responses_for_app(
     } else {
         None
     };
+    // Keep the replay bytes and the parsed request in sync, including pre-turn retries.
+    let mut body_bytes = body_bytes;
+    if let Some(who) = &identity {
+        if crate::settings::codex_compress_tool_images() {
+            (body, body_bytes) = state
+                .codex_tasks
+                .image_previews
+                .prepare(body, body_bytes, compaction.is_some() || who.compaction)
+                .await?;
+        }
+    }
+    let preturn_switch = (matches!(app_type, AppType::Codex)
+        && responses_endpoint == ResponsesEndpoint::Responses)
+        .then(|| codex_preturn_reroute::switch_compaction_thread(&body, &parts.headers))
+        .flatten()
+        .map(|thread_id| PreturnSwitchReplay {
+            thread_id,
+            client_model: body
+                .get("model")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string(),
+            method: parts.method.clone(),
+            headers: parts.headers.clone(),
+            extensions: parts.extensions.clone(),
+            bytes: body_bytes.clone(),
+        });
     let redirect = match compaction {
         Some(kind) => compact_target(&state, &body, kind)
             .await
@@ -1487,7 +1499,6 @@ async fn handle_responses_for_app(
     };
     let redirected = redirect.as_ref().map(|(kind, _)| *kind);
     let mut unary_users = None;
-    let mut body_bytes = body_bytes;
     let stack = if let Some((kind, target)) = redirect {
         body["model"] = json!(target.upstream_model);
         if !super::providers::is_codex_official_provider(&target.provider) {

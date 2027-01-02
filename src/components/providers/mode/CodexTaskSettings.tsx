@@ -73,7 +73,29 @@ function modelOptions(provider: Provider | undefined, image: boolean) {
 export function CodexTaskSettings({ providers }: { providers: Provider[] }) {
   const { data: settings } = useSettingsQuery();
   const [saving, setSaving] = useState(false);
+  const { t } = useTranslation();
+  const previewId = useId();
+  const client = useQueryClient();
   if (!settings) return null;
+  const savePatch = async (patch: Partial<Settings>) => {
+    if (saving) return false;
+    setSaving(true);
+    try {
+      // Read on save so each control preserves settings edited elsewhere.
+      await settingsApi.save({ ...(await settingsApi.get()), ...patch });
+      await client.invalidateQueries({ queryKey: ["settings"] });
+      return true;
+    } catch (error) {
+      toast.error(
+        t("mode.stackSettings.saveFailed", {
+          error: extractErrorMessage(error),
+        }),
+      );
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
   const available = providers.filter(
     (p) =>
       !blockedFromRouting("codex", p) &&
@@ -90,9 +112,31 @@ export function CodexTaskSettings({ providers }: { providers: Provider[] }) {
           providers={available}
           settings={settings}
           saving={saving}
-          setSaving={setSaving}
+          savePatch={savePatch}
         />
       ))}
+      <section className="space-y-2 border-b border-border pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor={previewId}
+            className="text-body font-semibold text-fg-1"
+          >
+            {t("codexTasks.compressToolImages")}
+          </label>
+          <Switch
+            id={previewId}
+            aria-describedby={previewId + "-help"}
+            disabled={saving}
+            checked={settings.codexCompressToolImages ?? true}
+            onCheckedChange={(enabled) =>
+              void savePatch({ codexCompressToolImages: enabled })
+            }
+          />
+        </div>
+        <p id={previewId + "-help"} className="text-caption text-fg-2">
+          {t("codexTasks.compressToolImagesHelp")}
+        </p>
+      </section>
     </>
   );
 }
@@ -102,17 +146,16 @@ function TaskFields({
   providers,
   settings,
   saving,
-  setSaving,
+  savePatch,
 }: {
   task: Task;
   providers: Provider[];
   settings: Settings;
   saving: boolean;
-  setSaving: (v: boolean) => void;
+  savePatch: (patch: Partial<Settings>) => Promise<boolean>;
 }) {
   const { t } = useTranslation();
   const id = useId();
-  const client = useQueryClient();
   const image = task === "image";
   const [draft, setDraft] = useState<Draft>();
   const value = draft ?? initial(settings, task);
@@ -127,37 +170,23 @@ function TaskFields({
   const invalid = missing || (active && (image ? invalidTimeout : !model));
   const save = async () => {
     if (saving || invalid) return;
-    setSaving(true);
-    try {
-      // Read on save so editing this field preserves unrelated settings.
-      const current = await settingsApi.get();
-      if (image) {
-        current.codexImageRoute = active
-          ? {
-              providerId: provider?.id,
-              model: model || undefined,
-              size: value.size === AUTO ? undefined : value.size,
-              timeoutSeconds: timeout,
-              fallbackToDefault: value.fallback,
-            }
-          : undefined;
-      } else {
-        current.codexCompactTarget = provider
-          ? { providerId: provider.id, model }
-          : undefined;
-      }
-      await settingsApi.save(current);
-      await client.invalidateQueries({ queryKey: ["settings"] });
-      setDraft(undefined);
-    } catch (error) {
-      toast.error(
-        t("mode.stackSettings.saveFailed", {
-          error: extractErrorMessage(error),
-        }),
-      );
-    } finally {
-      setSaving(false);
+    const patch: Partial<Settings> = {};
+    if (image) {
+      patch.codexImageRoute = active
+        ? {
+            providerId: provider?.id,
+            model: model || undefined,
+            size: value.size === AUTO ? undefined : value.size,
+            timeoutSeconds: timeout,
+            fallbackToDefault: value.fallback,
+          }
+        : undefined;
+    } else {
+      patch.codexCompactTarget = provider
+        ? { providerId: provider.id, model }
+        : undefined;
     }
+    if (await savePatch(patch)) setDraft(undefined);
   };
   return (
     <section className="space-y-2 border-b border-border pb-3">

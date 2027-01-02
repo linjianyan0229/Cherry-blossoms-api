@@ -29,6 +29,7 @@ type CompactKey = (Caller, String, String, String);
 
 #[derive(Default)]
 pub(crate) struct TaskState {
+    pub(super) image_previews: super::codex_tool_images::PreviewCache,
     turns: Mutex<IndexMap<RouteKey, TurnBinding>>,
     failures: Mutex<IndexMap<CompactKey, (Instant, u8)>>,
 }

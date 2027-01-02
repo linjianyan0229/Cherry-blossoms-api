@@ -6051,6 +6051,8 @@
     }
   },
   "codexTasks": {
+    "compressToolImages": "Comprimir imagens de resultados anteriores",
+    "compressToolImagesHelp": "O proxy reduz imagens de ferramentas com mais de 256 KiB para até 1280 px no lado maior. A conversa mantém a resolução dos resultados mais recentes. Ao gerar resumos, o proxy também comprime esses resultados. Os anexos do usuário permanecem intactos.",
     "image": "Geração de imagens do Codex",
     "compact": "Compactação independente",
     "imageHelp": "Gere e edite imagens com a API Images do provedor selecionado pelo proxy local.",

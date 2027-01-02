@@ -6011,6 +6011,8 @@
     }
   },
   "codexTasks": {
+    "compressToolImages": "压缩历史工具图片",
+    "compressToolImagesHelp": "代理将超过 256 KiB 的历史工具图片缩为最长边 1280 像素以内的预览。普通对话保留最新工具结果的原图，生成摘要时也压缩这批图片。用户附件不变。",
     "image": "Codex 生图",
     "compact": "独立压缩",
     "imageHelp": "生成和编辑图片时使用所选供应商的 Images 接口。仅影响经过本地代理的请求。",

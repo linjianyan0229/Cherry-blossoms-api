@@ -690,6 +690,9 @@ pub struct AppSettings {
     pub codex_compact_target: Option<CodexCompactTarget>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codex_image_route: Option<CodexImageRoute>,
+    /// 在转发副本中缩小历史工具图片。保留用户附件和当前看图结果。
+    #[serde(default = "default_true")]
+    pub codex_compress_tool_images: bool,
     /// 聚合目录的全局压缩阈值（token）。小窗口模型在写入时向下钳制。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codex_stack_compact_threshold: Option<u64>,
@@ -968,6 +971,7 @@ impl Default for AppSettings {
             codex_stack_compact_model: None,
             codex_compact_target: None,
             codex_image_route: None,
+            codex_compress_tool_images: true,
             codex_stack_compact_threshold: None,
             failover_confirmed: None,
             first_run_notice_confirmed: None,
@@ -1978,6 +1982,10 @@ pub fn codex_image_route() -> Option<CodexImageRoute> {
     read_settings().codex_image_route.clone()
 }
 
+pub fn codex_compress_tool_images() -> bool {
+    read_settings().codex_compress_tool_images
+}
+
 // ===== 当前供应商管理函数 =====
 
 /// 获取指定应用类型的当前供应商 ID（从本地 settings 读取）
@@ -2408,6 +2416,21 @@ mod tests {
 
         let saved = serde_json::to_value(&settings).expect("serialize");
         assert_eq!(saved["preset"], "s3-minio");
+    }
+
+    #[test]
+    fn codex_tool_image_previews_default_on_and_remember_opt_out() {
+        let old: AppSettings = serde_json::from_value(serde_json::json!({})).unwrap();
+        assert!(old.codex_compress_tool_images);
+        assert!(AppSettings::default().codex_compress_tool_images);
+        let off: AppSettings =
+            serde_json::from_value(serde_json::json!({ "codexCompressToolImages": false }))
+                .unwrap();
+        assert!(!off.codex_compress_tool_images);
+        assert_eq!(
+            serde_json::to_value(off).unwrap()["codexCompressToolImages"],
+            false
+        );
     }
 
     #[test]

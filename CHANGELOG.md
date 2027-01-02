@@ -7,6 +7,13 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.88] - 2027-01-02
+
+### Added / 新增
+
+- Codex 路由和聚合设置新增「压缩历史工具图片」，默认开启。代理转发请求时，会尝试将历史工具结果中超过 256 KiB 的静态图片替换为预览。普通对话保留最新工具结果的原图，生成摘要时也会压缩这些图片。用户附件和本地文件保持不变。
+- Codex routing and aggregation settings now share a switch to compress images in past tool results. By default, the proxy uses previews for supported static images over 256 KiB. Chat keeps the latest tool results at full resolution. Summaries can use previews for those results too. User attachments and local files stay unchanged.
+
 ## [4.0.87] - 2027-01-01
 
 ### Fixed / 修复

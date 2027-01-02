@@ -1,0 +1,13 @@
+{
+  "version": "4.0.88",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.88",
+  "items": [
+    {
+      "type": "new",
+      "zh": "Codex 默认压缩历史工具图片，减少长对话和生成摘要时的请求体积",
+      "zh-TW": "Codex 預設壓縮過往工具回傳的圖片，減少長對話和產生摘要時的請求大小",
+      "en": "Codex now compresses past tool images by default to reduce request sizes in long chats and summaries",
+      "ja": "Codex は過去のツール画像を既定で圧縮し、長い会話や要約の送信量を抑えます"
+    }
+  ]
+}

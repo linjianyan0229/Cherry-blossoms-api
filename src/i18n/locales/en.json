@@ -6011,6 +6011,8 @@
     }
   },
   "codexTasks": {
+    "compressToolImages": "Compress images in past tool results",
+    "compressToolImagesHelp": "The proxy makes previews up to 1280 px for tool images over 256 KiB. Chat keeps the latest results at full resolution. Summaries also use previews for those results. User attachments stay unchanged.",
     "image": "Codex image generation",
     "compact": "Independent compaction",
     "imageHelp": "Generate and edit images with the selected provider’s Images API. Applies through the local proxy only.",

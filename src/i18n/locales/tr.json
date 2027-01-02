@@ -6011,6 +6011,8 @@
     }
   },
   "codexTasks": {
+    "compressToolImages": "Önceki araç sonuçlarındaki görselleri sıkıştır",
+    "compressToolImagesHelp": "Proxy, 256 KiB üzerindeki araç görsellerinin uzun kenarını en fazla 1280 piksele indirir. En son sonuçlar sohbette özgün boyutunu korur, özetleme sırasında ise sıkıştırılır. Kullanıcı ekleri değişmez.",
     "image": "Codex görsel üretimi",
     "compact": "Bağımsız sıkıştırma",
     "imageHelp": "Seçilen sağlayıcının Images API’si ile görsel oluşturun ve düzenleyin. Yalnızca yerel vekil üzerinden geçerlidir.",

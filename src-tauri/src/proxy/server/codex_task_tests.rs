@@ -151,6 +151,49 @@ x-tenant = "independent"
         response.text().await
     );
     assert_eq!(seen.lock().await.pop().unwrap().0, "/chat/v1/responses");
+
+    // Exercise the outgoing wire copy and the live opt-out against the same proxy.
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    use image::{
+        codecs::png::{CompressionType, FilterType, PngEncoder},
+        ExtendedColorType, ImageEncoder,
+    };
+    let mut png = vec![];
+    PngEncoder::new_with_quality(
+        &mut png,
+        CompressionType::Uncompressed,
+        FilterType::NoFilter,
+    )
+    .write_image(
+        &[42, 83, 160].repeat(400 * 240),
+        400,
+        240,
+        ExtendedColorType::Rgb8,
+    )
+    .unwrap();
+    let original = format!("data:image/png;base64,{}", STANDARD.encode(png));
+    let mut history = json!({"model":"chat-model","input":[
+        {"type":"function_call","name":"inspect","arguments":"{}","call_id":"a"},
+        {"type":"function_call_output","call_id":"a","output":[
+            {"type":"input_image","image_url":original}
+        ]},
+        {"role":"user","content":"continue"}
+    ]});
+    for enabled in [false, true] {
+        settings.codex_compress_tool_images = enabled;
+        crate::settings::update_settings(settings.clone()).unwrap();
+        let result = send("responses", &history).send().await.unwrap();
+        assert!(result.status().is_success());
+        let (_, _, sent) = seen.lock().await.pop().unwrap();
+        let image = sent["input"][1]["output"][0]["image_url"].as_str().unwrap();
+        if enabled {
+            assert!(image.starts_with("data:image/jpeg;base64,") && image.len() < original.len());
+        } else {
+            assert!(image == original);
+        }
+    }
+    // The latest result is still previewed for an independent summary.
+    history["input"].as_array_mut().unwrap().pop();
     for (path, key, size) in [
         ("generations", "art-key", "auto"),
         ("edits", "art-other", "1024x1024"),
@@ -176,7 +219,7 @@ x-tenant = "independent"
         );
     }
     for key in ["notes-key", "notes-other"] {
-        let response = send("responses/compact", &chat).send().await.unwrap();
+        let response = send("responses/compact", &history).send().await.unwrap();
         let output: Value = response.json().await.unwrap();
         assert_eq!(output["object"], "response.compaction", "{output}");
         let mut calls = seen.lock().await;
@@ -185,6 +228,10 @@ x-tenant = "independent"
         assert_eq!(url, "/notes/v1/responses");
         assert_eq!(auth, format!("Bearer {key}"));
         assert_eq!(sent["model"], "brief");
+        assert!(sent["input"][1]["output"][0]["image_url"]
+            .as_str()
+            .unwrap()
+            .starts_with("data:image/jpeg;base64,"));
     }
     for last in [
         json!({"type":"compaction_trigger"}),

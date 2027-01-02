@@ -1,6 +1,6 @@
 [package]
 name = "cc-switch"
-version = "4.0.87"
+version = "4.0.88"
 description = "All-in-One Assistant for Claude Code, Codex, Gemini CLI & more AI coding tools"
 authors = ["Jason Young"]
 license = "MIT"
@@ -83,6 +83,8 @@ tempfile = "3"
 url = "2.5"
 auto-launch = "0.5"
 base64 = "0.22"
+# 本地生成 Codex 工具图片预览，不启用 image 的默认编解码器集合。
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 # 校验自定义供应商图标；tauri 经 image 已依赖同一版本，不增加编译量
 png = "0.18"
 rusqlite = { version = "0.31", features = ["bundled", "backup", "hooks"] }

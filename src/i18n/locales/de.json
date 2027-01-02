@@ -6011,6 +6011,8 @@
     }
   },
   "codexTasks": {
+    "compressToolImages": "Bilder früherer Werkzeugergebnisse komprimieren",
+    "compressToolImagesHelp": "Der Proxy erstellt für Werkzeugbilder über 256 KiB Vorschauen mit maximal 1280 Pixeln Kantenlänge. Die neuesten Ergebnisse bleiben im Chat in voller Auflösung und werden für Zusammenfassungen verkleinert. Anhänge bleiben unverändert.",
     "image": "Codex-Bilderzeugung",
     "compact": "Separate Komprimierung",
     "imageHelp": "Bilder über die Images-API des gewählten Anbieters erstellen und bearbeiten. Gilt nur über den lokalen Proxy.",

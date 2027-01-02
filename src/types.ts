@@ -653,6 +653,8 @@ export interface Settings {
   // Live compaction target (native slug or ccs-<key>/<model>). Unset follows the session.
   codexStackCompactModel?: string;
   codexCompactTarget?: { providerId: string; model: string };
+  /** Use smaller previews for inline images in past Codex tool results. Defaults to true. */
+  codexCompressToolImages?: boolean;
   codexImageRoute?: {
     /** Omitted when following the provider of the current Codex turn. */
     providerId?: string;

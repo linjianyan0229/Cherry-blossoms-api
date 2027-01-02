@@ -112,6 +112,26 @@ beforeEach(() => {
 });
 
 describe("StackSettingsSheet", () => {
+  it("enables tool image previews by default and toggles them independently of summary routing", async () => {
+    const user = userEvent.setup();
+    const target = { providerId: "relay", model: "brief" };
+    renderSheet({ codexCompactTarget: target });
+    const toggle = await screen.findByRole("switch", {
+      name: "codexTasks.compressToolImages",
+    });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    await waitFor(() => expect(toggle).not.toBeChecked());
+    expect(saved.at(-1)).toMatchObject({
+      codexCompressToolImages: false,
+      codexCompactTarget: target,
+    });
+    await waitFor(() => expect(toggle).toBeEnabled());
+    await user.click(toggle);
+    await waitFor(() => expect(toggle).toBeChecked());
+    expect(saved.at(-1)?.codexCompressToolImages).toBe(true);
+  });
+
   it("sets and clears independent image and summary routes without changing the stack defaults", async () => {
     const user = userEvent.setup();
     renderSheet({ codexStackCompactModel: "relay-mini" });

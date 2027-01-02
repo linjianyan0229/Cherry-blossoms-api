@@ -3,6 +3,7 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "@/lib/toast";
 import { promptsApi, type Prompt, type AppId } from "@/lib/api";
+import { extractErrorMessage } from "@/utils/errorUtils";
 
 const EMPTY_PROMPTS: Record<string, Prompt> = {};
 
@@ -130,7 +131,9 @@ export function usePromptActions(
         }
         return refreshed;
       } catch (error) {
-        toast.error(t("prompts.saveFailed"));
+        toast.error(t("prompts.saveFailed"), {
+          description: extractErrorMessage(error) || undefined,
+        });
         throw error;
       }
     },
@@ -154,32 +157,6 @@ export function usePromptActions(
         return refreshed;
       } catch (error) {
         toast.error(t("prompts.deleteFailed"));
-        throw error;
-      }
-    },
-    [appId, notify, reload, t, updatePromptsForApp],
-  );
-
-  const enablePrompt = useCallback(
-    async (id: string) => {
-      try {
-        await promptsApi.enablePrompt(appId, id);
-        updatePromptsForApp(appId, (current) =>
-          Object.fromEntries(
-            Object.entries(current).map(([key, prompt]) => [
-              key,
-              { ...prompt, enabled: key === id },
-            ]),
-          ),
-        );
-        const refreshed =
-          currentAppIdRef.current === appId ? await reload() : false;
-        if (notify) {
-          toast.success(t("prompts.enableSuccess"), { closeButton: true });
-        }
-        return refreshed;
-      } catch (error) {
-        toast.error(t("prompts.enableFailed"));
         throw error;
       }
     },
@@ -222,6 +199,7 @@ export function usePromptActions(
         } catch (error) {
           toast.error(
             enabled ? t("prompts.enableFailed") : t("prompts.disableFailed"),
+            { description: extractErrorMessage(error) || undefined },
           );
           throw error;
         } finally {
@@ -279,6 +257,7 @@ export function usePromptActions(
         }
         toast.error(
           enabled ? t("prompts.enableFailed") : t("prompts.disableFailed"),
+          { description: extractErrorMessage(error) || undefined },
         );
         throw error;
       }
@@ -318,7 +297,6 @@ export function usePromptActions(
     reload,
     savePrompt,
     deletePrompt,
-    enablePrompt,
     toggleEnabled,
     importFromFile,
     getLatestPrompts,

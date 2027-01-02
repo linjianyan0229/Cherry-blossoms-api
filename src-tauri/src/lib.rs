@@ -41,6 +41,8 @@ mod lightweight;
 #[cfg(target_os = "linux")]
 mod linux_fix;
 #[cfg(target_os = "linux")]
+mod linux_input_method;
+#[cfg(target_os = "linux")]
 mod linux_rendering;
 #[cfg(target_os = "linux")]
 mod linux_rpm_update;
@@ -495,6 +497,8 @@ pub fn run() {
     // WebKit caches its process-wide renderer settings before creating the first view.
     #[cfg(target_os = "linux")]
     let rendering = linux_rendering::configure_environment();
+    #[cfg(target_os = "linux")]
+    linux_input_method::use_host_module_cache();
 
     // 设置 panic hook，在应用崩溃时记录日志到 <app_config_dir>/crash.log（默认 ~/.cc-switch/crash.log）
     panic_hook::setup_panic_hook();
@@ -616,6 +620,9 @@ pub fn run() {
         .plugin(window_state.build())
         .setup(|app| {
             let _ = rustls::crypto::ring::default_provider().install_default();
+
+            #[cfg(target_os = "linux")]
+            linux_input_method::avoid_xim_locale_default();
 
             #[cfg(unix)]
             crate::config::ensure_private_default_app_config_dir(
@@ -1630,6 +1637,12 @@ pub fn run() {
             commands::enable_prompt,
             commands::import_prompt_from_file,
             commands::get_current_prompt_file_content,
+            commands::get_shared_prompts,
+            commands::upsert_shared_prompt,
+            commands::delete_shared_prompt,
+            commands::get_shared_prompt_issues,
+            commands::keep_shared_prompt_edit,
+            commands::discard_shared_prompt_edit,
             commands::get_prompt_file_location,
             commands::open_prompt_folder,
             commands::get_pi_prompt_file,
@@ -1665,6 +1678,7 @@ pub fn run() {
             // Fetch OpenAI-compatible and Anthropic model lists. Response data structure:
             // data[].id, data[]?.owned_by. Special: supports Zhipu OpenAI Responses models[].slug.
             commands::fetch_models_for_config,
+            commands::probe_codex_remote_model_catalog,
             commands::get_agy_models,
             commands::get_opencode_models,
             // ours: endpoint speed test + custom endpoint management
@@ -1763,7 +1777,6 @@ pub fn run() {
             tray_panel::tray_panel_hide,
             tray_panel::tray_panel_action,
             tray::tray_app_page_seen,
-            commands::exit_proxy_apps_in_mode,
             commands::get_proxy_status,
             // Global & Per-App Config
             commands::get_global_proxy_config,

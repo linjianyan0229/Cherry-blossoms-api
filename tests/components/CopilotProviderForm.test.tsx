@@ -1,16 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CopilotProviderForm } from "@/components/providers/forms/CopilotProviderForm";
 import type { ProviderCategory } from "@/types";
 import { createTestQueryClient } from "../utils/testQueryClient";
 import { expectSaveBlocked } from "../utils/saveBlocked";
 
 const fetchModels = vi.hoisted(() => vi.fn());
-
-beforeAll(() => {
-  Element.prototype.scrollIntoView ??= vi.fn();
-});
 
 vi.mock("@/lib/api/model-fetch", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api/model-fetch")>()),
@@ -118,6 +114,16 @@ describe("CopilotProviderForm", () => {
     expect(
       screen.getByRole("combobox", { name: "copilot.form.apiFormat" }),
     ).toHaveTextContent("OpenAI Chat Completions");
+  });
+
+  it("keeps a provider type added in Copilot itself", async () => {
+    const google = { ...byok, provider: { ...byok.provider, type: "google" } };
+    const submit = setup(google);
+    expect(
+      screen.getByRole("combobox", { name: "copilot.form.apiFormat" }),
+    ).toHaveTextContent("google");
+    const values = await save(submit);
+    expect(JSON.parse(values.settingsConfig)).toEqual(google);
   });
 
   it("keeps the card reasoning effort out of the provider entry", async () => {

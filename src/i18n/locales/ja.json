@@ -26,7 +26,6 @@
     "view": "表示",
     "back": "戻る",
     "refresh": "更新",
-    "all": "すべて",
     "bulkToggleFailed": "{{count}} 件の更新に失敗しました",
     "reset": "リセット",
     "actions": "操作",
@@ -171,7 +170,6 @@
     "importFromClaude": "Claude Code の既存プロバイダーをインポート",
     "importCurrentDescription": "現在使用中の設定をデフォルトプロバイダーとしてインポート",
     "directProviderHint": "ルーティングを終了するとこのプロバイダに戻ります",
-    "stackBadge": "集約",
     "stackBadgeNoModels": "モデルが設定されていないため、モデル選択には表示されません",
     "stackSaved": "保存しました。{{client}} を再起動すると反映されます",
     "stackSavedLive": "保存しました。{{client}} にすぐ反映されます",
@@ -299,12 +297,6 @@
         "reauthBadge": "再ログインが必要"
       },
       "claudeAccount": {
-        "default": "Claude Code のログインに追従",
-        "defaultDescription": "Claude Code で現在ログイン中のアカウントに追従します",
-        "manage": "Claude アカウントを追加または管理",
-        "helpTerminal": "設定で Claude の設定フォルダーが上書きされているため、このカードに切り替えても Claude Code のログインは変わりません。選んだアカウントはカードの「ターミナルを開く」から使ってください。",
-        "helpWsl": "Claude の設定フォルダーが WSL にあるため、Claude アカウントにはまだ対応していません。このカードに切り替えても Claude Code のログインは変わりません。",
-        "help": "このカードに切り替えると、実行中のセッションも含めて Claude Code のログインがすぐに選んだアカウントに変わります。複数のアカウントを同時に使うには、カードの「ターミナルを開く」を使ってください。",
         "claudeAccount": "Claude アカウント",
         "terminalHint": "ターミナルを開いて使用",
         "wslHint": "WSL は未対応",
@@ -401,6 +393,7 @@
     "providerAdded": "プロバイダーを追加しました",
     "officialProviderExists": "この公式プロバイダーは既に存在します。再度追加する必要はありません",
     "switchSuccess": "切り替え成功！",
+    "claudeOpenSessionsHint": "開いているセッションでは /model でモデルを選び直してください。401 が出たら、もう一度送信してください。",
     "codexRestartRequired": "切り替えました。反映するにはクライアントを再起動してください",
     "geminiRestartRequired": "切り替えました。反映するには Gemini CLI を再起動してください",
     "grokBuildRestartRequired": "切り替えました。反映するには Grok Build CLI を再起動してください",
@@ -475,7 +468,7 @@
     },
     "unifyCodexHistory": {
       "title": "Codex セッション履歴を統一",
-      "message": "オンにすると、公式サブスクリプションが共有の custom プロバイダー ID で動作し、公式とサードパーティのセッションが同じグループにまとまります。公式とサードパーティを切り替えると、どちらの古いセッションも切り替え後のプロバイダーで続きます。\n\n既存の公式セッションを移行することもできます。移行を選ぶと、以後は起動のたびに公式グループに残ったセッションも移行します（移行前に ~/.cc-switch/backups へ自動バックアップし、オフにする際に復元を選べます）。移行しないセッションは、再開すると引き続き公式サブスクリプションを使います。移行後は Codex を再起動してください。\n\n注意：プロバイダーをまたいで古いセッションを再開すると、相手のバックエンドが encrypted_content の推論内容を復号できず失敗する場合があります。",
+      "message": "オンにすると、公式サブスクリプションが共有の custom プロバイダー ID で動作し、公式とサードパーティのセッションが同じグループにまとまります。公式とサードパーティを切り替えると、どちらの古いセッションも切り替え後のプロバイダーで続きます。\n\n既存の公式セッションを移行することもできます。移行を選ぶと、以後は起動のたびに公式グループに残ったセッションも移行します（移行前に ~/.cc-switch/backups へ自動バックアップし、オフにする際に復元を選べます）。移行しないセッションは、再開すると引き続き公式サブスクリプションを使います。移行後は Codex を再起動してください。\n\n注意：プロバイダーをまたいで古いセッションを再開すると、相手のバックエンドが encrypted_content の推論内容を復号できず失敗する場合があります。また、このグループのセッションでは、Codex デスクトップ版の「次のメッセージの予測」が表示されません。",
       "migrateExisting": "既存の公式セッション履歴も移行する",
       "confirm": "理解しました、オンにする"
     },
@@ -1369,23 +1362,6 @@
       "stackNeedsRouting": "先に「ルーティング」をオンにしてください。"
     }
   },
-  "apps": {
-    "claude": "Claude",
-    "claude-desktop": "Claude Desktop",
-    "codex": "Codex",
-    "gemini": "Gemini",
-    "grokbuild": "Grok Build",
-    "opencode": "OpenCode",
-    "openclaw": "OpenClaw",
-    "hermes": "Hermes",
-    "pi": "Pi",
-    "mcode": "MiniMax Code",
-    "workbuddy": "WorkBuddy",
-    "agy": "Antigravity",
-    "copilot": "Copilot CLI",
-    "omp": "Oh My Pi",
-    "stepcode": "Step Code"
-  },
   "mcode": {
     "empty": {
       "title": "カスタムプロバイダーはまだありません",
@@ -1403,6 +1379,7 @@
       "providerKeyLockedHint": "キーは models.json のエントリに記録されるため、作成後は変更できません。",
       "url": "リクエスト URL",
       "urlHint": "完全なパスを入力します。通常は /chat/completions で終わります。",
+      "urlResponsesHint": "ベース URL を入力します。通常は /v1 で終わります。/responses は WorkBuddy が自動で付けます。",
       "vendor": "ベンダー表示名",
       "modelsHint": "モデルを 1 つ以上追加してください。モデル ID はそのまま API に送られます。WorkBuddy は現在、同じモデルを複数回追加できないため、1 つのモデル ID は 1 枚のカードにしか入れられません。名前を空にすると、WorkBuddy のメニューには「ベンダー表示名:モデル ID」と表示されます。",
       "maxInputTokens": "最大入力トークン",
@@ -1514,6 +1491,9 @@
     "current": {
       "readFailed": "Pi のプロバイダー設定を読み込めません",
       "stateUnavailableHint": "CC Switch が Pi のプロバイダー設定を読み込むまで、プロバイダーの変更は無効です。"
+    },
+    "login": {
+      "managedHint": "Pi の /login で管理されています。変更するには Pi で /login または /logout を使用してください。"
     },
     "prompts": {
       "globalTab": "ライブラリ",
@@ -1917,7 +1897,6 @@
       "scope": "ここには {{section}} ノードだけを書けます。プロバイダーキーは上の欄で変更してください。",
       "schema": "型が正しくない項目があります。上のフォームと照らし合わせて確認してください。"
     },
-    "websiteUrl": "Web サイト URL",
     "websiteUrlPlaceholder": "https://example.com（任意）",
     "apiEndpoint": "API エンドポイント",
     "apiEndpointPlaceholder": "https://your-api-endpoint.com",
@@ -2033,7 +2012,7 @@
     "authField": "認証フィールド",
     "authFieldAuthToken": "ANTHROPIC_AUTH_TOKEN（デフォルト）",
     "authFieldApiKey": "ANTHROPIC_API_KEY",
-    "authFieldHint": "直結では settings.json に書き込む変数名です。ルーティング経由では AUTH_TOKEN は Bearer、API_KEY は x-api-key として上流へ送られます。",
+    "authFieldHint": "直結では settings.json に書き込む変数名です。ルーティング経由では AUTH_TOKEN は Bearer、API_KEY は x-api-key として上流へ送られます。キーが正しいのに直結で 401 が返る場合は、ANTHROPIC_API_KEY に切り替えてください。",
     "apiHintResponses": "💡 OpenAI Responses API 互換サービスのエンドポイントを入力してください。末尾にスラッシュを付けないでください",
     "modelPlaceholder": "",
     "modelMappingLabel": "モデルマッピング",
@@ -2202,13 +2181,13 @@
     "terminalNeedsAdd": "ターミナルでモデルを選べるよう、先にこのプロバイダーを Copilot に追加してください。"
   },
   "codexOauth": {
+    "retiredModels": "ChatGPT アカウントでは {{models}} を使えなくなりました",
+    "replaceRetiredModels": "新しいモデルに変更",
     "loginRequired": "先に ChatGPT にログインしてください",
     "statusLoading": "アカウント状態を読み込み中...",
     "statusLoadFailed": "ChatGPT のアカウント状態を読み込めませんでした。再試行してください。",
     "selectAccount": "アカウントを選択",
     "accountToUse": "使用するアカウント",
-    "selectAccountPlaceholder": "ChatGPT アカウントを選択",
-    "officialAccountPlaceholder": "ログイン方法を選択",
     "addOrManageAccounts": "ChatGPT アカウントを追加または管理",
     "useDefaultAccount": "デフォルトアカウントを使用",
     "reauthBadge": "再ログインが必要",
@@ -2355,6 +2334,12 @@
     "modelListDefaultHelp": "これらのモデルは Codex の /model に表示され、先頭の行がデフォルトモデルです。公式 GPT モデル名の行は公式エントリから生成されるため、表示名・ウィンドウ・思考レベルは反映されません。",
     "addCatalogModel": "手動で追加",
     "modelListTitle": "モデル一覧",
+    "useRemoteCatalogUrlLabel": "直接接続では Codex がモデル一覧を自動更新",
+    "useRemoteCatalogUrlHint": "オンにすると、下の一覧はルーティングと集約でのみ使われます。",
+    "remoteCatalogChecking": "このプロバイダーが対応しているか確認しています…",
+    "remoteCatalogUnsupported": "このプロバイダーは Codex で使えるモデル一覧を提供していません。",
+    "remoteCatalogAuthFailed": "API キーが無効か権限がないため、対応しているか確認できません。",
+    "remoteCatalogUnreachable": "このプロバイダーに接続できません。しばらくしてからもう一度お試しください。",
     "stackModelDefaultHelp": "これらのモデルは Codex の /model に表示され、選ぶとこのプロバイダーへ直接送られます。先頭の行がデフォルトモデルで、このプロバイダーがデフォルトのとき使われます。",
     "defaultModelNotInList": "デフォルトモデル {{model}} は一覧にありません。Codex は既定でこれをリクエストしますが、/model には表示されません。",
     "addToModelList": "一覧に追加",
@@ -2638,8 +2623,6 @@
     "endTime": "終了時刻",
     "liveEndTime": "終了時刻を現在時刻に追従",
     "liveEndTimeNow": "現在",
-    "input": "Input",
-    "output": "Output",
     "cacheWrite": "作成",
     "cacheWriteNotReported": "Gemini と Grok Build はキャッシュ作成を報告せず、キャッシュヒットのみ報告します",
     "cacheWritePartial": "一部のプロトコル（Geminiなど）はキャッシュ作成を報告しないため、値は不完全な可能性があります",
@@ -2783,7 +2766,7 @@
     },
     "heatmap": {
       "title": "使用量ヒートマップ",
-      "help": "1 マスが 1 日の使用量で、既定では過去 53 週間を表示します。展開すると 53 週間ずつさかのぼり、色の濃さは期間をまたいで比較できます。Shift+クリックで範囲を選択できます。",
+      "help": "1 マスが 1 日の使用量で、既定では過去 53 週間を表示します。展開すると 53 週間ずつさかのぼり、色の濃さは期間をまたいで比較できます。Shift+クリックで範囲を選択できます。モデル別・アプリ別では、その日に最も割合の大きい項目の色で表示します。",
       "spanSummary": "{{tokens}} トークン · {{requests}} リクエスト · {{cost}}",
       "showMore": "もっと見る",
       "showLess": "折りたたむ",
@@ -2805,6 +2788,12 @@
       "cost": "コスト",
       "requestsLegend": "リクエスト数",
       "titleMetric": "{{metric}} · {{granularity}}",
+      "breakdown": "トレンドの内訳",
+      "total": "合計",
+      "byModel": "モデル別",
+      "unknownModel": "不明なモデル",
+      "otherModels": "その他のモデル",
+      "byApp": "アプリ別",
       "hourly": "1 時間ごと",
       "daily": "1 日ごと"
     },
@@ -3208,6 +3197,8 @@
         "makePoster": "ポスターを作成",
         "poster": "ポスター",
         "loading": "1 年分の使用量を集計中…",
+        "loadingActivity": "コマンドとコミットの回数を集計中。初回は少し時間がかかります…",
+        "activityPending": "コマンドとコミットの回数を集計中。バッジとレベルはまもなく更新されます",
         "emptyTitle": "{{year}} 年の使用記録はありません",
         "emptyDescription": "CC Switch がセッションやルーティングのリクエストを記録すると、ここにまとめが表示されます。",
         "errorTitle": "年間レポートを読み込めませんでした",
@@ -3423,7 +3414,6 @@
     "officialSubscriptionHint": "ローカル CLI の OAuth 認証情報を読み取り、公式 API でサブスクリプション枠を照会します。",
     "officialSubscriptionHintAgy": "agy 組み込みの /usage コマンドを実行して、ログイン中のアカウントの枠を照会します。ログイン認証情報は読み取りません。1 回の照会に約 10 秒かかります。",
     "resetDate": "リセット日",
-    "premiumRequests": "Credits",
     "credentialsConfig": "認証情報",
     "credentialsHint": "空欄の場合はプロバイダー設定を使用",
     "optional": "オプション",
@@ -3501,16 +3491,13 @@
     "quit": "終了"
   },
   "errors": {
-    "usage_query_failed": "利用状況の取得に失敗しました",
     "configLoadFailedTitle": "設定の読み込みに失敗しました",
     "configLoadFailedMessage": "設定ファイルを読み込めません:\n{{path}}\n\nエラー詳細:\n{{detail}}\n\nファイルや権限を確認するか、同じディレクトリの backups フォルダ内のバックアップから復元してください。\n\nアプリを終了して修正してください。",
     "frontendCrashTitle": "画面で問題が発生しました",
     "frontendCrashMessage": "エラー情報をアプリ診断ログに保存しようとしました。画面を再読み込みし、問題が続く場合は Issue にログを添付してください。",
     "reloadInterface": "画面を再読み込み"
   },
-  "presetSelector": {
-    "custom": "カスタム"
-  },
+  "presetSelector": {},
   "mcp": {
     "unifiedPanel": {
       "searchAriaLabel": "管理中の MCP サーバーを検索"
@@ -3643,6 +3630,34 @@
       "go": "{{count}} 個のアプリにコピー",
       "goNone": "コピー",
       "failed": "{{apps}} にコピーできませんでした"
+    },
+    "shared": {
+      "title": "共通",
+      "noun": "共通プロンプト",
+      "helpTitle": "共通プロンプトのしくみ",
+      "helpText": "共通プロンプトを一度書き、使うアプリにチェックを付けます。本文は各アプリのプロンプトファイルの先頭か末尾に入り、アプリ自身の有効なプロンプトはそのまま残ります。変更を保存すると、チェックしたすべてのアプリが更新されます。",
+      "add": "共通プロンプトを追加",
+      "editTitle": "共通プロンプトを編集",
+      "formDescription": "共通プロンプトの名前、位置、本文",
+      "position": "ファイル内の位置",
+      "start": "先頭に追加",
+      "end": "末尾に追加",
+      "contentPlaceholder": "複数のアプリに守らせる指示（Markdown）…",
+      "contentRequired": "本文を入力してください",
+      "nameTaken": "同じ名前の共通プロンプトがあります",
+      "saveAndUpdate": "保存して {{count}} 個のアプリを更新",
+      "listLabel": "アプリごとの共通プロンプト",
+      "emptyTitle": "共通プロンプトはまだありません",
+      "emptyBody": "複数のアプリで守るルールを一度だけ書き、使うアプリにチェックを付けてください。",
+      "deleteAria": "{{name}} を削除",
+      "startHint": "先頭に追加：{{names}}",
+      "endHint": "末尾に追加：{{names}}",
+      "editedTitle": "{{app}} のファイルの「{{name}}」が CC Switch の外で変更されています",
+      "editedBody": "外部の変更を残すと、共通プロンプトとチェックしたすべてのアプリが更新されます。復元すると、保存済みの本文をこのファイルに書き戻します。",
+      "restore": "復元",
+      "damagedTitle": "{{app}} のファイルで共通プロンプトの目印が壊れています",
+      "damagedBody": "cc-switch:shared を含むコメント行を直すか削除するまで、CC Switch はこのファイルを変更しません。",
+      "disabledToast": "「{{name}}」を無効にしました。{{path}} には共通プロンプトだけが残っています"
     },
     "listSeparator": "、",
     "undo": "元に戻す",
@@ -3806,7 +3821,6 @@
       "runtimeSection": "ランタイムパラメータ",
       "workspace": "ワークスペースパス",
       "timeout": "タイムアウト（秒）",
-      "contextTokens": "コンテキストトークン数",
       "maxConcurrent": "最大同時実行数",
       "legacyTimeoutTitle": "旧タイムアウト設定を検出しました",
       "legacyTimeoutDescription": "この設定ではまだ agents.defaults.timeout を使用しています。ここで保存すると timeoutSeconds に移行されます。",
@@ -3817,6 +3831,7 @@
       "title": "OpenClaw 設定の警告を検出しました",
       "invalidToolsProfile": "tools.profile に未対応の値が設定されています。OpenClaw が現在サポートしているのは minimal、coding、messaging、full です。",
       "legacyTimeout": "agents.defaults.timeout は非推奨です。Agents パネルを保存すると timeoutSeconds に移行されます。",
+      "legacyContextTokens": "OpenClaw は agents.defaults.contextTokens に対応しなくなりました。残っている間は設定の変更が反映されません。Agents パネルを保存すると削除されます。",
       "stringifiedEnvVars": "env.vars はオブジェクトである必要がありますが、現在の値は文字列化または破損しているようです。",
       "stringifiedShellEnv": "env.shellEnv はオブジェクトである必要がありますが、現在の値は文字列化または破損しているようです。",
       "parseFailed": "openclaw.json を有効な JSON5 として解析できませんでした。ここで編集する前にファイルを修正してください。"
@@ -3851,12 +3866,12 @@
       "rateLimitDelayPlaceholder": "空欄で制限なし"
     },
     "webui": {
-      "offline": "Hermes Web UI が起動していません。まず `hermes dashboard` を実行してください。",
+      "offline": "直接開ける Hermes Web UI が見つかりません。ターミナルで `hermes webapp`（旧バージョンでは `hermes dashboard`）を実行してください。",
       "openFailed": "Hermes Web UI を開けませんでした",
-      "launchConfirmTitle": "Hermes Dashboard が起動していません",
-      "launchConfirmMessage": "ターミナルを開いて `hermes dashboard` を実行しますか？\n\n起動完了後、ブラウザが自動的に開きます。\n\nターミナルに `hermes` が見つからない、または web 依存が不足するというエラーが表示される場合は、まず次を実行してください：\npip install hermes-agent[web]",
-      "launchConfirmAction": "ターミナルを開いて起動",
-      "launching": "ターミナルで hermes dashboard を起動しました。",
+      "launchConfirmTitle": "Hermes Web UI を開く",
+      "launchConfirmMessage": "ターミナルを開いて `hermes webapp`（旧バージョンでは `hermes dashboard`）を実行します。準備ができるとブラウザが自動的に開きます。\n\n`hermes webapp` は初回実行時に Hermes の設定で Web ページを有効にし、ゲートウェイを起動します。",
+      "launchConfirmAction": "ターミナルを開いて実行",
+      "launching": "ターミナルで Hermes Web UI を起動しました。",
       "launchFailed": "ターミナルを開けませんでした"
     },
     "memory": {
@@ -4239,14 +4254,7 @@
       "invalidPort": "無効なポートです。1024〜65535 の数値を入力してください",
       "invalidAddress": "無効なアドレスです。IPv4（例: 127.0.0.1）、IPv6（例: ::1）、または localhost を入力してください"
     },
-    "takeover": {
-      "enabled": "{{app}} ルーティング有効",
-      "disabled": "{{app}} ルーティング無効",
-      "failed": "ルーティングの切り替えに失敗しました: {{detail}}"
-    },
     "stackMode": {
-      "enabled": "{{app}} を集約モードにしました",
-      "exitedToDirect": "{{apps}} を直接接続に戻しました",
       "codexStale": {
         "authTitle": "Codex が以前のアカウントをキャッシュしている可能性があります。新しいログインを読み込むにはバックグラウンドサーバーを再起動してください",
         "title": "Codex が古いモデル一覧を使っているため、切り替え後のモデルが表示されません",
@@ -4385,8 +4393,6 @@
     "categories": "カテゴリ",
     "customAgents": "カスタムエージェント",
     "otherFields": "その他の設定",
-    "globalConfigSaved": "グローバル設定を保存しました",
-    "advanced": "詳細設定",
     "invalidJson": "その他のフィールドに無効なJSONが含まれています",
     "disabled": "OMO を無効化しました",
     "disableFailed": "OMO の無効化に失敗しました: {{error}}",
@@ -4636,7 +4642,6 @@
     "desktopNotConnected": "未接続",
     "newVersion": "新しいバージョン {{version}}",
     "notDetected": "検出されませんでした",
-    "manageInstallations": "管理",
     "cliVersionChoice": "使用するバージョン",
     "cliChoiceTerminalNote": "CC Switch 内部からの呼び出しのみに適用され、「ターミナルを開く」には影響しません",
     "cliUsingAutomatic": "{{channel}} を自動使用",
@@ -4728,6 +4733,8 @@
       "autoReviewRestartNote": "変更後は Codex を再起動してください。",
       "autoReviewDefaultOfficial": "公式 Auto Review（既定）",
       "autoReviewDefaultMain": "メインモデル自身が承認（既定）",
+      "autoReviewFollowProvider": "メインモデルと同じプロバイダー",
+      "autoReviewFollowProviderNote": "承認はメインモデルのプロバイダーに送られます。codex-auto-review があればそれを使い、なければメインモデル自身が承認します。",
       "autoReviewUnavailable": "選択したモデルは集約に含まれなくなったため（プロバイダーの削除またはモデルの公開停止）、承認は一時的に既定のモデルを使います。再び追加すると自動で戻ります。",
       "saveFailed": "保存に失敗しました：{{error}}",
       "compactSectionTitle": "コンテキストの圧縮",
@@ -5763,6 +5770,7 @@
     }
   },
   "kimi": {
+    "registryManaged": "キーと URL は Kimi Code のモデルレジストリから取得しています。変更は Kimi Code で行ってください。レジストリを更新すると、ここのモデルも更新されます。",
     "oauth": {
       "title": "Kimi Code 公式ログイン",
       "region": "ログイン地域",
@@ -5781,7 +5789,7 @@
       "removeConfirm": "{{name}} を削除しますか？Kimi Code からこのアカウントのプロバイダーとモデルを削除し、ローカル認証情報とカードも削除します。他のアカウントには影響しません。",
       "dismissConfirm": "{{name}} を一覧から外しますか？これは Kimi Code 自身のログインです。CC Switch はログアウトせず、認証情報とモデルも保持します。ログアウトする場合は Kimi Code で /logout を実行してください。再度ログインすると一覧に戻ります。",
       "primaryHidden": "Kimi Code 自身のログインは一覧から外されています。同じアカウントで再ログインすると戻ります",
-      "removeCurrentHint": "このアカウントは使用中です。別のアカウントに切り替えてから削除してください",
+      "removeCurrentHint": "このアカウントは使用中です。別のアカウントまたはプロバイダーに切り替えてから削除してください",
       "managedHint": "先にこの公式アカウントを「削除」で Kimi の設定から外すか、認証センターでログインごと削除してください。",
       "connectionManaged": "アカウントは認証センターで管理します。ここではモデルのみ編集できます。",
       "primaryShort": "Kimi Code 自身のログイン",

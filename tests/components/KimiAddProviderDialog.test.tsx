@@ -53,7 +53,6 @@ vi.mock("@/components/JsonEditor", () => ({
 }));
 
 beforeAll(() => {
-  Element.prototype.scrollIntoView ??= vi.fn();
   window.matchMedia ??= vi.fn().mockReturnValue({
     matches: false,
     addEventListener: vi.fn(),
@@ -64,6 +63,7 @@ beforeAll(() => {
 const status: KimiOAuthStatus = {
   accounts: [],
   currentAccountId: null,
+  currentRemovable: false,
   primaryHidden: false,
 };
 const device = {
@@ -159,6 +159,7 @@ describe("Kimi account entry in the add-provider dialog", () => {
     vi.mocked(kimiOAuthApi.status).mockResolvedValue({
       accounts: [account],
       currentAccountId: null,
+      currentRemovable: false,
       primaryHidden: false,
     });
     const { onSubmit, onOpenChange } = setup();

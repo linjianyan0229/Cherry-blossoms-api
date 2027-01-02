@@ -26,7 +26,6 @@
     "view": "Görüntüle",
     "back": "Geri",
     "refresh": "Yenile",
-    "all": "Tümü",
     "bulkToggleFailed": "{{count}} öğeleri güncellenemedi",
     "reset": "Sıfırla",
     "actions": "Eylemler",
@@ -171,7 +170,6 @@
     "importFromClaude": "Mevcut sağlayıcıları Claude Code'den içe aktarın",
     "importCurrentDescription": "Geçerli canlı yapılandırmayı varsayılan sağlayıcı olarak içe aktar",
     "directProviderHint": "Yönlendirme modundan çıkıldığında bu sağlayıcıya geri dönülür",
-    "stackBadge": "Birleştirme",
     "stackBadgeNoModels": "Bu sağlayıcının yapılandırılmış modeli yok, dolayısıyla model seçicide hiçbir şey görünmüyor",
     "stackSaved": "Kaydedildi. Uygulamak için {{client}}'yi yeniden başlatın",
     "stackSavedLive": "Kaydedildi. {{client}}'de hemen yürürlüğe girer",
@@ -299,12 +297,6 @@
         "reauthBadge": "Yeniden oturum açılması gerekiyor"
       },
       "claudeAccount": {
-        "default": "Claude Code oturumunu izle",
-        "defaultDescription": "Hesap, geçerli Claude Code oturumuyla birlikte değişir",
-        "manage": "Claude hesabı ekle veya yönet",
-        "helpTerminal": "Claude yapılandırma klasörü Ayarlar'da geçersiz kılınmış, bu yüzden bu karta geçmek Claude Code'un oturumunu değiştirmez. Seçili hesabı kullanmak için karttaki Terminal aç seçeneğini kullanın.",
-        "helpWsl": "Claude yapılandırma klasörü WSL'de ve Claude hesapları burada henüz desteklenmiyor. Bu karta geçmek Claude Code'un oturumunu değiştirmez.",
-        "help": "Bu karta geçmek, Claude Code'un oturumunu çalışan oturumlar dahil hemen seçili hesaba değiştirir. Birden çok hesabı aynı anda kullanmak için karttaki Terminal aç seçeneğini kullanın.",
         "claudeAccount": "Claude hesabı",
         "terminalHint": "Terminal aç ile kullanın",
         "wslHint": "WSL'de desteklenmiyor",
@@ -401,6 +393,7 @@
     "providerAdded": "Sağlayıcı eklendi",
     "officialProviderExists": "Bu resmi sağlayıcı zaten mevcut; yeniden eklemenize gerek yok",
     "switchSuccess": "Geçiş başarılı!",
+    "claudeOpenSessionsHint": "Açık oturumlarda modeli /model ile yeniden seçin. 401 hatası alırsanız mesajı tekrar gönderin.",
     "codexRestartRequired": "Başarıyla değiştirildi. Değişiklikleri uygulamak için istemciyi yeniden başlatın.",
     "geminiRestartRequired": "Başarıyla değiştirildi. Değişiklikleri uygulamak için Gemini CLI'yi yeniden başlatın.",
     "grokBuildRestartRequired": "Başarıyla değiştirildi. Değişiklikleri uygulamak için Grok Build CLI'yı yeniden başlatın.",
@@ -475,7 +468,7 @@
     },
     "unifyCodexHistory": {
       "title": "Birleşik Codex oturum geçmişi",
-      "message": "Etkinleştirildiğinde resmî abonelik paylaşılan \"custom\" sağlayıcı kimliğiyle çalışır ve resmî ile üçüncü taraf oturumlar tek grupta toplanır: resmî ve üçüncü taraf arasında geçiş yaptığınızda her iki taraftaki eski oturumlar da yeni seçilen sağlayıcıyı kullanır.\n\nMevcut resmî oturumlarınızı da taşıyabilirsiniz; taşırsanız CC Switch her açılışta geride kalan resmî oturumları da taşır (önce ~/.cc-switch/backups konumuna yedeklenir; bu ayarı kapatırken geri yükleyebilirsiniz). Taşımadığınız oturumlar devam ettirildiğinde resmî aboneliği kullanmaya devam eder. Taşıma bittikten sonra Codex'i yeniden başlatın.\n\nNot: Diğer arka uç encrypted_content içindeki akıl yürütme verilerinin şifresini çözemediği için eski bir oturuma farklı bir sağlayıcıyla devam etmek başarısız olabilir.",
+      "message": "Etkinleştirildiğinde resmî abonelik paylaşılan \"custom\" sağlayıcı kimliğiyle çalışır ve resmî ile üçüncü taraf oturumlar tek grupta toplanır: resmî ve üçüncü taraf arasında geçiş yaptığınızda her iki taraftaki eski oturumlar da yeni seçilen sağlayıcıyı kullanır.\n\nMevcut resmî oturumlarınızı da taşıyabilirsiniz; taşırsanız CC Switch her açılışta geride kalan resmî oturumları da taşır (önce ~/.cc-switch/backups konumuna yedeklenir; bu ayarı kapatırken geri yükleyebilirsiniz). Taşımadığınız oturumlar devam ettirildiğinde resmî aboneliği kullanmaya devam eder. Taşıma bittikten sonra Codex'i yeniden başlatın.\n\nNot: Diğer arka uç encrypted_content içindeki akıl yürütme verilerinin şifresini çözemediği için eski bir oturuma farklı bir sağlayıcıyla devam etmek başarısız olabilir. Bu gruptaki oturumlarda Codex masaüstü uygulaması sonraki mesaj tahminini göstermez.",
       "migrateExisting": "Ayrıca mevcut resmi oturum geçmişini taşıyın",
       "confirm": "Anladım, etkinleştir"
     },
@@ -1369,23 +1362,6 @@
       "stackNeedsRouting": "Önce Yönlendirme'yi açın."
     }
   },
-  "apps": {
-    "claude": "Claude",
-    "claude-desktop": "Claude Desktop",
-    "codex": "Codex",
-    "gemini": "Gemini",
-    "grokbuild": "Grok Build",
-    "opencode": "OpenCode",
-    "openclaw": "OpenClaw",
-    "hermes": "Hermes",
-    "pi": "Pi",
-    "mcode": "MiniMax Code",
-    "agy": "Antigravity",
-    "omp": "Oh My Pi",
-    "copilot": "Copilot CLI",
-    "workbuddy": "WorkBuddy",
-    "stepcode": "Step Code"
-  },
   "mcode": {
     "empty": {
       "title": "Henüz özel sağlayıcı yok",
@@ -1447,6 +1423,9 @@
     "current": {
       "readFailed": "Pi'nin sağlayıcı yapılandırması okunamadı",
       "stateUnavailableHint": "CC Switch, Pi'nin sağlayıcı yapılandırmasını okuyabilene kadar sağlayıcı değişiklikleri devre dışı bırakılır."
+    },
+    "login": {
+      "managedHint": "Pi /login tarafından yönetilir. Değişiklik yapmak için Pi içinde /login veya /logout kullanın."
     },
     "prompts": {
       "globalTab": "Kütüphane",
@@ -1850,7 +1829,6 @@
       "scope": "Buraya yalnızca {{section}} düğümü yazılabilir. Sağlayıcı Anahtarı'nı yukarıdaki alandan değiştirin.",
       "schema": "Bazı alanların türü yanlış. Yukarıdaki formla karşılaştırarak kontrol edin."
     },
-    "websiteUrl": "Web sitesi URL'si",
     "websiteUrlPlaceholder": "https://example.com (isteğe bağlı)",
     "apiEndpoint": "API Uç Nokta",
     "apiEndpointPlaceholder": "https://your-api-endpoint.com",
@@ -1966,7 +1944,7 @@
     "authField": "Kimlik Doğrulama Alanı",
     "authFieldAuthToken": "ANTHROPIC_AUTH_TOKEN (Varsayılan)",
     "authFieldApiKey": "ANTHROPIC_API_KEY",
-    "authFieldHint": "Doğrudan modda bu, settings.json'a yazılan değişken adıdır; Yönlendirme yoluyla AUTH_TOKEN, Taşıyıcı olarak yukarı yönde ve API_KEY, x-api-key olarak gönderilir.",
+    "authFieldHint": "Doğrudan modda bu, settings.json'a yazılan değişken adıdır; Yönlendirme yoluyla AUTH_TOKEN, Taşıyıcı olarak yukarı yönde ve API_KEY, x-api-key olarak gönderilir. Anahtar doğru olduğu hâlde doğrudan modda 401 hatası alıyorsanız ANTHROPIC_API_KEY seçin.",
     "apiHintResponses": "💡 OpenAI Yanıtlarını doldurun API uyumlu hizmet uç noktası, sondaki eğik çizgiden kaçının",
     "modelPlaceholder": "",
     "modelMappingLabel": "Model Eşleme",
@@ -2135,13 +2113,13 @@
     "terminalNeedsAdd": "Terminalin modelini seçebilmesi için önce bu sağlayıcıyı Copilot'a ekleyin."
   },
   "codexOauth": {
+    "retiredModels": "ChatGPT hesapları artık {{models}} kullanamıyor",
+    "replaceRetiredModels": "Yeni modele geç",
     "loginRequired": "Lütfen önce ChatGPT'de oturum açın",
     "statusLoading": "Hesap durumu yükleniyor...",
     "statusLoadFailed": "ChatGPT hesap durumu yüklenemedi. Lütfen tekrar deneyin.",
     "selectAccount": "Hesap seçin",
     "accountToUse": "Kullanılacak hesap",
-    "selectAccountPlaceholder": "Bir ChatGPT hesabı seçin",
-    "officialAccountPlaceholder": "Bir oturum açma yöntemi seçin",
     "addOrManageAccounts": "ChatGPT hesaplarını ekleyin veya yönetin",
     "useDefaultAccount": "Varsayılan hesabı kullan",
     "reauthBadge": "Yeniden giriş yapılması gerekiyor",
@@ -2288,6 +2266,12 @@
     "modelListDefaultHelp": "Bu modeller Codex'nin /model menüsünde görünür; ilk satır varsayılan modeldir. Adını resmi bir GPT modelinden alan satırlar resmi girişi kullanır, dolayısıyla görünen adları, pencereleri ve akıl yürütme düzeyleri göz ardı edilir.",
     "addCatalogModel": "Manuel olarak ekle",
     "modelListTitle": "Modeller",
+    "useRemoteCatalogUrlLabel": "Doğrudan modda model listesini Codex güncellesin",
+    "useRemoteCatalogUrlHint": "Açıkken aşağıdaki liste yalnızca yönlendirme ve birleştirmede kullanılır.",
+    "remoteCatalogChecking": "Bu sağlayıcının desteği kontrol ediliyor…",
+    "remoteCatalogUnsupported": "Bu sağlayıcı Codex'in kullanabileceği bir model listesi sunmuyor.",
+    "remoteCatalogAuthFailed": "API anahtarı geçersiz veya yetkisiz; destek şimdilik doğrulanamıyor.",
+    "remoteCatalogUnreachable": "Bu sağlayıcıya şu an ulaşılamıyor. Daha sonra tekrar deneyin.",
     "stackModelDefaultHelp": "Bu modeller Codex'nin /model menüsünde görünür ve bir tanesini seçtiğinizde istekler doğrudan bu sağlayıcıya gönderilir. İlk satır, bu sağlayıcı varsayılan iken kullanılan varsayılan modeldir.",
     "defaultModelNotInList": "Varsayılan model {{model}} listede yok: Codex hala varsayılan olarak bunu istiyor, ancak /model bunu göstermiyor.",
     "addToModelList": "Listeye ekle",
@@ -2571,8 +2555,6 @@
     "endTime": "Bitiş Zamanı",
     "liveEndTime": "Bitiş zamanı şimdiki zamanı takip eder",
     "liveEndTimeNow": "Şimdi",
-    "input": "Girdi",
-    "output": "Çıktı",
     "cacheWrite": "Yaratılış",
     "cacheWriteNotReported": "Gemini ve Grok Build önbellek oluşturmayı raporlamaz; yalnızca önbellek isabetleri raporlanır",
     "cacheWritePartial": "Bazı protokoller (örneğin Gemini) önbellek oluşturulmasını bildirmez; değer eksik olabilir",
@@ -2716,7 +2698,7 @@
     },
     "heatmap": {
       "title": "Kullanım ısı haritası",
-      "help": "Her kare bir günün kullanımıdır; varsayılan olarak son 53 hafta gösterilir. Daha önceki kullanım 53 haftalık aralıklarla devam eder ve gölgeleme aralıklar arasında karşılaştırılabilir. Aralık seçmek için Shift+tıklayın.",
+      "help": "Her kare bir günün kullanımıdır; varsayılan olarak son 53 hafta gösterilir. Daha önceki kullanım 53 haftalık aralıklarla devam eder ve gölgeleme aralıklar arasında karşılaştırılabilir. Aralık seçmek için Shift+tıklayın. Modele veya uygulamaya göre görünümde renk, o günün en büyük payını gösterir.",
       "spanSummary": "{{tokens}} tokenleri · {{requests}} istekleri · {{cost}}",
       "showMore": "Daha fazlasını göster",
       "showLess": "Daha az göster",
@@ -2738,6 +2720,12 @@
       "cost": "Maliyet",
       "requestsLegend": "İstekler",
       "titleMetric": "{{metric}} · {{granularity}}",
+      "breakdown": "Trend dökümü",
+      "total": "Toplam",
+      "byModel": "Modele göre",
+      "unknownModel": "Bilinmeyen model",
+      "otherModels": "Diğer modeller",
+      "byApp": "Uygulamaya göre",
       "hourly": "Saatlik",
       "daily": "Günlük"
     },
@@ -3141,6 +3129,8 @@
         "makePoster": "Poster oluştur",
         "poster": "Poster",
         "loading": "Yılın kullanımı hesaplanıyor…",
+        "loadingActivity": "Komutlar ve commit'ler sayılıyor. İlk seferde biraz sürer…",
+        "activityPending": "Komutlar ve commit'ler hâlâ sayılıyor. Rozetler ve seviye birazdan güncellenecek",
         "emptyTitle": "{{year}} için kullanım kaydı yok",
         "emptyDescription": "CC Switch oturumları veya yönlendirilen istekleri kaydettiğinde yıl özetin burada görünür.",
         "errorTitle": "Yıllık özet yüklenemedi",
@@ -3356,7 +3346,6 @@
     "officialSubscriptionHint": "Yerel CLI OAuth kimlik bilgilerini okur ve abonelik kotasını sorgulamak için resmi API'yi çağırır.",
     "officialSubscriptionHintAgy": "agy'nin yerleşik /usage komutu, oturumu açık hesabın kotasını kontrol eder. Oturum açma bilgileri okunmaz; her kontrol yaklaşık 10 saniye sürer.",
     "resetDate": "Tarihi sıfırla",
-    "premiumRequests": "Credits",
     "credentialsConfig": "Kimlik bilgileri",
     "credentialsHint": "Sağlayıcı yapılandırmasını kullanmak için boş bırakın",
     "optional": "isteğe bağlı",
@@ -3434,16 +3423,13 @@
     "quit": "Çık"
   },
   "errors": {
-    "usage_query_failed": "Kullanım sorgusu başarısız oldu",
     "configLoadFailedTitle": "Yapılandırma Yükleme Başarısız Oldu",
     "configLoadFailedMessage": "Yapılandırma dosyası okunamıyor:\n{{path}}\n\nHata ayrıntıları:\n{{detail}}\n\nLütfen dosyayı ve izinleri kontrol edin veya aynı dizindeki backups klasöründeki bir yedekten geri yükleyin.\n\nBu sorunu düzeltebilmeniz için uygulamadan çıkılacaktır.",
     "frontendCrashTitle": "Arayüzde bir şeyler ters gitti",
     "frontendCrashMessage": "Hatayı uygulama tanılama günlüğüne yazma girişiminde bulunuldu. Arayüzü yeniden yükleyin ve sorun devam ederse sorunu açarken günlüğü ekleyin.",
     "reloadInterface": "Arayüzü yeniden yükle"
   },
-  "presetSelector": {
-    "custom": "Özel"
-  },
+  "presetSelector": {},
   "mcp": {
     "unifiedPanel": {
       "searchAriaLabel": "Yönetilen MCP sunucularını arayın"
@@ -3576,6 +3562,34 @@
       "go": "{{count}} uygulamalarına kopyala",
       "goNone": "Kopyala",
       "failed": "{{apps}}'ye kopyalanamadı"
+    },
+    "shared": {
+      "title": "Ortak",
+      "noun": "ortak istem",
+      "helpTitle": "Ortak istemler nasıl çalışır?",
+      "helpText": "Ortak istemi bir kez yazıp hangi uygulamalara gideceğini işaretleyin. Metin, işaretli her uygulamanın istem dosyasının başına veya sonuna eklenir. Uygulamanın kendi istemi yerinde kalır. Değişikliği kaydettiğinizde işaretli uygulamaların hepsi güncellenir.",
+      "add": "Ortak istem ekle",
+      "editTitle": "Ortak istemi düzenle",
+      "formDescription": "Ortak istemin adı, yeri ve metni",
+      "position": "Dosyadaki yeri",
+      "start": "Başa ekle",
+      "end": "Sona ekle",
+      "contentPlaceholder": "Birden fazla uygulamanın uyacağı talimatlar, Markdown biçiminde…",
+      "contentRequired": "Metni girin",
+      "nameTaken": "Bu ad başka bir ortak istemde kullanılıyor",
+      "saveAndUpdate": "Kaydet ve {{count}} uygulamayı güncelle",
+      "listLabel": "Uygulamalara göre ortak istemler",
+      "emptyTitle": "Henüz ortak istem yok",
+      "emptyBody": "Birden fazla uygulamanın uyacağı kuralları bir kez yazın, sonra uygulamaları işaretleyin.",
+      "deleteAria": "{{name}} istemini sil",
+      "startHint": "Başa eklenecek: {{names}}",
+      "endHint": "Sona eklenecek: {{names}}",
+      "editedTitle": "{{app}} dosyasındaki \"{{name}}\", CC Switch dışında değiştirildi",
+      "editedBody": "Harici değişiklikleri korursanız ortak istem ve işaretli bütün uygulamalar güncellenir. Geri yüklerseniz kayıtlı metin bu dosyaya yeniden yazılır.",
+      "restore": "Geri yükle",
+      "damagedTitle": "{{app}} dosyasındaki ortak istem işaretleri bozuk",
+      "damagedBody": "cc-switch:shared içeren yorum satırlarını onarana veya silene kadar CC Switch bu dosyayı değiştirmez.",
+      "disabledToast": "\"{{name}}\" devre dışı bırakıldı; {{path}} dosyasında yalnızca ortak istemler kaldı"
     },
     "listSeparator": ",",
     "undo": "Geri al",
@@ -3739,7 +3753,6 @@
       "runtimeSection": "Çalışma Zamanı Parametreleri",
       "workspace": "Çalışma Alanı Yolu",
       "timeout": "Zaman aşımı (saniye)",
-      "contextTokens": "Bağlam Belirteçleri",
       "maxConcurrent": "Maksimum Eşzamanlı",
       "legacyTimeoutTitle": "Eski zaman aşımı algılandı",
       "legacyTimeoutDescription": "Bu yapılandırma hala Agent.defaults.timeout'u kullanıyor. Buraya kaydetmek onu timeoutSeconds'a taşıyacaktır.",
@@ -3750,6 +3763,7 @@
       "title": "OpenClaw yapılandırma uyarıları algılandı",
       "invalidToolsProfile": "Tools.profile desteklenmeyen bir değer içeriyor. OpenClaw şu anda minimum düzeyde, kodlama, mesajlaşma veya tam sürüm beklemektedir.",
       "legacyTimeout": "Agents.defaults.timeout kullanımdan kaldırıldı. Aracılar panelini timeoutSeconds'a taşımak için kaydedin.",
+      "legacyContextTokens": "OpenClaw artık agents.defaults.contextTokens alanını kabul etmiyor ve bu alan durduğu sürece yapılandırma değişikliklerini yok sayıyor. Kaldırmak için Aracılar panelini kaydedin.",
       "stringifiedEnvVars": "env.vars bir nesne olmalıdır, ancak geçerli değer dizelenmiş veya hatalı biçimlendirilmiş görünüyor.",
       "stringifiedShellEnv": "env.shellEnv bir nesne olmalıdır, ancak geçerli değer dizelenmiş veya hatalı biçimlendirilmiş görünüyor.",
       "parseFailed": "openclaw.json geçerli JSON5 olarak ayrıştırılamadı. Burada düzenlemeden önce dosyayı düzeltin."
@@ -3784,12 +3798,12 @@
       "rateLimitDelayPlaceholder": "Boş = sınırsız"
     },
     "webui": {
-      "offline": "Hermes Web kullanıcı arayüzü çalışmıyor. Önce `hermes dashboard` ile başlayın.",
+      "offline": "Doğrudan açılabilecek bir Hermes Web kullanıcı arayüzü bulunamadı. Terminalde `hermes webapp` komutunu çalıştırın (eski sürümlerde `hermes dashboard`).",
       "openFailed": "Hermes Web kullanıcı arayüzü açılamadı",
-      "launchConfirmTitle": "Hermes Kontrol Paneli çalışmıyor",
-      "launchConfirmMessage": "Bir terminal açın ve şimdi `hermes dashboard` ile başlatılsın mı?\n\nBaşlatma tamamlandığında tarayıcı otomatik olarak açılacaktır.\n\nTerminal, `hermes`'nin bulunamadığını veya web ekstralarının eksik olduğunu bildirirse önce şunu çalıştırın:\npip install hermes-agent[web]",
-      "launchConfirmAction": "Terminali aç ve başlat",
-      "launching": "Bir terminalde `hermes dashboard` başlatıldı.",
+      "launchConfirmTitle": "Hermes Web kullanıcı arayüzünü aç",
+      "launchConfirmMessage": "Bir terminal açılır ve `hermes webapp` çalıştırılır (eski sürümlerde `hermes dashboard`). Hazır olduğunda tarayıcı otomatik olarak açılır.\n\n`hermes webapp` ilk çalıştırıldığında Hermes yapılandırmasında web sayfasını etkinleştirir ve ağ geçidini başlatır.",
+      "launchConfirmAction": "Terminali aç ve çalıştır",
+      "launching": "Hermes Web kullanıcı arayüzü terminalde başlatıldı.",
       "launchFailed": "Terminal açılamadı"
     },
     "memory": {
@@ -4172,14 +4186,7 @@
       "invalidPort": "Geçersiz bağlantı noktası, lütfen 1024-65535 arasında bir sayı girin",
       "invalidAddress": "Geçersiz adres. Bir IPv4 (ör. 127.0.0.1), IPv6 (ör. ::1) veya localhost girin"
     },
-    "takeover": {
-      "enabled": "{{app}} yönlendirme etkin",
-      "disabled": "{{app}} yönlendirme devre dışı",
-      "failed": "Yönlendirme değiştirilemedi: {{detail}}"
-    },
     "stackMode": {
-      "enabled": "{{app}} artık Birleştirme modunda",
-      "exitedToDirect": "{{apps}} direkt moda geri döndü",
       "codexStale": {
         "authTitle": "Codex önceki hesabı hâlâ önbelleğe alabilir; yeni oturum açma bilgilerini yüklemek için arka plan sunucusunu yeniden başlatın",
         "title": "Codex hala eski bir model listesi kullanıyor, dolayısıyla mevcut modeller gösterilmiyor",
@@ -4318,8 +4325,6 @@
     "categories": "Kategoriler",
     "customAgents": "Özel Ajanler",
     "otherFields": "Diğer Yapılandırma",
-    "globalConfigSaved": "Genel yapılandırma kaydedildi",
-    "advanced": "Gelişmiş Ayarlar",
     "invalidJson": "Diğer Alanlar geçersiz JSON içeriyor",
     "disabled": "OMO devre dışı",
     "disableFailed": "OMO devre dışı bırakılamadı: {{error}}",
@@ -4565,7 +4570,6 @@
     "desktopNotConnected": "Bağlı değil",
     "newVersion": "{{version}} mevcut",
     "notDetected": "Algılanamadı",
-    "manageInstallations": "Yönet",
     "cliVersionChoice": "CLI sürümü",
     "cliChoiceTerminalNote": "Yalnızca CC Switch içi çağrılar için geçerlidir; \"Terminali Aç\" işlemini etkilemez",
     "cliUsingAutomatic": "Otomatik: {{channel}}",
@@ -4669,6 +4673,8 @@
       "autoReviewRestartNote": "Değişikliklerden sonra Codex'i yeniden başlatın.",
       "autoReviewDefaultOfficial": "Resmî Otomatik İnceleme (varsayılan)",
       "autoReviewDefaultMain": "Ana model kendini inceler (varsayılan)",
+      "autoReviewFollowProvider": "Ana modelle aynı sağlayıcı",
+      "autoReviewFollowProviderNote": "Onaylar ana modelin sağlayıcısına gider: codex-auto-review sunuyorsa o kullanılır, sunmuyorsa ana model kendini inceler.",
       "autoReviewUnavailable": "Seçilen model artık birleştirmede bulunmuyor (sağlayıcı kaldırıldı veya modeli yayımlamayı durdurdu); bu nedenle onaylarda şimdilik varsayılan inceleyici kullanılıyor. Modeli yeniden eklediğinizde tekrar kullanılabilir.",
       "saveFailed": "Kaydetme başarısız: {{error}}",
       "compactSectionTitle": "Bağlam sıkıştırma",
@@ -5696,6 +5702,7 @@
     }
   },
   "kimi": {
+    "registryManaged": "Anahtar ve adres Kimi Code model kayıt listesinden gelir; bunları Kimi Code içinde değiştirin. Liste yenilendiğinde buradaki modeller de güncellenir.",
     "oauth": {
       "title": "Kimi Code resmî oturumu",
       "region": "Oturum açma bölgesi",
@@ -5714,7 +5721,7 @@
       "removeConfirm": "{{name}} kaldırılsın mı? Bu hesabın sağlayıcısı ve modelleri, yerel kimlik bilgileri ve kartıyla birlikte Kimi Code'dan kaldırılır. Diğer hesaplar etkilenmez.",
       "dismissConfirm": "{{name}} listeden gizlensin mi? Bu, Kimi Code'un kendi oturumudur; CC Switch oturumu kapatmaz ve kimlik bilgileriyle modelleri saklar. Oturumu kapatmak için Kimi Code'da /logout komutunu çalıştırın. Yeniden oturum açınca hesap listeye geri gelir.",
       "primaryHidden": "Kimi Code'un kendi oturumu listeden kaldırıldı; yeniden görünmesi için aynı hesapla oturum açın",
-      "removeCurrentHint": "Bu hesap kullanımda. Kaldırmadan önce başka bir hesaba geçin.",
+      "removeCurrentHint": "Bu hesap kullanımda. Kaldırmadan önce başka bir hesaba veya sağlayıcıya geçin.",
       "managedHint": "Önce bu resmî hesabı kaldırın veya Yetkilendirme Merkezi'nde oturumuyla birlikte silin.",
       "connectionManaged": "Hesap, Yetkilendirme Merkezi'nden yönetilir; burada yalnızca modelleri düzenleyebilirsiniz.",
       "primaryShort": "Kimi Code'un kendi oturumu",
@@ -5864,6 +5871,7 @@
       "providerKeyLockedHint": "Anahtar, bu sağlayıcının models.json içindeki girdilerini işaretler; bu yüzden oluşturulduktan sonra değiştirilemez.",
       "url": "İstek URL'si",
       "urlHint": "Tam yolu girin; genellikle /chat/completions ile biter.",
+      "urlResponsesHint": "Temel URL'yi girin; genellikle /v1 ile biter. WorkBuddy /responses yolunu otomatik ekler.",
       "vendor": "Sağlayıcı etiketi",
       "modelsHint": "En az bir model ekleyin. Model kimliği API'ye olduğu gibi gönderilir. WorkBuddy henüz aynı modelin birden fazla kez eklenmesini desteklemediğinden bir model kimliği yalnızca bir kartta olabilir. Ad boş bırakılırsa WorkBuddy menüsünde \"sağlayıcı etiketi:model kimliği\" gösterilir.",
       "maxInputTokens": "Maks. giriş token'ı",

@@ -92,6 +92,50 @@ describe("McodeProviderForm", () => {
     },
   );
 
+  it("changes the key in use when the provider has several keys", async () => {
+    const submit = vi.fn();
+    const settings = {
+      ...original,
+      options: {
+        ...original.options,
+        timeout: 100,
+        apiKeys: [
+          { id: "k_1", name: "Main", key: "key-one", enabled: true },
+          { id: "k_2", key: "key-two", enabled: true },
+        ],
+      },
+    };
+    render(
+      <McodeProviderForm
+        appId="mcode"
+        providerId="existing"
+        initialData={{ name: "Existing", settingsConfig: settings }}
+        submitLabel="Save"
+        onSubmit={submit}
+        onCancel={() => {}}
+      />,
+    );
+    const input = screen.getByLabelText("API Key");
+    expect(input).toHaveValue("key-one");
+    // 多 Key 列表不出现在额外选项里，否则会明文显示，改别的选项时还会把旧 Key 写回去
+    expect(screen.queryByDisplayValue("apiKeys")).toBeNull();
+    fireEvent.change(input, { target: { value: "key-new" } });
+    fireEvent.change(screen.getByDisplayValue("100"), {
+      target: { value: "200" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(submit).toHaveBeenCalledOnce());
+    expect(JSON.parse(submit.mock.calls[0][0].settingsConfig).options).toEqual({
+      ...original.options,
+      timeout: 200,
+      apiKey: "key-new",
+      apiKeys: [
+        { name: "Main", key: "key-new", enabled: true },
+        { id: "k_2", key: "key-two", enabled: true },
+      ],
+    });
+  });
+
   it("saves the provider proxy into meta without touching settings", async () => {
     const submit = vi.fn();
     render(
@@ -538,6 +582,42 @@ describe("McodeProviderForm", () => {
       ),
     ).toEqual(original);
   });
+
+  it.each([
+    ["mcode", true],
+    ["dsh", false],
+  ] as const)(
+    "offers extra options for %s only when the client keeps them (%s)",
+    async (appId, shown) => {
+      const submit = vi.fn();
+      const options = { ...original.options, timeout: 600000 };
+      render(
+        <McodeProviderForm
+          appId={appId}
+          providerId="existing"
+          initialData={{
+            name: "Existing",
+            settingsConfig: { ...original, options },
+          }}
+          submitLabel="Save"
+          onSubmit={submit}
+          onCancel={() => {}}
+        />,
+      );
+      expect(screen.queryAllByText("Extra SDK Options")).toHaveLength(
+        shown ? 1 : 0,
+      );
+      expect(screen.queryAllByPlaceholderText("600000")).toHaveLength(
+        shown ? 1 : 0,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(submit).toHaveBeenCalledOnce());
+      // Hiding the editor must not drop an option that is already stored.
+      expect(
+        JSON.parse(submit.mock.calls[0][0].settingsConfig).options,
+      ).toEqual(options);
+    },
+  );
 
   it("borrows the MiniMax preset without changing Pi or copying Pi compatibility fields", () => {
     const pi = piProviderPresets.find((preset) => preset.name === "MiniMax")!;

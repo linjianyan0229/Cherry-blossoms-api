@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { isTextEditableTarget } from "@/utils/domUtils";
 import { extractErrorMessage } from "@/utils/errorUtils";
 import { resolveDefaultYear } from "./annualReportModel";
+import { hideAnnualReportShortcut } from "./annualReportShortcut";
 import { resolveAnnualScreens } from "./screens";
 import { PosterPanel } from "./screens/PosterPanel";
 import {
@@ -46,6 +47,8 @@ import "./annualReport.css";
 /** 可用区不小于这个尺寸时用设计稿的字号和间距，否则用紧凑版 */
 const REGULAR_WIDTH = 1160;
 const REGULAR_HEIGHT = 700;
+/** 等后台数完命令和提交的上限：过了就先放行，免得扫描卡住时一直进不去 */
+const SCAN_WAIT_MS = 60_000;
 
 /** 字色块上放底色字：主按钮 */
 const PRIMARY_BUTTON =
@@ -81,6 +84,11 @@ export function AnnualReportModal({
   const windowControls = useContext(WindowControlsContext);
   const regular = useSyncExternalStore(subscribeResize, isRegularWindow);
 
+  // 打开就算看过，升级弹窗以后不再放入口；从关于页打开的也算
+  useEffect(() => {
+    if (open) hideAnnualReportShortcut();
+  }, [open]);
+
   const { years, isLoading: yearsLoading } = useAnnualReportYears(open);
   // 手动选过的年份；没选过（或选的那年不在列表里）就按默认规则走
   const [pickedYear, setPickedYear] = useState<number | null>(null);
@@ -100,8 +108,9 @@ export function AnnualReportModal({
   } = useAnnualReportData(selectedYear, open && !yearsLoading);
   const isLoading = yearsLoading || reportLoading;
 
-  // 升级后马上打开报告时，后台可能还在数命令和提交。取数时赶上扫描的那份报告，
-  // 扫描一结束就重取；其余只标记过期，开着的报告不必每轮同步都重查整年。
+  // 升级后马上打开报告时，后台可能还在数命令和提交。这时少了手艺屏和靠次数点亮的
+  // 徽章，等级也偏低，所以先停在加载页；扫描一结束就重取。其余时候只标记过期，
+  // 开着的报告不必每轮同步都重查整年。
   const queryClient = useQueryClient();
   const activityPending = data?.activityPending ?? false;
   useTauriEvent("agent-activity-scanned", () => {
@@ -110,7 +119,18 @@ export function AnnualReportModal({
       refetchType: open && activityPending ? "active" : "none",
     });
   });
-  const report = data && !data.isEmpty ? data : null;
+  const [scanWaitedOut, setScanWaitedOut] = useState(false);
+  useEffect(() => {
+    if (!open || !activityPending) {
+      setScanWaitedOut(false);
+      return;
+    }
+    const timer = setTimeout(() => setScanWaitedOut(true), SCAN_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [open, activityPending]);
+  const hasUsage = !!data && !data.isEmpty;
+  const waitingForScan = hasUsage && activityPending && !scanWaitedOut;
+  const report = hasUsage && !waitingForScan ? data : null;
   const screens = useMemo(
     () => (report ? resolveAnnualScreens(report) : []),
     [report],
@@ -214,7 +234,7 @@ export function AnnualReportModal({
   );
 
   let body: ReactNode;
-  if (isLoading) {
+  if (isLoading || waitingForScan) {
     body = (
       <StatusView>
         <div role="status" className="flex items-center gap-3">
@@ -222,7 +242,11 @@ export function AnnualReportModal({
             aria-hidden="true"
             className="h-5 w-5 motion-safe:animate-spin"
           />
-          {t("usage.annualReport.shell.loading")}
+          {t(
+            waitingForScan
+              ? "usage.annualReport.shell.loadingActivity"
+              : "usage.annualReport.shell.loading",
+          )}
         </div>
       </StatusView>
     );
@@ -361,6 +385,21 @@ export function AnnualReportModal({
                     .join(" · ")}
                 </span>
                 {screenIndex === 0 && !posterOpen && yearPicker}
+                {report && activityPending && (
+                  <span
+                    role="status"
+                    title={t("usage.annualReport.shell.activityPending")}
+                    className="flex min-w-0 items-center gap-1.5 opacity-70"
+                  >
+                    <Loader2
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 shrink-0 motion-safe:animate-spin"
+                    />
+                    <span className="truncate">
+                      {t("usage.annualReport.shell.activityPending")}
+                    </span>
+                  </span>
+                )}
               </div>
               <div className="flex shrink-0 items-center">
                 {screens.length > 0 && (

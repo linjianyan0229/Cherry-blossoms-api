@@ -19,16 +19,18 @@ use toml_edit::{Item, Table, Value as TomlValue};
 
 use crate::app_config::AppType;
 use crate::codex_config::{
-    apply_codex_auto_review_model, apply_codex_stack_compact_threshold,
-    codex_bundled_models_loaded, codex_stack_third_party_rows, plan_codex_stack_catalog,
-    CodexCatalogRow, CodexStackCatalogMember, CodexStackRoute,
+    apply_codex_auto_review_model, apply_codex_auto_review_per_provider,
+    apply_codex_stack_compact_threshold, codex_bundled_models_loaded, codex_stack_third_party_rows,
+    plan_codex_stack_catalog, CodexCatalogRow, CodexStackCatalogMember, CodexStackRoute,
+    CODEX_STACK_REVIEW_FOLLOWS_PROVIDER,
 };
 use crate::codex_config::{
     codex_auth_has_credential_login_material, codex_config_auth_store_mode,
     codex_disables_web_search, codex_live_auth_is_managed_chatgpt_login,
-    codex_managed_oauth_marker_bytes, extract_codex_auth_api_key, get_codex_auth_path,
-    get_codex_config_path, get_codex_managed_oauth_live_auth_marker_path,
-    get_codex_model_catalog_path, plan_codex_model_catalog, CodexAuthStoreMode,
+    codex_managed_oauth_marker_bytes, codex_model_catalog_from_settings,
+    extract_codex_auth_api_key, get_codex_auth_path, get_codex_config_path,
+    get_codex_managed_oauth_live_auth_marker_path, get_codex_model_catalog_path,
+    plan_codex_model_catalog, CodexAuthStoreMode,
 };
 use crate::config::sorted_json_bytes;
 use crate::database::Database;
@@ -844,7 +846,11 @@ pub(crate) fn plan(
         // 聚合下的自动审批模型用聚合设置里的（卡上的只在直连、路由下用），不在合并目录里就
         // 不写，用 Codex 的默认。
         if let Some(model) = crate::settings::codex_stack_auto_review_model() {
-            apply_codex_auto_review_model(catalog, &model);
+            if model == CODEX_STACK_REVIEW_FOLLOWS_PROVIDER {
+                apply_codex_auto_review_per_provider(catalog);
+            } else {
+                apply_codex_auto_review_model(catalog, &model);
+            }
         }
     }
     if let Some(catalog) = &merged_catalog {
@@ -864,12 +870,15 @@ pub(crate) fn plan(
             Some(catalog)
         }
         (None, Some(provider), Some(projection)) => {
-            plan_codex_model_catalog(
-                &provider.settings_config,
-                &projection.catalog_input_text(),
-                crate::proxy::providers::resolve_codex_catalog_tool_profile(provider),
-            )?
-            .catalog
+            let settings = &provider.settings_config;
+            let config = projection.catalog_input_text();
+            let profile = crate::proxy::providers::resolve_codex_catalog_tool_profile(provider);
+            match target {
+                Target::Proxy { .. } => {
+                    codex_model_catalog_from_settings(settings, &config, profile)?
+                }
+                Target::Direct(_) => plan_codex_model_catalog(settings, &config, profile)?.catalog,
+            }
         }
         _ => None,
     };
@@ -1631,8 +1640,60 @@ pub(crate) fn preflight(db: &Database, provider: &Provider) -> Result<(), AppErr
 
 #[cfg(test)]
 mod tests {
-    use super::{is_proxy_base_url, official_subagent_choices, stack_subagent_nested, Provider};
+    use super::{
+        is_proxy_base_url, official_subagent_choices, plan, stack_subagent_nested, Database, Owner,
+        Prepared, Provider, Target, ROUTE_ID,
+    };
+    use crate::live::project::codex::CATALOG_FILENAME;
     use serde_json::json;
+    use std::path::Path;
+    use toml_edit::DocumentMut;
+
+    #[test]
+    fn proxy_generates_a_local_catalog_with_remote_catalog_enabled() {
+        let provider = Provider::with_id(
+            "relay".into(),
+            "Relay".into(),
+            json!({
+                "auth": { "OPENAI_API_KEY": "sk-relay" },
+                "config": concat!(
+                    "model_provider = 'relay'\nmodel = 'relay-model'\n",
+                    "[model_providers.relay]\nbase_url = 'https://relay.example/v1'\n",
+                ),
+                "modelCatalog": {
+                    "useRemoteCatalogUrl": true,
+                    "models": [{ "model": "relay-model" }],
+                },
+            }),
+            None,
+        );
+        let planned = plan(
+            &Database::memory().unwrap(),
+            &Owner::None,
+            &Target::Proxy {
+                route: &provider,
+                base_url: "http://127.0.0.1:15721/v1",
+                stack: &[],
+                stack_compact_threshold: None,
+            },
+            &Prepared::default(),
+        )
+        .unwrap();
+
+        let catalog: serde_json::Value =
+            serde_json::from_slice(planned.catalog.as_deref().unwrap()).unwrap();
+        assert_eq!(catalog["models"][0]["slug"], "relay-model");
+
+        let mut doc = DocumentMut::new();
+        planned
+            .config()
+            .apply_to(Path::new("config.toml"), &mut doc)
+            .unwrap();
+        assert!(doc["model_providers"][ROUTE_ID]
+            .get("model_catalog_url")
+            .is_none());
+        assert_eq!(doc["model_catalog_json"].as_str(), Some(CATALOG_FILENAME));
+    }
 
     #[test]
     fn official_subagent_choices_only_offer_published_usable_native_models() {

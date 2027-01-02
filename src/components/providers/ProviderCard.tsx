@@ -65,6 +65,7 @@ import {
   CodebuddyOfficialAccountLine,
   CodebuddyOfficialQuota,
   CodexOauthAccountLine,
+  RetiredChatGptModelsLine,
   CopilotAccountSubtitle,
   CopilotCliOfficialSubtitle,
   StepcodeOfficialAccountLine,
@@ -721,6 +722,9 @@ export function ProviderCard({
                   : undefined
               }
             />
+          )}
+          {isCodexOauth && appId !== "codex" && (
+            <RetiredChatGptModelsLine provider={provider} appId={appId} />
           )}
         </div>
 

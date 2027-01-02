@@ -544,6 +544,7 @@ export interface RemoteSnapshotInfo {
   dbCompatVersion?: number | null;
   compatible: boolean;
   artifacts: string[];
+  artifactSizes?: Record<string, number>;
   layout: RemoteSnapshotLayout;
   remotePath: string;
   encrypted?: boolean;
@@ -648,7 +649,8 @@ export interface Settings {
   codexStackSubagentModel?: string;
   codexStackSubagentReasoningEffort?: string;
   // Codex aggregation: Auto Review (approval reviewer) model, a published
-  // `ccs-<key>/<model>` id. Unset = Codex's default reviewer.
+  // `ccs-<key>/<model>` id, or `follow-main-provider` to review each conversation
+  // with its own provider. Unset = Codex's default reviewer.
   codexStackAutoReviewModel?: string;
   // Live compaction target (native slug or ccs-<key>/<model>). Unset follows the session.
   codexStackCompactModel?: string;

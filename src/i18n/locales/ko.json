@@ -26,7 +26,6 @@
     "view": "보기",
     "back": "뒤로",
     "refresh": "새로 고침",
-    "all": "모두",
     "bulkToggleFailed": "항목 {{count}}개를 업데이트하지 못했습니다",
     "reset": "초기화",
     "actions": "작업",
@@ -171,7 +170,6 @@
     "importFromClaude": "Claude Code에서 기존 공급자 가져오기",
     "importCurrentDescription": "현재 적용 중인 설정을 기본 공급자로 가져왔습니다",
     "directProviderHint": "라우팅 모드를 종료하면 이 공급자로 다시 전환됩니다.",
-    "stackBadge": "통합",
     "stackBadgeNoModels": "이 공급자에는 설정된 모델이 없어 모델 선택 메뉴에 표시되지 않습니다.",
     "stackSaved": "저장되었습니다. {{client}}을(를) 다시 시작하면 적용됩니다.",
     "stackSavedLive": "저장되었습니다. {{client}}에서 즉시 적용됩니다.",
@@ -297,12 +295,6 @@
         "reauthBadge": "다시 로그인 필요"
       },
       "claudeAccount": {
-        "default": "Claude Code에 로그인된 계정 사용",
-        "defaultDescription": "Claude Code에 로그인된 계정이 바뀌면 사용하는 계정도 함께 바뀝니다",
-        "manage": "Claude 계정 추가 또는 관리",
-        "helpTerminal": "설정에서 Claude 설정 디렉터리를 별도로 지정했으므로 이 카드로 전환해도 Claude Code의 로그인 계정은 바뀌지 않습니다. 선택한 계정을 사용하려면 카드의 ‘터미널 열기’를 이용하세요.",
-        "helpWsl": "Claude 설정 디렉터리가 WSL에 있으면 아직 Claude 계정 기능을 사용할 수 없습니다. 이 카드로 전환해도 Claude Code의 로그인 계정은 바뀌지 않습니다.",
-        "help": "이 카드로 전환하면 Claude Code의 로그인 계정이 즉시 선택한 계정으로 바뀝니다. 실행 중인 세션에도 적용됩니다. 여러 계정을 동시에 사용하려면 각 카드의 ‘터미널 열기’를 이용하세요.",
         "claudeAccount": "Claude 계정",
         "terminalHint": "카드의 ‘터미널 열기’로 사용",
         "wslHint": "WSL에서는 아직 지원되지 않음",
@@ -401,6 +393,7 @@
     "providerAdded": "공급자가 추가됨",
     "officialProviderExists": "이 공식 공급자는 이미 존재합니다. 다시 추가할 필요가 없습니다",
     "switchSuccess": "전환 성공!",
+    "claudeOpenSessionsHint": "열려 있는 세션에서는 /model로 모델을 다시 선택하세요. 401이 나오면 메시지를 한 번 더 보내세요.",
     "codexRestartRequired": "성공적으로 전환되었습니다. 변경 사항을 적용하려면 클라이언트를 다시 시작하세요.",
     "geminiRestartRequired": "성공적으로 전환되었습니다. 변경 사항을 적용하려면 Gemini CLI를 다시 시작하세요.",
     "grokBuildRestartRequired": "성공적으로 전환되었습니다. 변경 사항을 적용하려면 Grok Build CLI를 다시 시작하세요.",
@@ -475,7 +468,7 @@
     },
     "unifyCodexHistory": {
       "title": "Codex 세션 기록 통합",
-      "message": "켜면 공식 구독도 공유된 custom 공급자 ID를 사용하여 공식 세션과 타사 세션이 같은 그룹에 속하게 됩니다. 공식과 타사 사이를 전환하면 양쪽의 이전 세션 모두 전환한 공급자를 사용합니다.\n\n기존 공식 세션도 함께 옮길 수 있습니다. 이 옵션을 선택하면 이후 실행할 때마다 공식 그룹에 남아 있는 세션도 옮깁니다(옮기기 전에 ~/.cc-switch/backups에 자동 백업되며, 기능을 끌 때 복원할 수 있습니다). 옮기지 않은 세션은 이어서 대화할 때 계속 공식 구독을 사용합니다. 옮긴 후 Codex를 다시 시작하세요.\n\n주의: 다른 공급자에서 이전 세션을 이어갈 때 해당 백엔드가 encrypted_content 추론 내용을 복호화하지 못해 실패할 수 있습니다.",
+      "message": "켜면 공식 구독도 공유된 custom 공급자 ID를 사용하여 공식 세션과 타사 세션이 같은 그룹에 속하게 됩니다. 공식과 타사 사이를 전환하면 양쪽의 이전 세션 모두 전환한 공급자를 사용합니다.\n\n기존 공식 세션도 함께 옮길 수 있습니다. 이 옵션을 선택하면 이후 실행할 때마다 공식 그룹에 남아 있는 세션도 옮깁니다(옮기기 전에 ~/.cc-switch/backups에 자동 백업되며, 기능을 끌 때 복원할 수 있습니다). 옮기지 않은 세션은 이어서 대화할 때 계속 공식 구독을 사용합니다. 옮긴 후 Codex를 다시 시작하세요.\n\n주의: 다른 공급자에서 이전 세션을 이어갈 때 해당 백엔드가 encrypted_content 추론 내용을 복호화하지 못해 실패할 수 있습니다. 또한 이 그룹의 세션에서는 Codex 데스크톱 앱의 다음 메시지 예측이 표시되지 않습니다.",
       "migrateExisting": "기존 공식 세션 기록도 마이그레이션",
       "confirm": "확인하고 활성화하기"
     },
@@ -1369,23 +1362,6 @@
       "stackNeedsRouting": "먼저 라우팅을 켜세요."
     }
   },
-  "apps": {
-    "claude": "Claude",
-    "claude-desktop": "Claude Desktop",
-    "codex": "Codex",
-    "gemini": "Gemini",
-    "grokbuild": "Grok Build",
-    "opencode": "OpenCode",
-    "openclaw": "OpenClaw",
-    "hermes": "Hermes",
-    "pi": "Pi",
-    "mcode": "MiniMax Code",
-    "workbuddy": "WorkBuddy",
-    "agy": "Antigravity",
-    "copilot": "Copilot CLI",
-    "omp": "Oh My Pi",
-    "stepcode": "Step Code"
-  },
   "mcode": {
     "empty": {
       "title": "아직 사용자 지정 공급자가 없습니다.",
@@ -1403,6 +1379,7 @@
       "providerKeyLockedHint": "이 식별자는 models.json에서 이 공급자에 속한 항목을 구분하는 데 사용되므로 공급자를 만든 후에는 변경할 수 없습니다.",
       "url": "요청 URL",
       "urlHint": "전체 경로를 입력하세요. 보통 /chat/completions로 끝납니다.",
+      "urlResponsesHint": "기본 URL을 입력하세요. 보통 /v1로 끝납니다. /responses는 WorkBuddy가 자동으로 추가합니다.",
       "vendor": "공급업체 라벨",
       "modelsHint": "모델을 하나 이상 추가하세요. 모델 ID는 그대로 API에 전송됩니다. WorkBuddy는 아직 같은 모델을 중복으로 추가할 수 없으므로, 같은 모델 ID는 하나의 카드에만 추가할 수 있습니다. 이름을 비워 두면 WorkBuddy 메뉴에 \"공급업체 라벨:모델 ID\"로 표시됩니다.",
       "maxInputTokens": "최대 입력 토큰",
@@ -1514,6 +1491,9 @@
     "current": {
       "readFailed": "Pi의 공급자 설정을 읽을 수 없습니다.",
       "stateUnavailableHint": "CC Switch가 Pi의 공급자 설정을 읽을 수 있을 때까지 공급자 변경은 비활성화됩니다."
+    },
+    "login": {
+      "managedHint": "Pi /login에서 관리합니다. Pi에서 /login 또는 /logout으로 변경하세요."
     },
     "prompts": {
       "globalTab": "프롬프트 라이브러리",
@@ -1917,7 +1897,6 @@
       "scope": "여기에는 {{section}} 노드만 포함할 수 있습니다. 공급자 키는 위의 입력란에서 변경하세요.",
       "schema": "일부 필드의 자료형이 올바르지 않습니다. 위의 입력 양식과 비교하여 확인하세요."
     },
-    "websiteUrl": "웹사이트 URL",
     "websiteUrlPlaceholder": "https://example.com(선택 사항)",
     "apiEndpoint": "API 엔드포인트",
     "apiEndpointPlaceholder": "https://your-api-endpoint.com",
@@ -2033,7 +2012,7 @@
     "authField": "인증 필드",
     "authFieldAuthToken": "ANTHROPIC_AUTH_TOKEN(기본값)",
     "authFieldApiKey": "ANTHROPIC_API_KEY",
-    "authFieldHint": "직접 연결 모드에서 settings.json에 저장할 변수 이름입니다. 라우팅 모드에서는 AUTH_TOKEN을 Bearer 인증으로, API_KEY를 x-api-key 헤더로 업스트림에 전송합니다.",
+    "authFieldHint": "직접 연결 모드에서 settings.json에 저장할 변수 이름입니다. 라우팅 모드에서는 AUTH_TOKEN을 Bearer 인증으로, API_KEY를 x-api-key 헤더로 업스트림에 전송합니다. 키가 올바른데도 직접 연결에서 401이 반환되면 ANTHROPIC_API_KEY로 바꾸세요.",
     "apiHintResponses": "💡 OpenAI Responses API 호환 서비스의 엔드포인트를 입력하세요. 끝에 슬래시를 붙이지 마세요",
     "modelPlaceholder": "",
     "modelMappingLabel": "모델 매핑",
@@ -2202,13 +2181,13 @@
     "terminalNeedsAdd": "터미널에서 모델을 선택할 수 있도록 먼저 이 공급자를 Copilot에 추가하세요."
   },
   "codexOauth": {
+    "retiredModels": "ChatGPT 계정으로는 더 이상 {{models}}을(를) 쓸 수 없습니다",
+    "replaceRetiredModels": "새 모델로 변경",
     "loginRequired": "먼저 ChatGPT에 로그인하세요.",
     "statusLoading": "계정 상태 로드 중...",
     "statusLoadFailed": "ChatGPT 계정 상태를 로드하지 못했습니다. 다시 시도해 주세요.",
     "selectAccount": "계정 선택",
     "accountToUse": "사용할 계정",
-    "selectAccountPlaceholder": "ChatGPT 계정 선택",
-    "officialAccountPlaceholder": "로그인 방법을 선택하세요",
     "addOrManageAccounts": "ChatGPT 계정 추가 또는 관리",
     "useDefaultAccount": "기본 계정 사용",
     "reauthBadge": "다시 로그인 필요",
@@ -2355,6 +2334,12 @@
     "modelListDefaultHelp": "이 모델들은 Codex의 /model 메뉴에 표시됩니다. 첫 번째 모델이 기본 모델입니다. 공식 GPT 모델과 이름이 같으면 공식 모델 정보를 사용하므로 표시 이름, 컨텍스트 창 및 추론 수준 설정은 적용되지 않습니다.",
     "addCatalogModel": "수동으로 추가",
     "modelListTitle": "모델 목록",
+    "useRemoteCatalogUrlLabel": "직접 연결 시 Codex가 모델 목록을 자동 업데이트",
+    "useRemoteCatalogUrlHint": "켜면 아래 목록은 라우팅과 통합에서만 사용됩니다.",
+    "remoteCatalogChecking": "이 공급자가 지원하는지 확인하는 중…",
+    "remoteCatalogUnsupported": "이 공급자는 Codex에서 사용할 수 있는 모델 목록을 제공하지 않습니다.",
+    "remoteCatalogAuthFailed": "API 키가 유효하지 않거나 권한이 없어 지원 여부를 확인할 수 없습니다.",
+    "remoteCatalogUnreachable": "지금은 이 공급자에 연결할 수 없습니다. 나중에 다시 시도하세요.",
     "stackModelDefaultHelp": "이러한 모델은 Codex의 /model 메뉴에 표시되며 하나를 선택하면 이 공급자에게 바로 요청이 전송됩니다. 첫 번째 행은 기본 모델이며 이 공급자가 기본값인 동안 사용됩니다.",
     "defaultModelNotInList": "기본 모델 {{model}} 항목이 목록에 없습니다. Codex는 여전히 이 모델을 기본으로 요청하지만 /model 메뉴에는 표시되지 않습니다.",
     "addToModelList": "목록에 추가",
@@ -2633,8 +2618,6 @@
     "endTime": "종료 시간",
     "liveEndTime": "종료 시간은 현재 시간을 따릅니다.",
     "liveEndTimeNow": "지금",
-    "input": "입력",
-    "output": "출력",
     "cacheWrite": "생성",
     "cacheWriteNotReported": "Gemini와 Grok Build는 캐시 생성을 보고하지 않습니다. 캐시 적중만 보고됩니다.",
     "cacheWritePartial": "일부 프로토콜(예: Gemini)은 캐시 생성을 보고하지 않아 값이 실제보다 낮을 수 있습니다.",
@@ -2778,7 +2761,7 @@
     },
     "heatmap": {
       "title": "사용량 히트맵",
-      "help": "한 칸이 하루 사용량이며 기본으로 최근 53주를 표시합니다. 펼치면 53주 단위로 이전 기록이 이어지고, 각 구간의 색상 농도를 직접 비교할 수 있습니다. Shift+클릭으로 범위를 선택합니다.",
+      "help": "한 칸이 하루 사용량이며 기본으로 최근 53주를 표시합니다. 펼치면 53주 단위로 이전 기록이 이어지고, 각 구간의 색상 농도를 직접 비교할 수 있습니다. Shift+클릭으로 범위를 선택합니다. 모델별·앱별에서는 그날 비중이 가장 큰 항목의 색으로 표시합니다.",
       "spanSummary": "{{tokens}} 토큰 · {{requests}} 요청 · {{cost}}",
       "showMore": "더 보기",
       "showLess": "간략히 보기",
@@ -2800,6 +2783,12 @@
       "cost": "비용",
       "requestsLegend": "요청 수",
       "titleMetric": "{{metric}} · {{granularity}}",
+      "breakdown": "추세 세부 내역",
+      "total": "합계",
+      "byModel": "모델별",
+      "unknownModel": "알 수 없는 모델",
+      "otherModels": "기타 모델",
+      "byApp": "앱별",
       "hourly": "매시간",
       "daily": "일일"
     },
@@ -3208,6 +3197,8 @@
         "makePoster": "포스터 만들기",
         "poster": "포스터",
         "loading": "한 해 사용량을 집계하는 중…",
+        "loadingActivity": "명령과 커밋 횟수를 집계하는 중입니다. 처음에는 시간이 조금 걸립니다…",
+        "activityPending": "명령과 커밋 횟수를 아직 집계 중입니다. 배지와 레벨은 곧 업데이트됩니다",
         "emptyTitle": "{{year}}년 사용 기록이 없습니다",
         "emptyDescription": "CC Switch가 세션이나 라우팅 요청을 기록하면 여기에 연말 결산이 표시됩니다.",
         "errorTitle": "연간 리포트를 불러오지 못했습니다",
@@ -3423,7 +3414,6 @@
     "officialSubscriptionHint": "로컬 CLI OAuth 자격 증명을 읽고 공식 API를 호출하여 구독 할당량을 조회합니다.",
     "officialSubscriptionHintAgy": "agy의 기본 제공 /usage 명령을 실행하여 로그인된 계정의 할당량을 확인합니다. 로그인 자격 증명은 읽지 않으며, 한 번 확인하는 데 약 10초가 걸립니다.",
     "resetDate": "초기화 날짜",
-    "premiumRequests": "크레딧",
     "credentialsConfig": "자격 증명",
     "credentialsHint": "공급자 설정을 사용하려면 비워 두세요.",
     "optional": "선택 사항",
@@ -3501,16 +3491,13 @@
     "quit": "종료"
   },
   "errors": {
-    "usage_query_failed": "사용량 조회 실패",
     "configLoadFailedTitle": "설정 로드 실패",
     "configLoadFailedMessage": "설정 파일을 읽을 수 없습니다:\n{{path}}\n\n오류 세부정보:\n{{detail}}\n\n파일이나 권한을 확인하거나 같은 디렉터리의 backups 폴더에 있는 백업에서 복원하세요.\n\n문제를 수정할 수 있도록 앱이 종료됩니다.",
     "frontendCrashTitle": "인터페이스에 문제가 발생했습니다.",
     "frontendCrashMessage": "오류를 앱 진단 로그에 기록하려고 시도했습니다. 인터페이스를 다시 불러오세요. 문제가 계속되면 Issue를 제출할 때 로그를 첨부하세요.",
     "reloadInterface": "인터페이스 새로 고침"
   },
-  "presetSelector": {
-    "custom": "사용자 지정"
-  },
+  "presetSelector": {},
   "mcp": {
     "unifiedPanel": {
       "searchAriaLabel": "관리형 MCP 서버 검색"
@@ -3643,6 +3630,34 @@
       "go": "앱 {{count}}개에 복사",
       "goNone": "복사",
       "failed": "{{apps}}에 복사할 수 없습니다."
+    },
+    "shared": {
+      "title": "공유",
+      "noun": "공유 프롬프트",
+      "helpTitle": "공유 프롬프트가 작동하는 방식",
+      "helpText": "공유 프롬프트를 한 번 작성하고 적용할 앱을 선택하세요. 텍스트는 각 앱의 프롬프트 파일 맨 앞이나 맨 뒤에 추가되고, 앱 자체의 활성화된 프롬프트는 그대로 유지됩니다. 변경 내용을 저장하면 선택한 모든 앱이 업데이트됩니다.",
+      "add": "공유 프롬프트 추가",
+      "editTitle": "공유 프롬프트 편집",
+      "formDescription": "공유 프롬프트의 이름, 위치, 텍스트",
+      "position": "파일 내 위치",
+      "start": "맨 앞에 추가",
+      "end": "맨 뒤에 추가",
+      "contentPlaceholder": "여러 앱이 따를 지침(Markdown)…",
+      "contentRequired": "텍스트를 입력하세요",
+      "nameTaken": "같은 이름의 공유 프롬프트가 있습니다",
+      "saveAndUpdate": "저장 후 앱 {{count}}개 업데이트",
+      "listLabel": "앱별 공유 프롬프트",
+      "emptyTitle": "아직 공유 프롬프트가 없습니다",
+      "emptyBody": "여러 앱이 따를 규칙을 한 번만 작성한 다음 적용할 앱을 선택하세요.",
+      "deleteAria": "{{name}} 삭제",
+      "startHint": "맨 앞에 추가: {{names}}",
+      "endHint": "맨 뒤에 추가: {{names}}",
+      "editedTitle": "{{app}} 파일의 \"{{name}}\"이(가) CC Switch 외부에서 변경되었습니다",
+      "editedBody": "외부 변경사항을 유지하면 공유 프롬프트와 이를 선택한 모든 앱이 업데이트됩니다. 복원하면 저장된 텍스트를 이 파일에 다시 씁니다.",
+      "restore": "복원",
+      "damagedTitle": "{{app}} 파일의 공유 프롬프트 표시가 손상되었습니다",
+      "damagedBody": "cc-switch:shared가 포함된 주석 줄을 고치거나 삭제할 때까지 CC Switch는 이 파일을 변경하지 않습니다.",
+      "disabledToast": "\"{{name}}\" 비활성화를 완료했습니다. {{path}} 파일에는 공유 프롬프트만 남아 있습니다."
     },
     "listSeparator": ", ",
     "undo": "실행 취소",
@@ -3806,7 +3821,6 @@
       "runtimeSection": "런타임 매개변수",
       "workspace": "작업 공간 경로",
       "timeout": "제한 시간(초)",
-      "contextTokens": "컨텍스트 토큰",
       "maxConcurrent": "최대 동시 실행 수",
       "legacyTimeoutTitle": "이전 버전의 제한 시간 필드가 감지되었습니다.",
       "legacyTimeoutDescription": "현재 설정은 여전히 agents.defaults.timeout을 사용합니다. 이 페이지에서 저장하면 timeoutSeconds로 이전합니다.",
@@ -3817,6 +3831,7 @@
       "title": "OpenClaw 설정 경고가 감지되었습니다.",
       "invalidToolsProfile": "tools.profile에 지원되지 않는 값이 있습니다. OpenClaw는 현재 minimal, coding, messaging, full만 지원합니다.",
       "legacyTimeout": "agents.defaults.timeout은 더 이상 사용하지 않는 필드입니다. 에이전트 패널을 열고 저장하면 timeoutSeconds로 이전합니다.",
+      "legacyContextTokens": "OpenClaw는 agents.defaults.contextTokens를 더 이상 지원하지 않으며, 이 필드가 남아 있으면 이후 설정 변경이 적용되지 않습니다. 에이전트 패널을 열고 저장하면 삭제됩니다.",
       "stringifiedEnvVars": "env.vars는 객체여야 하지만 현재 값이 문자열로 직렬화되었거나 손상된 것으로 보입니다.",
       "stringifiedShellEnv": "env.shellEnv는 객체여야 하지만 현재 값이 문자열로 직렬화되었거나 손상된 것으로 보입니다.",
       "parseFailed": "openclaw.json을 유효한 JSON5로 구문 분석할 수 없습니다. 여기에서 파일을 편집하기 전에 수정하세요."
@@ -3851,12 +3866,12 @@
       "rateLimitDelayPlaceholder": "비워 두면 제한 없음"
     },
     "webui": {
-      "offline": "Hermes 웹 UI가 실행되고 있지 않습니다. 먼저 `hermes dashboard`로 시작하세요.",
+      "offline": "바로 열 수 있는 Hermes 웹 UI를 찾지 못했습니다. 터미널에서 `hermes webapp`(이전 버전은 `hermes dashboard`)을 실행하세요.",
       "openFailed": "Hermes 웹 UI를 열지 못했습니다.",
-      "launchConfirmTitle": "Hermes 대시보드가 실행 중이 아닙니다.",
-      "launchConfirmMessage": "터미널을 열고 `hermes dashboard`로 서비스를 시작하시겠습니까?\n\n시작이 완료되면 브라우저가 자동으로 열립니다.\n\n터미널에 `hermes`를 찾을 수 없거나 웹 의존성이 없다는 메시지가 나오면 먼저 다음 명령을 실행하세요:\npip install hermes-agent[web]",
-      "launchConfirmAction": "터미널 열기 및 실행",
-      "launching": "터미널에서 `hermes dashboard`를 시작했습니다.",
+      "launchConfirmTitle": "Hermes 웹 UI 열기",
+      "launchConfirmMessage": "터미널을 열고 `hermes webapp`(이전 버전은 `hermes dashboard`)을 실행합니다. 준비가 끝나면 브라우저가 자동으로 열립니다.\n\n`hermes webapp`을 처음 실행하면 Hermes 설정에서 웹 페이지를 켜고 게이트웨이를 시작합니다.",
+      "launchConfirmAction": "터미널 열고 실행",
+      "launching": "터미널에서 Hermes 웹 UI를 시작했습니다.",
       "launchFailed": "터미널을 열지 못했습니다."
     },
     "memory": {
@@ -4239,14 +4254,7 @@
       "invalidPort": "포트가 잘못되었습니다. 1024~65535 사이의 숫자를 입력하세요.",
       "invalidAddress": "주소가 잘못되었습니다. IPv4(예: 127.0.0.1), IPv6(예: ::1) 또는 localhost를 입력하세요."
     },
-    "takeover": {
-      "enabled": "{{app}} 라우팅 활성화됨",
-      "disabled": "{{app}} 라우팅이 비활성화되었습니다.",
-      "failed": "라우팅 전환 실패: {{detail}}"
-    },
     "stackMode": {
-      "enabled": "{{app}}이(가) 통합 모드로 전환되었습니다",
-      "exitedToDirect": "{{apps}}을(를) 직접 연결로 되돌렸습니다",
       "codexStale": {
         "authTitle": "Codex는 여전히 이전 계정을 캐시할 수 있습니다. 새 로그인을 로드하려면 백그라운드 서버를 다시 시작하세요.",
         "title": "Codex가 이전 모델 목록을 사용하고 있어 전환 후의 모델이 표시되지 않습니다.",
@@ -4385,8 +4393,6 @@
     "categories": "카테고리",
     "customAgents": "사용자 지정 에이전트",
     "otherFields": "기타 설정",
-    "globalConfigSaved": "전역 설정이 저장되었습니다.",
-    "advanced": "고급 설정",
     "invalidJson": "기타 필드에 잘못된 JSON이 포함되어 있습니다.",
     "disabled": "OMO 비활성화됨",
     "disableFailed": "OMO 비활성화 실패: {{error}}",
@@ -4636,7 +4642,6 @@
     "desktopNotConnected": "연결되지 않음",
     "newVersion": "새 버전 {{version}} 사용 가능",
     "notDetected": "감지되지 않음",
-    "manageInstallations": "관리",
     "cliVersionChoice": "사용할 버전",
     "cliChoiceTerminalNote": "CC Switch 내부 호출에만 적용되며 '터미널 열기'에는 영향을 주지 않습니다",
     "cliUsingAutomatic": "{{channel}} 자동 사용",
@@ -4728,6 +4733,8 @@
       "autoReviewRestartNote": "변경 후 Codex를 다시 시작하세요.",
       "autoReviewDefaultOfficial": "공식 Auto Review (기본값)",
       "autoReviewDefaultMain": "주 모델이 직접 승인 (기본값)",
+      "autoReviewFollowProvider": "주 모델과 같은 공급자",
+      "autoReviewFollowProviderNote": "승인 요청을 주 모델의 공급자로 보냅니다. codex-auto-review가 있으면 사용하고, 없으면 주 모델이 직접 승인합니다.",
       "autoReviewUnavailable": "선택한 모델이 통합 목록에서 제외되었습니다. 공급자가 제거되었거나 모델 제공을 중단했으므로 일시적으로 기본 승인 모델을 사용합니다. 다시 추가하면 기존 설정이 복원됩니다.",
       "saveFailed": "저장 실패: {{error}}",
       "compactSectionTitle": "컨텍스트 압축",
@@ -5763,6 +5770,7 @@
     }
   },
   "kimi": {
+    "registryManaged": "키와 주소는 Kimi Code의 모델 레지스트리에서 가져오므로 Kimi Code에서 변경하세요. 레지스트리를 새로 고치면 여기의 모델도 업데이트됩니다.",
     "oauth": {
       "title": "Kimi Code 공식 로그인",
       "region": "로그인 지역",
@@ -5781,7 +5789,7 @@
       "removeConfirm": "{{name}}을(를) 제거하시겠습니까? Kimi Code의 해당 공급자와 모델, 로컬 자격 증명 및 카드가 제거됩니다. 다른 계정에는 영향을 주지 않습니다.",
       "dismissConfirm": "{{name}}을(를) 목록에서 제거하시겠습니까? Kimi Code 자체 로그인 계정이므로 CC Switch에서 대신 로그아웃하지 않으며 자격 증명과 모델도 유지됩니다. 로그아웃하려면 Kimi Code에서 /logout을 실행하세요. 이후 다시 로그인하면 목록에 다시 표시됩니다.",
       "primaryHidden": "Kimi Code 자체 로그인 계정을 목록에서 제거했습니다. 같은 계정으로 다시 로그인하면 되찾을 수 있습니다.",
-      "removeCurrentHint": "사용 중인 계정입니다. 제거하기 전에 다른 계정으로 전환하세요.",
+      "removeCurrentHint": "사용 중인 계정입니다. 제거하기 전에 다른 계정이나 공급자로 전환하세요.",
       "managedHint": "먼저 이 공식 계정을 제거하거나, 인증 센터에서 로그인 정보와 함께 삭제하세요.",
       "connectionManaged": "계정은 인증 센터에서 관리하며, 여기서는 모델만 편집합니다.",
       "primaryShort": "Kimi Code 자체 로그인",

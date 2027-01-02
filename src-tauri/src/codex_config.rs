@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 use crate::config::{
-    atomic_write, delete_file, get_home_dir, path_is_within, read_json_file,
+    atomic_write, delete_file, ensure_dir_exists, get_home_dir, path_is_within, read_json_file,
     write_json_file_private, write_text_file_private,
 };
 use crate::error::AppError;
@@ -343,6 +343,14 @@ pub(crate) fn codex_managed_oauth_live_auth_marker_exists() -> bool {
     get_codex_managed_oauth_live_auth_marker_path().exists()
 }
 
+/// `auth.json` 顶层里 ChatGPT 登录和 `OPENAI_API_KEY` 之外的登录凭据。
+const CODEX_OTHER_LOGIN_KEYS: [&str; 4] = [
+    "personal_access_token",
+    "agent_identity",
+    "bedrock_api_key",
+    "bedrock_access_keys",
+];
+
 /// 从 live/备份的 Codex `auth` 中提取上游 ChatGPT workspace ID。
 ///
 /// 仅接受 ChatGPT 登录形状（`auth_mode == "chatgpt"`、`OPENAI_API_KEY` 可清空）。
@@ -350,14 +358,12 @@ pub(crate) fn codex_managed_oauth_live_auth_marker_exists() -> bool {
 /// 这里一并容忍；`tokens` 下其余由 Codex CLI 写入的键也不影响判定。Codex CLI 自刷新会轮换 access_token，因此短期 token 指纹不能
 /// 作为稳定的所有权谓词；cc-switch 的本地账号 ID 单独记录在 marker 中。
 fn extract_codex_managed_oauth_account_id(auth: &Value) -> Option<String> {
-    let auth_obj = auth.as_object()?;
-
-    if auth_obj.keys().any(|key| {
-        !matches!(
-            key.as_str(),
-            "auth_mode" | "OPENAI_API_KEY" | "tokens" | "last_refresh"
-        )
-    }) {
+    // 顶层只排除别种登录的凭据，其余多出的键不作数：Codex 0.178 起可以在这里存第二个
+    // ChatGPT 登录（`session`、`other_sessions`），当前登录仍是 `tokens` 里的那个。
+    if CODEX_OTHER_LOGIN_KEYS
+        .iter()
+        .any(|key| auth.get(key).is_some_and(|value| !value.is_null()))
+    {
         return None;
     }
 
@@ -897,9 +903,16 @@ pub fn sync_codex_managed_oauth_live_auth_after_refresh(
     let was_recorded_managed = marker_path.exists()
         && codex_auth_matches_recorded_managed_oauth(&current_auth, account_id)?;
 
-    write_json_file_private(&auth_path, refreshed_auth)?;
+    // 刷新只换当前登录；Codex 存在旁边的字段（如第二个登录 `other_sessions`）原样留着。
+    let mut next = refreshed_auth.clone();
+    if let (Some(next), Some(current)) = (next.as_object_mut(), current_auth.as_object()) {
+        for (key, value) in current {
+            next.entry(key.as_str()).or_insert_with(|| value.clone());
+        }
+    }
+    write_json_file_private(&auth_path, &next)?;
     if was_recorded_managed {
-        record_codex_managed_oauth_live_auth(refreshed_auth, account_id)?;
+        record_codex_managed_oauth_live_auth(&next, account_id)?;
     }
     Ok(true)
 }
@@ -1011,7 +1024,7 @@ pub fn write_codex_live_atomic(
     let config_path = get_codex_config_path();
 
     if let Some(parent) = auth_path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| AppError::io(parent, e))?;
+        ensure_dir_exists(parent)?;
     }
 
     // 读取旧内容用于回滚
@@ -1970,6 +1983,48 @@ pub(crate) fn codex_macos_desktop_for_cli(path: &Path) -> Option<CodexDesktopIns
     path.ancestors()
         .filter(|ancestor| ancestor.extension().is_some_and(|ext| ext == "app"))
         .find_map(codex_macos_bundle_installation)
+}
+
+/// Windows 上装着的 Codex 桌面版，给「应用」页显示。先认应用本身（商店 MSIX 包或固定安装
+/// 目录）；认不出时看它解到 `%LOCALAPPDATA%\OpenAI\Codex\bin\<哈希>` 下的 CLI，取最新的
+/// 一份（#11277）。这个目录不在 PATH 上，只按命令行找会显示未安装。
+#[cfg(windows)]
+pub(crate) fn codex_windows_desktop_installation() -> Option<CodexDesktopInstallation> {
+    let cli_root = std::env::var_os("LOCALAPPDATA")
+        .filter(|root| !root.is_empty())
+        .map(|root| PathBuf::from(root).join("OpenAI").join("Codex").join("bin"));
+    codex_windows_desktop_installation_from(
+        crate::services::desktop_app::codex_executable(&get_home_dir()),
+        cli_root.as_deref(),
+    )
+}
+
+#[cfg(any(windows, test))]
+fn codex_windows_desktop_installation_from(
+    executable: Option<PathBuf>,
+    cli_root: Option<&Path>,
+) -> Option<CodexDesktopInstallation> {
+    let path = executable.or_else(|| {
+        let mut builds = Vec::new();
+        push_codex_cli_candidates_newest_first(
+            &mut builds,
+            &mut HashSet::new(),
+            cli_root?,
+            "codex.exe",
+        );
+        builds.into_iter().next()
+    })?;
+    // MSIX 的安装目录名就是包全名，里面带版本号；哈希目录名不是版本，不显示。
+    let version = path
+        .ancestors()
+        .filter_map(|dir| dir.file_name()?.to_str())
+        .find_map(parse_windows_msix_codex_package_version)
+        .map(str::to_owned);
+    Some(CodexDesktopInstallation {
+        path,
+        version,
+        bundled_cli_version: None,
+    })
 }
 
 /// 桌面版自带的 Codex CLI 的版本：
@@ -3002,7 +3057,7 @@ fn codex_auto_virtual_spec() -> CodexCatalogModelSpec {
 /// User-configured model catalogue plus the top-level Copilot model. Auto is included only
 /// when explicitly present in the model catalogue or selected as the top-level model; the
 /// account-specific capability gate is applied by the form when it builds that catalogue.
-fn codex_model_catalog_from_settings(
+pub(crate) fn codex_model_catalog_from_settings(
     settings: &Value,
     config_text: &str,
     profile: CodexCatalogToolProfile,
@@ -3225,6 +3280,41 @@ pub(crate) fn apply_codex_auto_review_model(catalog: &mut Value, model: &str) ->
         }
     }
     true
+}
+
+/// 聚合设置「自动审批模型」选「跟随主模型的供应商」时存的值，和前端
+/// `StackSettingsSheet.tsx` 的 `FOLLOW_MAIN_PROVIDER` 一致。
+pub(crate) const CODEX_STACK_REVIEW_FOLLOWS_PROVIDER: &str = "follow-main-provider";
+
+/// 让每个聚合成员的主模型都由同一家审批：这家发布了 `codex-auto-review` 就用它，没有就由
+/// 主模型自己审批。默认那家的行不写：Codex 的默认审批模型不带 `ccs-` 前缀，本来就发给它。
+pub(crate) fn apply_codex_auto_review_per_provider(catalog: &mut Value) {
+    use crate::app_config::AppType;
+    use crate::mode::stack::{decode, encode, Decoded};
+
+    let Some(entries) = catalog.get_mut("models").and_then(Value::as_array_mut) else {
+        return;
+    };
+    let slugs: std::collections::HashSet<String> = entries
+        .iter()
+        .filter_map(|entry| entry.get("slug").and_then(Value::as_str))
+        .map(str::to_string)
+        .collect();
+    for obj in entries.iter_mut().filter_map(Value::as_object_mut) {
+        let Some(slug) = obj.get("slug").and_then(Value::as_str).map(str::to_string) else {
+            continue;
+        };
+        let Decoded::Stack { key, .. } = decode(&AppType::Codex, &slug) else {
+            continue;
+        };
+        let reviewer = encode(&AppType::Codex, key, "codex-auto-review", false);
+        let reviewer = if slugs.contains(&reviewer) {
+            reviewer
+        } else {
+            slug
+        };
+        obj.insert("auto_review_model_override".to_string(), json!(reviewer));
+    }
 }
 
 /// Codex 自带的 OpenAI 官方模型列表（`codex debug models --bundled`），给第三方的 GPT
@@ -3557,6 +3647,53 @@ pub(crate) fn codex_disables_web_search(
     }
 }
 
+/// 供应商是否改用上游 `model_catalog_url` 拉模型列表，而不是生成 `cc-switch-model-catalog.json`。
+pub(crate) fn codex_uses_remote_model_catalog(settings: &Value) -> bool {
+    settings
+        .get("modelCatalog")
+        .and_then(|catalog| catalog.get("useRemoteCatalogUrl"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+}
+
+/// `{base}/models?format=codex`，保留 base 上原有的查询参数。
+fn codex_models_list_url(base_url: &str) -> Result<url::Url, AppError> {
+    let trimmed = base_url.trim();
+    if trimmed.is_empty() {
+        return Err(AppError::Config(
+            "Codex 远程模型目录需要有效的 base_url".to_string(),
+        ));
+    }
+    let mut url = url::Url::parse(trimmed).map_err(|error| {
+        AppError::Config(format!("无法从 base_url 推导 model_catalog_url：{error}"))
+    })?;
+    let path = url.path().trim_end_matches('/');
+    let models_path = if path.is_empty() {
+        "/models".to_string()
+    } else {
+        format!("{path}/models")
+    };
+    url.set_path(&models_path);
+    url.query_pairs_mut().append_pair("format", "codex");
+    Ok(url)
+}
+
+/// 从供应商 `base_url` 推导 Codex 兼容的模型目录 URL（与 Deep Link / 上游示例一致）。
+pub(crate) fn codex_remote_model_catalog_url_for_base(base_url: &str) -> Result<String, AppError> {
+    Ok(codex_models_list_url(base_url)?.to_string())
+}
+
+/// 探测目录时带上本机 CLI 的 `client_version`。
+pub(crate) fn codex_models_probe_url_for_base(
+    base_url: &str,
+    client_version: &str,
+) -> Result<String, AppError> {
+    let mut url = codex_models_list_url(base_url)?;
+    url.query_pairs_mut()
+        .append_pair("client_version", client_version);
+    Ok(url.to_string())
+}
+
 /// 在内存里算出模型目录，不写盘。`config_text` 是归一化后的配置（选路、路由表地址、
 /// 模型名、窗口），见 `CodexProjection::catalog_input_text`。
 pub(crate) fn plan_codex_model_catalog(
@@ -3564,6 +3701,9 @@ pub(crate) fn plan_codex_model_catalog(
     config_text: &str,
     profile: CodexCatalogToolProfile,
 ) -> Result<CodexCatalogPlan, AppError> {
+    if codex_uses_remote_model_catalog(settings) {
+        return Ok(CodexCatalogPlan { catalog: None });
+    }
     Ok(CodexCatalogPlan {
         catalog: codex_model_catalog_from_settings(settings, config_text, profile)?,
     })

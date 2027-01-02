@@ -90,14 +90,34 @@ vi.mock("@/components/usage/UsageHero", () => ({
 }));
 
 vi.mock("@/components/usage/UsageTrendChart", () => ({
-  UsageTrendChart: () => <div data-testid="usage-trend" />,
+  UsageTrendChart: (props: {
+    breakdown: string;
+    onBreakdownChange: (next: "model") => void;
+  }) => (
+    <button
+      type="button"
+      data-testid="usage-trend"
+      onClick={() => props.onBreakdownChange("model")}
+    >
+      {props.breakdown}
+    </button>
+  ),
 }));
 
 vi.mock("@/components/usage/UsageHeatmap", () => ({
-  UsageHeatmap: ({ modelStats }: { modelStats?: { model: string }[] }) => (
-    <div data-testid="usage-heatmap">
-      {modelStats?.map((row) => row.model).join(",")}
-    </div>
+  UsageHeatmap: (props: {
+    modelStats?: { model: string }[];
+    breakdown: string;
+    onBreakdownChange: (next: "model") => void;
+  }) => (
+    <button
+      type="button"
+      data-testid="usage-heatmap"
+      onClick={() => props.onBreakdownChange("model")}
+    >
+      {props.breakdown}
+      {props.modelStats?.map((row) => row.model).join(",")}
+    </button>
   ),
 }));
 
@@ -194,8 +214,6 @@ const pickInterval = async (
   user: ReturnType<typeof userEvent.setup>,
   label: string,
 ) => {
-  // jsdom 没有 scrollIntoView，下拉打开时会调
-  Element.prototype.scrollIntoView = vi.fn();
   await user.click(
     await screen.findByRole("combobox", { name: "usage.refreshInterval" }),
   );
@@ -299,6 +317,19 @@ describe("UsageDashboard", () => {
     expect(usageHeroMock).toHaveBeenLastCalledWith(
       expect.objectContaining({ range: { preset: "all" } }),
     );
+  });
+
+  it("starts with totals, remembers the breakdown and shares it with the heatmap", async () => {
+    const user = userEvent.setup();
+    const first = renderDashboard();
+    expect(screen.getByTestId("usage-trend")).toHaveTextContent("total");
+    await user.click(screen.getByTestId("usage-trend"));
+    expect(screen.getByTestId("usage-trend")).toHaveTextContent("model");
+    first.unmount();
+
+    localStorage.setItem("cc-switch.usage.rangePreset", "all");
+    renderDashboard();
+    expect(screen.getByTestId("usage-heatmap")).toHaveTextContent("model");
   });
 
   it("ignores a remembered tab or range it does not recognise", () => {

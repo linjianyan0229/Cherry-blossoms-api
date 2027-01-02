@@ -26,7 +26,6 @@
     "view": "Visualizar",
     "back": "Voltar",
     "refresh": "Atualizar",
-    "all": "Todos",
     "bulkToggleFailed": "Falha ao atualizar {{count}} item(ns)",
     "reset": "Redefinir",
     "actions": "Ações",
@@ -171,7 +170,6 @@
     "importFromClaude": "Importar provedores existentes do Claude Code",
     "importCurrentDescription": "Importar a configuração atual em uso como provedor padrão",
     "directProviderHint": "Sair do modo de roteamento volta para este provedor",
-    "stackBadge": "Agregação",
     "stackBadgeNoModels": "Este provedor não tem modelos configurados, então nada aparece no seletor de modelos",
     "stackSaved": "Salvo. Reinicie {{client}} para aplicar",
     "stackSavedLive": "Salvo. Tem efeito imediato no {{client}}",
@@ -299,12 +297,6 @@
         "reauthBadge": "Re-login necessário"
       },
       "claudeAccount": {
-        "default": "Acompanhar login do Claude Code",
-        "defaultDescription": "A conta muda conforme o login atual do Claude Code",
-        "manage": "Adicionar ou gerenciar contas Claude",
-        "helpTerminal": "A pasta de configuração do Claude foi substituída em Configurações, então alternar para este cartão não altera o login do Claude Code. Use Abrir terminal no cartão para usar a conta selecionada.",
-        "helpWsl": "A pasta de configuração do Claude está no WSL, onde contas Claude ainda não são suportadas. Alternar para este cartão não altera o login do Claude Code.",
-        "help": "Alternar para este cartão muda o login do Claude Code para a conta selecionada imediatamente, incluindo sessões já em execução. Para usar várias contas ao mesmo tempo, use Abrir terminal no cartão.",
         "claudeAccount": "Conta Claude",
         "terminalHint": "Use via Abrir terminal",
         "wslHint": "Não suportado no WSL",
@@ -401,6 +393,7 @@
     "providerAdded": "Provedor adicionado",
     "officialProviderExists": "Este provedor oficial já existe — não é necessário adicioná-lo novamente",
     "switchSuccess": "Alternância realizada com sucesso!",
+    "claudeOpenSessionsHint": "Nas sessões já abertas, escolha o modelo novamente com /model. Se aparecer um erro 401, envie a mensagem de novo.",
     "codexRestartRequired": "Alternância realizada com sucesso. Reinicie o cliente para aplicar as alterações.",
     "geminiRestartRequired": "Alternado com êxito. Reinicie o Gemini CLI para aplicar as alterações.",
     "grokBuildRestartRequired": "Alternância realizada com sucesso. Reinicie o Grok Build CLI para aplicar as alterações.",
@@ -475,7 +468,7 @@
     },
     "unifyCodexHistory": {
       "title": "Histórico unificado de sessões do Codex",
-      "message": "Quando ativado, a assinatura oficial é executada com o id de provedor \"custom\" compartilhado, então as sessões oficiais e de terceiros compartilham um único grupo: ao alternar entre oficial e terceiros, as sessões antigas de ambos os lados seguem o provedor recém-selecionado.\n\nVocê também pode migrar suas sessões oficiais existentes; se fizer isso, o CC Switch também move quaisquer sessões oficiais deixadas para trás a cada inicialização (com backup prévio em ~/.cc-switch/backups; você pode restaurá-las ao desativar esta opção). As sessões que você não migrar continuam usando a assinatura oficial ao serem retomadas. Reinicie o Codex após a migração.\n\nObservação: retomar uma sessão antiga entre provedores pode falhar porque o outro backend não consegue descriptografar o raciocínio encrypted_content.",
+      "message": "Quando ativado, a assinatura oficial é executada com o id de provedor \"custom\" compartilhado, então as sessões oficiais e de terceiros compartilham um único grupo: ao alternar entre oficial e terceiros, as sessões antigas de ambos os lados seguem o provedor recém-selecionado.\n\nVocê também pode migrar suas sessões oficiais existentes; se fizer isso, o CC Switch também move quaisquer sessões oficiais deixadas para trás a cada inicialização (com backup prévio em ~/.cc-switch/backups; você pode restaurá-las ao desativar esta opção). As sessões que você não migrar continuam usando a assinatura oficial ao serem retomadas. Reinicie o Codex após a migração.\n\nObservação: retomar uma sessão antiga entre provedores pode falhar porque o outro backend não consegue descriptografar o raciocínio encrypted_content. As sessões deste grupo não recebem a previsão da próxima mensagem no aplicativo Codex para desktop.",
       "migrateExisting": "Também migrar o histórico existente de sessões oficiais",
       "confirm": "Entendi, ativar"
     },
@@ -1369,23 +1362,6 @@
       "stackNeedsRouting": "Ative o Roteamento primeiro."
     }
   },
-  "apps": {
-    "claude": "Claude",
-    "claude-desktop": "Claude Desktop",
-    "codex": "Codex",
-    "gemini": "Gemini",
-    "grokbuild": "Grok Build",
-    "opencode": "OpenCode",
-    "openclaw": "OpenClaw",
-    "hermes": "Hermes",
-    "pi": "Pi",
-    "mcode": "MiniMax Code",
-    "workbuddy": "WorkBuddy",
-    "agy": "Antigravity",
-    "copilot": "Copilot CLI",
-    "omp": "Oh My Pi",
-    "stepcode": "Step Code"
-  },
   "mcode": {
     "empty": {
       "title": "Nenhum provedor personalizado ainda",
@@ -1403,6 +1379,7 @@
       "providerKeyLockedHint": "A chave marca as entradas deste provedor no models.json, por isso não pode ser alterada após a criação.",
       "url": "URL de Solicitação",
       "urlHint": "Informe o caminho completo, geralmente terminando em /chat/completions.",
+      "urlResponsesHint": "Informe a URL base, geralmente terminando em /v1. O WorkBuddy adiciona /responses automaticamente.",
       "vendor": "Rótulo do fornecedor",
       "modelsHint": "Adicione pelo menos um modelo. O ID do modelo é enviado à API como está. O WorkBuddy ainda não suporta adicionar o mesmo modelo mais de uma vez, então um ID de modelo pode estar em apenas um cartão. Com o nome em branco, o menu do WorkBuddy mostra \"rótulo do fornecedor:ID do modelo\".",
       "maxInputTokens": "Máximo de tokens de entrada",
@@ -1514,6 +1491,9 @@
     "current": {
       "readFailed": "Não foi possível ler a configuração de provedores do Pi",
       "stateUnavailableHint": "As alterações de provedores estão desativadas até que o CC Switch possa ler a configuração de provedores do Pi."
+    },
+    "login": {
+      "managedHint": "Gerenciado pelo /login do Pi. Para alterar, use /login ou /logout no Pi."
     },
     "prompts": {
       "globalTab": "Biblioteca",
@@ -1917,7 +1897,6 @@
       "scope": "Somente o nó {{section}} pertence a este lugar. Altere a Chave do provedor no campo acima.",
       "schema": "Alguns campos têm o tipo errado. Verifique-os em relação ao formulário acima."
     },
-    "websiteUrl": "URL do site",
     "websiteUrlPlaceholder": "https://exemplo.com (opcional)",
     "apiEndpoint": "Endpoint da API",
     "apiEndpointPlaceholder": "https://seu-endpoint-api.com",
@@ -2033,7 +2012,7 @@
     "authField": "Campo de Autenticação",
     "authFieldAuthToken": "ANTHROPIC_AUTH_TOKEN (Padrão)",
     "authFieldApiKey": "ANTHROPIC_API_KEY",
-    "authFieldHint": "No modo direto, este é o nome da variável gravado em settings.json; pelo roteamento, AUTH_TOKEN é enviado ao upstream como Bearer e API_KEY como x-api-key.",
+    "authFieldHint": "No modo direto, este é o nome da variável gravado em settings.json; pelo roteamento, AUTH_TOKEN é enviado ao upstream como Bearer e API_KEY como x-api-key. Se o modo direto retornar 401 mesmo com a chave correta, selecione ANTHROPIC_API_KEY.",
     "apiHintResponses": "💡 Preencha o endpoint de serviço compatível com a API OpenAI Responses, evite barra no final",
     "modelPlaceholder": "",
     "modelMappingLabel": "Mapeamento de Modelo",
@@ -2202,13 +2181,13 @@
     "terminalNeedsAdd": "Adicione este provedor ao Copilot primeiro para que o terminal possa selecionar o modelo dele."
   },
   "codexOauth": {
+    "retiredModels": "Contas do ChatGPT não podem mais usar {{models}}",
+    "replaceRetiredModels": "Usar o novo modelo",
     "loginRequired": "Por favor, entre no ChatGPT primeiro",
     "statusLoading": "Carregando status da conta...",
     "statusLoadFailed": "Falha ao carregar o status da conta do ChatGPT. Tente novamente.",
     "selectAccount": "Selecionar conta",
     "accountToUse": "Conta a ser usada",
-    "selectAccountPlaceholder": "Escolha uma conta do ChatGPT",
-    "officialAccountPlaceholder": "Escolha um método de login",
     "addOrManageAccounts": "Adicionar ou gerenciar contas ChatGPT",
     "useDefaultAccount": "Usar conta padrão",
     "reauthBadge": "Re-login necessário",
@@ -2355,6 +2334,12 @@
     "modelListDefaultHelp": "Esses modelos aparecem no menu /model do Codex; a primeira linha é o modelo padrão. Linhas com o nome de um modelo GPT oficial usam a entrada oficial, então o nome de exibição, a janela e os níveis de raciocínio delas são ignorados.",
     "addCatalogModel": "Adicionar manualmente",
     "modelListTitle": "Modelos",
+    "useRemoteCatalogUrlLabel": "Deixar o Codex atualizar a lista de modelos no modo direto",
+    "useRemoteCatalogUrlHint": "Quando ativado, a lista abaixo é usada apenas no roteamento e na agregação.",
+    "remoteCatalogChecking": "Verificando se este provedor oferece suporte…",
+    "remoteCatalogUnsupported": "Este provedor não oferece uma lista de modelos que o Codex possa usar.",
+    "remoteCatalogAuthFailed": "A chave de API é inválida ou não tem permissão, então ainda não é possível confirmar o suporte.",
+    "remoteCatalogUnreachable": "Não foi possível acessar este provedor agora. Tente novamente mais tarde.",
     "stackModelDefaultHelp": "Esses modelos aparecem no menu /model do Codex e, ao escolher um, as solicitações vão direto para este provedor. A primeira linha é o modelo padrão, usado enquanto este provedor for o padrão.",
     "defaultModelNotInList": "O modelo padrão {{model}} não está na lista: o Codex ainda o solicita por padrão, mas /model não o exibirá.",
     "addToModelList": "Adicionar à lista",
@@ -2619,8 +2604,6 @@
     "endTime": "Hora de Término",
     "liveEndTime": "A hora de término segue a hora atual",
     "liveEndTimeNow": "Agora",
-    "input": "Entrada",
-    "output": "Saída",
     "cacheWrite": "Criação",
     "cacheWriteNotReported": "Gemini e Grok Build não informam a criação de cache; apenas os acertos de cache são informados",
     "cacheWritePartial": "Alguns protocolos (ex.: Gemini) não informam a criação de cache; o valor pode estar incompleto",
@@ -2764,7 +2747,7 @@
     },
     "heatmap": {
       "title": "Mapa de calor de uso",
-      "help": "Cada célula é o uso de um dia; por padrão aparecem as últimas 53 semanas. O uso anterior continua em blocos de 53 semanas, com tons comparáveis entre os blocos. Shift+clique para selecionar um intervalo.",
+      "help": "Cada célula é o uso de um dia; por padrão aparecem as últimas 53 semanas. O uso anterior continua em blocos de 53 semanas, com tons comparáveis entre os blocos. Shift+clique para selecionar um intervalo. Por modelo ou por app, a cor mostra a maior parcela do dia.",
       "spanSummary": "{{tokens}} tokens · {{requests}} solicitações · {{cost}}",
       "showMore": "Mostrar mais",
       "showLess": "Mostrar menos",
@@ -2786,6 +2769,12 @@
       "cost": "Custo",
       "requestsLegend": "Solicitações",
       "titleMetric": "{{metric}} · {{granularity}}",
+      "breakdown": "Divisão do uso",
+      "total": "Total",
+      "byModel": "Por modelo",
+      "unknownModel": "Modelo desconhecido",
+      "otherModels": "Outros modelos",
+      "byApp": "Por app",
       "hourly": "por hora",
       "daily": "diário"
     },
@@ -3208,6 +3197,8 @@
         "makePoster": "Criar pôster",
         "poster": "Pôster",
         "loading": "Somando o uso do ano…",
+        "loadingActivity": "Contando comandos e commits. Na primeira vez demora um pouco…",
+        "activityPending": "Ainda contando comandos e commits. Medalhas e nível serão atualizados em breve",
         "emptyTitle": "Nenhum uso registrado em {{year}}",
         "emptyDescription": "Quando o CC Switch registrar sessões ou requisições roteadas, sua retrospectiva aparecerá aqui.",
         "errorTitle": "Não foi possível carregar a retrospectiva",
@@ -3423,7 +3414,6 @@
     "officialSubscriptionHint": "Lê as credenciais OAuth locais da CLI e chama a API oficial para consultar a cota da assinatura.",
     "officialSubscriptionHintAgy": "Executa o comando /usage integrado do agy para verificar a cota da conta conectada. As credenciais de login não são lidas; cada verificação leva cerca de 10 segundos.",
     "resetDate": "Data de redefinição",
-    "premiumRequests": "Créditos",
     "credentialsConfig": "Credenciais",
     "credentialsHint": "Deixe em branco para usar a configuração do provedor",
     "optional": "opcional",
@@ -3501,16 +3491,13 @@
     "quit": "Sair"
   },
   "errors": {
-    "usage_query_failed": "Falha na consulta de uso",
     "configLoadFailedTitle": "Falha ao Carregar a Configuração",
     "configLoadFailedMessage": "Não foi possível ler o arquivo de configuração:\n{{path}}\n\nDetalhes do erro:\n{{detail}}\n\nVerifique o arquivo e as permissões, ou restaure a partir de um backup na pasta de backups no mesmo diretório.\n\nO aplicativo será encerrado para que você possa corrigir isso.",
     "frontendCrashTitle": "Algo deu errado na interface",
     "frontendCrashMessage": "Foi feita uma tentativa de gravar o erro no log de diagnóstico do aplicativo. Recarregue a interface e anexe o log ao abrir um problema se o problema persistir.",
     "reloadInterface": "Recarregar interface"
   },
-  "presetSelector": {
-    "custom": "Personalizado"
-  },
+  "presetSelector": {},
   "mcp": {
     "unifiedPanel": {
       "searchAriaLabel": "Pesquisar servidores MCP gerenciados"
@@ -3643,6 +3630,34 @@
       "go": "Copiar para {{count}} aplicativos",
       "goNone": "Copiar",
       "failed": "Não foi possível copiar para {{apps}}"
+    },
+    "shared": {
+      "title": "Compartilhados",
+      "noun": "prompts compartilhados",
+      "helpTitle": "Como funcionam os prompts compartilhados",
+      "helpText": "Escreva um prompt compartilhado uma vez e marque os aplicativos que vão usá-lo. O texto é adicionado no início ou no fim do arquivo de prompt de cada um, junto com o prompt ativado do próprio aplicativo. Ao salvar uma alteração, todos os aplicativos marcados são atualizados.",
+      "add": "Adicionar prompt compartilhado",
+      "editTitle": "Editar prompt compartilhado",
+      "formDescription": "Nome, posição e texto do prompt compartilhado",
+      "position": "Posição no arquivo",
+      "start": "No início",
+      "end": "No fim",
+      "contentPlaceholder": "Instruções para vários aplicativos, em Markdown…",
+      "contentRequired": "Digite o texto",
+      "nameTaken": "Já existe um prompt compartilhado com este nome",
+      "saveAndUpdate": "Salvar e atualizar {{count}} aplicativos",
+      "listLabel": "Prompts compartilhados por aplicativo",
+      "emptyTitle": "Nenhum prompt compartilhado ainda",
+      "emptyBody": "Escreva em um só lugar as regras para vários aplicativos e depois marque os aplicativos.",
+      "deleteAria": "Excluir {{name}}",
+      "startHint": "Adicionado no início: {{names}}",
+      "endHint": "Adicionado no fim: {{names}}",
+      "editedTitle": "\"{{name}}\" no arquivo de {{app}} foi alterado fora do CC Switch",
+      "editedBody": "Manter as alterações externas atualiza o prompt compartilhado e todos os aplicativos marcados. Restaurar grava de volta neste arquivo o texto salvo.",
+      "restore": "Restaurar",
+      "damagedTitle": "Os marcadores de prompt compartilhado no arquivo de {{app}} estão danificados",
+      "damagedBody": "O CC Switch não vai alterar este arquivo até que você corrija ou remova as linhas de comentário que contêm cc-switch:shared.",
+      "disabledToast": "Desativado \"{{name}}\"; só os prompts compartilhados permanecem em {{path}}"
     },
     "listSeparator": ", ",
     "undo": "Desfazer",
@@ -3806,7 +3821,6 @@
       "runtimeSection": "Parâmetros de Execução",
       "workspace": "Caminho do Espaço de Trabalho",
       "timeout": "Tempo limite (segundos)",
-      "contextTokens": "Tokens de Contexto",
       "maxConcurrent": "Máximo Concorrente",
       "legacyTimeoutTitle": "Tempo limite legado detectado",
       "legacyTimeoutDescription": "Esta configuração ainda usa agents.defaults.timeout. Salvar aqui o migrará para timeoutSeconds.",
@@ -3817,6 +3831,7 @@
       "title": "Avisos de configuração do OpenClaw detectados",
       "invalidToolsProfile": "tools.profile contém um valor não suportado. O OpenClaw atualmente espera minimal, coding, messaging ou full.",
       "legacyTimeout": "agents.defaults.timeout está obsoleto. Salve o painel de Agentes para migrá-lo para timeoutSeconds.",
+      "legacyContextTokens": "O OpenClaw não aceita mais agents.defaults.contextTokens e ignora alterações na configuração enquanto ele estiver presente. Salve o painel de Agentes para removê-lo.",
       "stringifiedEnvVars": "env.vars deve ser um objeto, mas o valor atual parece estar em formato string ou malformado.",
       "stringifiedShellEnv": "env.shellEnv deve ser um objeto, mas o valor atual parece estar em formato string ou malformado.",
       "parseFailed": "openclaw.json não pôde ser analisado como JSON5 válido. Corrija o arquivo antes de editá-lo aqui."
@@ -3851,12 +3866,12 @@
       "rateLimitDelayPlaceholder": "Vazio = sem limite"
     },
     "webui": {
-      "offline": "A Web UI do Hermes não está rodando. Inicie-a com `hermes dashboard` primeiro.",
+      "offline": "Nenhuma Web UI do Hermes que possa ser aberta diretamente foi encontrada. Execute `hermes webapp` em um terminal (`hermes dashboard` em versões antigas).",
       "openFailed": "Falha ao abrir a Web UI do Hermes",
-      "launchConfirmTitle": "O Dashboard do Hermes não está rodando",
-      "launchConfirmMessage": "Abrir um terminal e iniciá-lo agora com `hermes dashboard`?\n\nO navegador abrirá automaticamente assim que a inicialização for concluída.\n\nSe o terminal relatar que `hermes` não foi encontrado ou que os extras da web estão ausentes, execute primeiro:\npip install hermes-agent[web]",
-      "launchConfirmAction": "Abrir terminal e iniciar",
-      "launching": "`hermes dashboard` iniciado em um terminal.",
+      "launchConfirmTitle": "Abrir a Web UI do Hermes",
+      "launchConfirmMessage": "Abre um terminal e executa `hermes webapp` (`hermes dashboard` em versões antigas). O navegador abre automaticamente quando tudo estiver pronto.\n\nNa primeira execução, `hermes webapp` ativa a página web na configuração do Hermes e inicia o gateway.",
+      "launchConfirmAction": "Abrir terminal e executar",
+      "launching": "Web UI do Hermes iniciada em um terminal.",
       "launchFailed": "Falha ao abrir o terminal"
     },
     "memory": {
@@ -4239,14 +4254,7 @@
       "invalidPort": "Porta inválida, insira um número entre 1024 e 65535",
       "invalidAddress": "Endereço inválido. Insira um IPv4 (ex: 127.0.0.1), IPv6 (ex: ::1) ou localhost"
     },
-    "takeover": {
-      "enabled": "Roteamento do {{app}} ativado",
-      "disabled": "Roteamento do {{app}} desativado",
-      "failed": "Falha ao alternar roteamento: {{detail}}"
-    },
     "stackMode": {
-      "enabled": "{{app}} agora está no modo Agregação",
-      "exitedToDirect": "{{apps}} alternado(s) de volta para o modo direto",
       "codexStale": {
         "authTitle": "O Codex pode ainda ter em cache a conta anterior; reinicie seu servidor em segundo plano para carregar o novo login",
         "title": "O Codex ainda está usando uma lista de modelos antiga, então os modelos atuais não aparecerão",
@@ -4385,8 +4393,6 @@
     "categories": "Categorias",
     "customAgents": "Agentes Personalizados",
     "otherFields": "Outras Configurações",
-    "globalConfigSaved": "Configuração global salva",
-    "advanced": "Configurações Avançadas",
     "invalidJson": "Outros Campos contém JSON inválido",
     "disabled": "OMO desativado",
     "disableFailed": "Falha ao desativar OMO: {{error}}",
@@ -4634,7 +4640,6 @@
     "desktopNotConnected": "Não conectado",
     "newVersion": "{{version}} disponível",
     "notDetected": "Não detectado",
-    "manageInstallations": "Gerenciar",
     "cliVersionChoice": "Versão da CLI",
     "cliChoiceTerminalNote": "Aplica-se apenas a chamadas do CC Switch; não afeta Abrir Terminal",
     "cliUsingAutomatic": "Automático usa {{channel}}",
@@ -4728,6 +4733,8 @@
       "autoReviewRestartNote": "Reinicie o Codex após as alterações.",
       "autoReviewDefaultOfficial": "Auto Review oficial (padrão)",
       "autoReviewDefaultMain": "O modelo principal revisa a si mesmo (padrão)",
+      "autoReviewFollowProvider": "Mesmo provedor do modelo principal",
+      "autoReviewFollowProviderNote": "As aprovações vão para o provedor do modelo principal: usa o codex-auto-review dele, se houver; caso contrário, o modelo principal revisa a si mesmo.",
       "autoReviewUnavailable": "O modelo selecionado não está mais na agregação (o provedor foi removido ou parou de publicá-lo), então as aprovações usam o revisor padrão por enquanto. Ele volta quando você o adicionar novamente.",
       "saveFailed": "Falha ao salvar: {{error}}",
       "compactSectionTitle": "Compactação de contexto",
@@ -5763,6 +5770,7 @@
     }
   },
   "kimi": {
+    "registryManaged": "A chave e a URL vêm de um registro de modelos do Kimi Code; altere-as no Kimi Code. Ao atualizar o registro, os modelos daqui também mudam.",
     "oauth": {
       "title": "Login oficial do Kimi Code",
       "region": "Região de login",
@@ -5781,7 +5789,7 @@
       "removeConfirm": "Remover {{name}}? Seu provedor e modelos são removidos do Kimi Code, junto com suas credenciais locais e cartão. Outras contas não são afetadas.",
       "dismissConfirm": "Ocultar {{name}} da lista? Este é o login próprio do Kimi Code; o CC Switch não fará logout e manterá suas credenciais e modelos. Para sair, execute /logout no Kimi Code. Fazer login novamente o traz de volta à lista.",
       "primaryHidden": "O login próprio do Kimi Code foi removido da lista; faça login na mesma conta para trazê-lo de volta",
-      "removeCurrentHint": "Esta conta está em uso. Alterne para outra conta antes de removê-la.",
+      "removeCurrentHint": "Esta conta está em uso. Alterne para outra conta ou provedor antes de removê-la.",
       "managedHint": "Remova esta conta oficial primeiro, ou exclua-a (com seu login) na Central de Contas.",
       "connectionManaged": "A conta é gerenciada na Central de Contas; edite apenas os modelos aqui.",
       "primaryShort": "Login próprio do Kimi Code",

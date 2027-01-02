@@ -1,0 +1,34 @@
+{
+  "version": "4.0.89",
+  "detailsUrl": "https://github.com/linjianyan0229/Cherry-blossoms-api/releases/tag/v4.0.89",
+  "items": [
+    {
+      "type": "new",
+      "zh": "可在多个应用间共用提示词，改一次即可同步更新",
+      "zh-TW": "可在多個應用程式間共用提示詞，修改一次即可同步更新",
+      "en": "Share a prompt across apps and update it in one place",
+      "ja": "複数のアプリでプロンプトを共有し、まとめて更新できます"
+    },
+    {
+      "type": "new",
+      "zh": "用量趋势图和热力图支持按模型或应用查看",
+      "zh-TW": "用量趨勢圖和熱力圖可依模型或應用程式檢視",
+      "en": "Break down usage trends and the heatmap by model or app",
+      "ja": "使用量の推移とヒートマップをモデル別、アプリ別に表示できます"
+    },
+    {
+      "type": "new",
+      "zh": "Codex 直连可自动更新模型列表，聚合自动审批可跟随主模型的供应商",
+      "zh-TW": "Codex 直連可自動更新模型清單，聚合自動審批可跟隨主模型的供應商",
+      "en": "Codex can refresh models in Direct mode and route Auto Review to the main model's provider in stacks",
+      "ja": "Codex の直接接続でモデル一覧を自動更新でき、集約時の自動承認はメインの接続先に追従できます"
+    },
+    {
+      "type": "fix",
+      "zh": "修复并行工具调用参数混淆导致 Codex 和 Claude Code 报错的问题",
+      "zh-TW": "修正平行工具呼叫參數混淆導致 Codex 和 Claude Code 報錯的問題",
+      "en": "Fixed mixed arguments in parallel Codex and Claude Code tool calls",
+      "ja": "Codex と Claude Code の並列ツール呼び出しで引数が混ざる問題を修正しました"
+    }
+  ]
+}

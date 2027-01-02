@@ -7,6 +7,22 @@ All notable changes to CC Switch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.89] - 2027-01-03
+
+### Added / 新增
+
+- 合并上游 64 个提交至 `cbe8878d8`。可跨应用共用提示词，按模型或应用拆分用量趋势图和热力图。
+- Merged 64 upstream commits through `cbe8878d8`. Share prompts across apps and break down usage trends and the heatmap by model or app.
+- Codex 直连模式可自动更新支持远程目录的供应商模型列表。聚合模式下，自动审批可跟随主模型的供应商。
+- Codex can refresh supported providers' model lists in Direct mode. In aggregation, Auto Review can follow the main model's provider.
+
+### Fixed / 修复
+
+- 修复部分供应商复用工具调用序号时并行调用参数混淆的问题，以及中文 Linux 环境下 AppImage 聚焦输入框时卡死的问题。
+- Fixed mixed arguments in parallel tool calls when a provider reuses an index. Fixed AppImage freezes when focusing a text field on Chinese Linux desktops.
+
+[本版说明](docs/release-notes/v4.0.89-zh.md) · [Release notes](docs/release-notes/v4.0.89-en.md)
+
 ## [4.0.88] - 2027-01-02
 
 ### Added / 新增

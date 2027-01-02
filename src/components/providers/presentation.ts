@@ -17,6 +17,7 @@ import {
   supportsFailover,
   supportsOfficialProxyTakeover,
 } from "@/utils/providerCapabilities";
+import { APP_ICON_MAP } from "@/config/appConfig";
 import { appHas } from "@/config/appSpecs";
 
 /**
@@ -795,7 +796,7 @@ export interface AdditiveInput {
   stepcodeReservedModelIds?: string[];
   /** Copilot CLI：settings.json 的 `model`（`<卡片 id>/<模型>`）所属的自带模型卡。 */
   copilotDefaultId?: string | null;
-  /** 「已添加」里列表外另画的卡（DSH 的 DeepSeek 账号卡），计入标题数字 */
+  /** 「已添加」里列表外另画的卡（DSH 账号、Pi `/login` 投影），计入标题数字 */
   extraAdded?: number;
   actions: {
     add: (provider: Provider) => void;
@@ -1714,7 +1715,7 @@ export function buildAdditiveSections(input: AdditiveInput): ProviderSection[] {
           app === "dsh"
             ? t("dsh.sharedProviders")
             : t("providerCard.section.addedHelp", {
-                app: t(`apps.${app}`),
+                app: APP_ICON_MAP[app].label,
               }),
       },
       emptyText: t("providerCard.section.addedEmpty"),

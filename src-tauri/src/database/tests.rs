@@ -1655,113 +1655,48 @@ fn model_pricing_2026_12_15_audit_seeds_and_repairs_old_prices() {
 }
 
 #[test]
-fn model_pricing_seed_includes_qwen4_max() {
+fn model_pricing_seed_includes_listed_models() {
     let db = Database::memory().expect("create memory db");
     let conn = db.conn.lock().expect("lock conn");
 
-    let price: (String, String, String, String) = conn
-        .query_row(
-            "SELECT input_cost_per_million, output_cost_per_million,
-                    cache_read_cost_per_million, cache_creation_cost_per_million
-             FROM model_pricing WHERE model_id = 'qwen4-max'",
-            [],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
-        )
-        .expect("query Qwen4 Max price");
+    // (模型 id, [输入, 输出, 缓存读, 缓存写])
+    let expected: [(&str, [&str; 4]); 8] = [
+        ("qwen4-max", ["1.50", "4.50", "0.075", "1.875"]),
+        ("gpt-6-astra", ["10", "50", "1", "12.5"]),
+        ("glm-5.3-flash", ["0.15", "0.50", "0.03", "0"]),
+        ("gemini-4-neon", ["3.00", "15.00", "0.15", "0"]),
+        ("gemini-4-argon", ["4.00", "20.00", "0.20", "0"]),
+        ("gemini-4-carbon", ["4.00", "20.00", "0.20", "0"]),
+        ("gemini-helium", ["1.50", "7.50", "0.075", "0"]),
+        ("gemini-3.8-flash", ["1.50", "7.50", "0.15", "0"]),
+    ];
 
-    assert_eq!(
-        price,
-        (
-            "1.50".to_string(),
-            "4.50".to_string(),
-            "0.075".to_string(),
-            "1.875".to_string(),
-        )
-    );
-}
-
-#[test]
-fn model_pricing_seed_includes_gpt_6_astra() {
-    let db = Database::memory().expect("create memory db");
-    let conn = db.conn.lock().expect("lock conn");
-
-    let price: (String, String, String, String) = conn
-        .query_row(
-            "SELECT input_cost_per_million, output_cost_per_million,
-                    cache_read_cost_per_million, cache_creation_cost_per_million
-             FROM model_pricing WHERE model_id = 'gpt-6-astra'",
-            [],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
-        )
-        .expect("query GPT-6 Astra price");
-
-    assert_eq!(
-        price,
-        (
-            "10".to_string(),
-            "50".to_string(),
-            "1".to_string(),
-            "12.5".to_string(),
-        )
-    );
-}
-
-#[test]
-fn model_pricing_seed_includes_glm_5_3_flash() {
-    let db = Database::memory().expect("create memory db");
-    let conn = db.conn.lock().expect("lock conn");
-
-    let price: (String, String, String, String) = conn
-        .query_row(
-            "SELECT input_cost_per_million, output_cost_per_million,
-                    cache_read_cost_per_million, cache_creation_cost_per_million
-             FROM model_pricing WHERE model_id = 'glm-5.3-flash'",
-            [],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
-        )
-        .expect("query GLM-5.3-Flash price");
-
-    assert_eq!(
-        price,
-        (
-            "0.15".to_string(),
-            "0.50".to_string(),
-            "0.03".to_string(),
-            "0".to_string(),
-        )
-    );
-}
-
-#[test]
-fn model_pricing_seed_includes_gemini_4_neon() {
-    let db = Database::memory().expect("create memory db");
-    let conn = db.conn.lock().expect("lock conn");
-
-    let price: (String, String, String, String) = conn
-        .query_row(
-            "SELECT input_cost_per_million, output_cost_per_million,
-                    cache_read_cost_per_million, cache_creation_cost_per_million
-             FROM model_pricing WHERE model_id = 'gemini-4-neon'",
-            [],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
-        )
-        .expect("query Gemini 4 Neon price");
-
-    assert_eq!(
-        price,
-        (
-            "3.00".to_string(),
-            "15.00".to_string(),
-            "0.15".to_string(),
-            "0".to_string(),
-        )
-    );
+    for (model_id, price) in expected {
+        let seeded: [String; 4] = conn
+            .query_row(
+                "SELECT input_cost_per_million, output_cost_per_million,
+                        cache_read_cost_per_million, cache_creation_cost_per_million
+                 FROM model_pricing WHERE model_id = ?1",
+                [model_id],
+                |row| Ok([row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?]),
+            )
+            .unwrap_or_else(|e| panic!("query {model_id} price: {e}"));
+        assert_eq!(seeded, price, "{model_id}");
+    }
 }
 
 #[test]
 fn model_pricing_repair_reverts_expired_promotions() {
+    // gemini-2.5-pro 有两种旧价：停用前的原价，和跟随 3.8 Flash 的介绍价
+    for first_pro_price in [["1.25", "10", "0.125", "0"], ["0.75", "3.75", "0.075", "0"]] {
+        check_expired_promotions_reverted(first_pro_price);
+    }
+}
+
+fn check_expired_promotions_reverted(first_pro_price: [&str; 4]) {
     // 2026-12-02：GPT-5.6 Sol 促销价、Gemini 4 Argon / Carbon 介绍价到期，gemini-2.5-pro 停用后按
-    // 3.8 Flash 计费。老库里停在旧价的行应被改回；用户手改过的行（这里是 gpt-5.6-low）不动。
+    // 3.8 Flash 计费；2027-01-01：Gemini 3.6 / 3.7 / 3.8 Flash 介绍价到期。
+    // 老库里停在旧价的行应被改回；用户手改过的行（这里是 gpt-5.6-low）不动。
     let db = Database::memory().expect("create memory db");
     let set = |conn: &rusqlite::Connection, id: &str, p: [&str; 4]| {
         conn.execute(
@@ -1784,7 +1719,10 @@ fn model_pricing_repair_reverts_expired_promotions() {
         for id in ["gemini-4-argon", "gemini-4-carbon"] {
             set(&conn, id, ["2.00", "10.00", "0.10", "0"]);
         }
-        set(&conn, "gemini-2.5-pro", ["1.25", "10", "0.125", "0"]);
+        for id in ["gemini-3.6-flash", "gemini-3.7-flash", "gemini-3.8-flash"] {
+            set(&conn, id, ["0.75", "3.75", "0.075", "0"]);
+        }
+        set(&conn, "gemini-2.5-pro", first_pro_price);
     }
 
     // 跑两次：确认 repair 条目之间不会来回改（旧的「挂牌→促销」条目若还在，就会跟新条目互相覆盖）
@@ -1819,111 +1757,14 @@ fn model_pricing_repair_reverts_expired_promotions() {
     for id in ["gemini-4-argon", "gemini-4-carbon"] {
         assert_eq!(get(id), owned(["4.00", "20.00", "0.20", "0"]), "{id}");
     }
-    assert_eq!(get("gemini-2.5-pro"), owned(["0.75", "3.75", "0.075", "0"]));
-}
-
-#[test]
-fn model_pricing_seed_includes_gemini_4_argon() {
-    let db = Database::memory().expect("create memory db");
-    let conn = db.conn.lock().expect("lock conn");
-
-    let price: (String, String, String, String) = conn
-        .query_row(
-            "SELECT input_cost_per_million, output_cost_per_million,
-                    cache_read_cost_per_million, cache_creation_cost_per_million
-             FROM model_pricing WHERE model_id = 'gemini-4-argon'",
-            [],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
-        )
-        .expect("query Gemini 4 Argon price");
-
-    assert_eq!(
-        price,
-        (
-            "4.00".to_string(),
-            "20.00".to_string(),
-            "0.20".to_string(),
-            "0".to_string(),
-        )
-    );
-}
-
-#[test]
-fn model_pricing_seed_includes_gemini_4_carbon() {
-    let db = Database::memory().expect("create memory db");
-    let conn = db.conn.lock().expect("lock conn");
-
-    let price: (String, String, String, String) = conn
-        .query_row(
-            "SELECT input_cost_per_million, output_cost_per_million,
-                    cache_read_cost_per_million, cache_creation_cost_per_million
-             FROM model_pricing WHERE model_id = 'gemini-4-carbon'",
-            [],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
-        )
-        .expect("query Gemini 4 Carbon price");
-
-    assert_eq!(
-        price,
-        (
-            "4.00".to_string(),
-            "20.00".to_string(),
-            "0.20".to_string(),
-            "0".to_string(),
-        )
-    );
-}
-
-#[test]
-fn model_pricing_seed_includes_gemini_helium() {
-    let db = Database::memory().expect("create memory db");
-    let conn = db.conn.lock().expect("lock conn");
-
-    let price: (String, String, String, String) = conn
-        .query_row(
-            "SELECT input_cost_per_million, output_cost_per_million,
-                    cache_read_cost_per_million, cache_creation_cost_per_million
-             FROM model_pricing WHERE model_id = 'gemini-helium'",
-            [],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
-        )
-        .expect("query Gemini Helium price");
-
-    assert_eq!(
-        price,
-        (
-            "1.50".to_string(),
-            "7.50".to_string(),
-            "0.075".to_string(),
-            "0".to_string(),
-        )
-    );
-}
-
-#[test]
-fn model_pricing_seed_includes_gemini_3_8_flash() {
-    let db = Database::memory().expect("create memory db");
-    let conn = db.conn.lock().expect("lock conn");
-
-    let price: (String, String, String, String) = conn
-        .query_row(
-            "SELECT input_cost_per_million, output_cost_per_million,
-                    cache_read_cost_per_million, cache_creation_cost_per_million
-             FROM model_pricing WHERE model_id = 'gemini-3.8-flash'",
-            [],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
-        )
-        .expect("query Gemini 3.8 Flash price");
-
-    assert_eq!(
-        price,
-        (
-            "0.75".to_string(),
-            "3.75".to_string(),
-            "0.075".to_string(),
-            "0".to_string(),
-        )
-    );
+    for id in [
+        "gemini-3.6-flash",
+        "gemini-3.7-flash",
+        "gemini-3.8-flash",
+        "gemini-2.5-pro",
+    ] {
+        assert_eq!(get(id), owned(["1.50", "7.50", "0.15", "0"]), "{id}");
+    }
 }
 
 #[test]

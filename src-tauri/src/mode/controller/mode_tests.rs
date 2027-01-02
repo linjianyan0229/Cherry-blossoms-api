@@ -3723,7 +3723,7 @@ async fn stack_role_bindings_follow_selected_members_and_fall_back_safely() {
         .await
         .expect("save role bindings");
     let env = settings()["env"].clone();
-    // haiku 档也带 1M 标记：Stack id 不是 claude- 开头，不带标记会按 200K 算。
+    // haiku 档也带 1M 标记：Stack id 不是 claude- 开头，不带标记会按非 1M 模型的窗口算。
     assert_eq!(
         env["ANTHROPIC_DEFAULT_HAIKU_MODEL"],
         "ccs-claude-zhipu--glm-5.2[1m]"
@@ -4084,7 +4084,8 @@ async fn stack_models_join_the_claude_contract_and_leave_with_it() {
         ])
     );
     let env = settings()["env"].clone();
-    assert!(env.get(CLAUDE_MAX_CONTEXT_ENV).is_none(), "{env}");
+    // 剩下的非 1M 模型没写窗口：按 200K 写出来，不留给 Claude Code 默认。
+    assert_eq!(env[CLAUDE_MAX_CONTEXT_ENV], "200000");
 
     // 只剩默认那家：客户端文件和契约回到刚进入时的样子，登记簿保留。
     set_member(&state, "zhipu", false).await;
@@ -4408,8 +4409,16 @@ async fn the_default_cannot_be_removed_and_a_new_default_joins_the_list() {
         picker(),
         Some(vec!["ccs-claude-zhipu--glm-5.2[1m]".to_string()])
     );
-    let env = settings()["env"].clone();
-    assert_eq!(env, with_a["env"], "a is not the default any more");
+    // a 是名单里唯一的非 1M 模型：移走后窗口也不用写了，其余不变。
+    let mut expected = with_a["env"].clone();
+    assert_eq!(
+        expected
+            .as_object_mut()
+            .unwrap()
+            .shift_remove(CLAUDE_MAX_CONTEXT_ENV),
+        Some(json!("200000"))
+    );
+    assert_eq!(settings()["env"], expected, "a is not the default any more");
 }
 
 #[tokio::test]
@@ -5194,7 +5203,7 @@ async fn editing_or_deleting_an_stacked_provider_rewrites_the_contract() {
         Some(vec!["ccs-claude-a--claude-sonnet-4-6".to_string()]),
         "a still publishes"
     );
-    assert!(env.get(CLAUDE_MAX_CONTEXT_ENV).is_none(), "{env}");
+    assert_eq!(env[CLAUDE_MAX_CONTEXT_ENV], "200000");
     assert!(state
         .db
         .get_provider_by_id("kimi", &AppType::Claude)
@@ -5381,7 +5390,22 @@ async fn codex_config_compaction_is_scoped_to_stack_including_only_the_default()
             .unwrap()
             .iter()
             .all(|row| row["auto_compact_token_limit"] == 100000));
+        // 审批和压缩阈值都写进同一份聚合目录，切换其中一项不能覆盖另一项。
+        set_stack_auto_review(Some(
+            crate::codex_config::CODEX_STACK_REVIEW_FOLLOWS_PROVIDER,
+        ));
+        resync_codex_stack_catalog(&state).await.unwrap();
+        let member = "ccs-deepseek/deepseek-v4-pro";
+        assert_eq!(catalog_reviewers()[member].as_deref(), Some(member));
+        assert!(codex_catalog()["models"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|row| row["auto_compact_token_limit"] == 100000));
         set_limit(None);
+        resync_codex_stack_catalog(&state).await.unwrap();
+        assert_eq!(catalog_reviewers()[member].as_deref(), Some(member));
+        set_stack_auto_review(None);
         resync_codex_stack_catalog(&state).await.unwrap();
         assert_eq!(std::fs::read(path).unwrap(), bytes);
     }
@@ -5907,6 +5931,60 @@ async fn codex_stack_auto_review_setting_follows_the_merged_catalog() {
     set_stack_auto_review(None);
     resync_codex_stack_catalog(&state).await.expect("unset");
     assert!(catalog_auto_review().iter().all(Option::is_none));
+}
+
+/// 合并目录里 slug → `auto_review_model_override`。
+fn catalog_reviewers() -> std::collections::HashMap<String, Option<String>> {
+    catalog_slugs()
+        .into_iter()
+        .zip(catalog_auto_review())
+        .collect()
+}
+
+/// 自动审批「跟随主模型的供应商」：成员发布了 `codex-auto-review` 就用它的，没有就由主模型
+/// 自己审批；默认那家的行不写，用 Codex 的默认（#11289）。
+#[tokio::test]
+#[serial]
+async fn codex_stack_auto_review_can_follow_the_main_models_provider() {
+    let _home = Home::new();
+    seed_codex("", Some(&chatgpt("ws", "alice")));
+    let _fake = fake_models(vec![official_list(&[])], CodexKeychainLogin::Missing, None);
+    let official = crate::database::CODEX_OFFICIAL_PROVIDER_ID;
+    let mut rows = codex_official_stack_rows();
+    rows.push(codex_native(
+        "relay",
+        "https://relay.example/v1",
+        "",
+        Some(json!({ "models": [
+            { "model": "vendor/gpt-relay" },
+            { "model": "codex-auto-review" }
+        ]})),
+    ));
+    let state = state_with(AppType::Codex, &rows, official).await;
+    enter(&state, &AppType::Codex, true).await.expect("enter");
+    set_codex_member(&state, "deepseek", true).await;
+    set_codex_member(&state, "relay", true).await;
+    let native = catalog_reviewers()["gpt-6-sol"].clone();
+
+    set_stack_auto_review(Some(
+        crate::codex_config::CODEX_STACK_REVIEW_FOLLOWS_PROVIDER,
+    ));
+    resync_codex_stack_catalog(&state).await.expect("follow");
+    let reviewers = catalog_reviewers();
+    for (main, reviewer) in [
+        ("ccs-relay/vendor/gpt-relay", "ccs-relay/codex-auto-review"),
+        (
+            "ccs-deepseek/deepseek-v4-pro",
+            "ccs-deepseek/deepseek-v4-pro",
+        ),
+    ] {
+        assert_eq!(reviewers[main].as_deref(), Some(reviewer), "{main}");
+    }
+    assert_eq!(reviewers["gpt-6-sol"], native);
+
+    set_stack_auto_review(None);
+    resync_codex_stack_catalog(&state).await.expect("unset");
+    assert_eq!(catalog_reviewers()["ccs-relay/vendor/gpt-relay"], None);
 }
 
 fn set_classic_subagents(enabled: bool) {

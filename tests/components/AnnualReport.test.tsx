@@ -1,8 +1,16 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnnualReportModal } from "@/components/usage/annual-report/AnnualReportModal";
+import { isAnnualReportShortcutHidden } from "@/components/usage/annual-report/annualReportShortcut";
 import {
   buildAnnualReportData,
   getPreviousYearTimestampBounds,
@@ -463,6 +471,7 @@ describe("AnnualReportModal", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    localStorage.clear();
   });
 
   function renderModal(open = true) {
@@ -482,6 +491,14 @@ describe("AnnualReportModal", () => {
     within(screen.getByRole("navigation"))
       .getAllByRole("button")
       .map((button) => button.getAttribute("aria-label"));
+
+  it("retires the update summary shortcut once opened", () => {
+    renderModal(false);
+    expect(isAnnualReportShortcutHidden()).toBe(false);
+    cleanup();
+    renderModal(true);
+    expect(isAnnualReportShortcutHidden()).toBe(true);
+  });
 
   it("does not fetch any usage data while closed", () => {
     renderModal(false);
@@ -617,25 +634,68 @@ describe("AnnualReportModal", () => {
     expect(chapterNames()[5]).toBe("06 usage.annualReport.shell.screens.craft");
   });
 
-  it("adds the craft screen once the background scan finishes", async () => {
+  it("stays on the loading page until the background scan finishes", async () => {
     usageApiMock.getUsageHourDistribution.mockResolvedValue(hourDistribution);
     usageApiMock.getAgentActivitySummary.mockResolvedValue({
       ...activitySummary,
       scanning: true,
     });
     renderModal();
-    await heading(TITLE.cover);
-    expect(chapterNames()).toHaveLength(7);
+    await screen.findByText("usage.annualReport.shell.loadingActivity");
+    // 扫描没完的那份报告少一屏、等级偏低，不拿出来
+    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
 
     usageApiMock.getAgentActivitySummary.mockResolvedValue(activitySummary);
     emitTauriEvent("agent-activity-scanned", null);
-    await vi.waitFor(() => expect(chapterNames()).toHaveLength(8));
+    await heading(TITLE.cover);
+    expect(chapterNames()).toHaveLength(8);
+    expect(
+      screen.queryByText("usage.annualReport.shell.activityPending"),
+    ).not.toBeInTheDocument();
 
     // 取数时没赶上扫描的报告，之后每轮扫描结束都不再重查
     const calls = usageApiMock.getAgentActivitySummary.mock.calls.length;
     emitTauriEvent("agent-activity-scanned", null);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(usageApiMock.getAgentActivitySummary).toHaveBeenCalledTimes(calls);
+  });
+
+  it("lets the report through with a notice when the scan takes over a minute", async () => {
+    // 先撤掉 beforeEach 里只接管日期的那份，否则这次设置不生效
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    vi.setSystemTime(new Date(2026, 11, 31, 12, 0, 0));
+    usageApiMock.getUsageHourDistribution.mockResolvedValue(hourDistribution);
+    usageApiMock.getAgentActivitySummary.mockResolvedValue({
+      ...activitySummary,
+      scanning: true,
+    });
+    renderModal();
+    // 先让几次查询落地，一分钟从看到「还在扫描」算起
+    const waiting = () =>
+      screen.queryByText("usage.annualReport.shell.loadingActivity");
+    for (let i = 0; i < 200 && !waiting(); i += 1) {
+      await act(() => vi.advanceTimersByTimeAsync(10));
+    }
+    await act(() => vi.advanceTimersByTimeAsync(59_000));
+    expect(
+      screen.getByText("usage.annualReport.shell.loadingActivity"),
+    ).toBeInTheDocument();
+
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(chapterNames()).toHaveLength(7);
+    expect(
+      screen.getByText("usage.annualReport.shell.activityPending"),
+    ).toBeInTheDocument();
+
+    // 扫描终于结束：补上手艺屏，提示消失
+    usageApiMock.getAgentActivitySummary.mockResolvedValue(activitySummary);
+    emitTauriEvent("agent-activity-scanned", null);
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(chapterNames()).toHaveLength(8);
+    expect(
+      screen.queryByText("usage.annualReport.shell.activityPending"),
+    ).not.toBeInTheDocument();
   });
 
   it("opens the poster from the last screen and returns to it", async () => {

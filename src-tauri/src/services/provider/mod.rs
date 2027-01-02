@@ -4811,7 +4811,7 @@ wire_api = "responses"
             json!({"models": {"m": {"variants": {}}}}),
             json!({"settings": {"timeout": "1000"}}),
             json!({"models": {"m": {"limit": {"input": "1000"}}}}),
-            json!({"models": {"m": {"capabilities": {"tools": true}}}}),
+            json!({"models": {"m": {"capabilities": {"tools": "true"}}}}),
         ] {
             for existing in [false, true] {
                 with_test_home(|state, _| {
@@ -4898,8 +4898,8 @@ wire_api = "responses"
                 .get_provider_by_id("native", &AppType::OpenCode)
                 .unwrap()
                 .unwrap();
-            // OpenCode requires tools, input and output together.
-            edited.settings_config = json!({"settings": {"baseURL": "https://b.example"}, "models": {"m": {"capabilities": {"tools": true}}}});
+            // `tools` must be a boolean.
+            edited.settings_config = json!({"settings": {"baseURL": "https://b.example"}, "models": {"m": {"capabilities": {"tools": "true"}}}});
 
             let err = ProviderService::update(state, AppType::OpenCode, None, edited.clone())
                 .unwrap_err()
@@ -6467,7 +6467,8 @@ impl ProviderService {
     /// 优先从本地 settings 读取，验证后 fallback 到数据库的 is_current 字段。
     /// 这确保了云同步场景下多设备可以独立选择供应商，且返回的 ID 一定有效。
     ///
-    /// 对于累加模式应用（OpenCode, OpenClaw），不存在"当前供应商"概念，直接返回空字符串。
+    /// 累加式应用没有"当前供应商"，返回空字符串；Qoder / Kimi / Copilot 例外，
+    /// 现读客户端里的默认。应用停用时直接返回空，不读客户端文件。
     pub fn current(state: &AppState, app_type: AppType) -> Result<String, AppError> {
         // 累加式应用的「当前」要现读客户端文件，停用时不读。
         if app_type.spec().additive && !crate::scope::app_enabled(&app_type) {
@@ -6488,7 +6489,6 @@ impl ProviderService {
                 }),
             );
         }
-        // Additive mode apps have no "current" provider concept
         if app_type.spec().additive {
             return Ok(String::new());
         }
@@ -8329,6 +8329,11 @@ impl ProviderService {
             return stepcode::enable(state, id);
         }
 
+        // 切换和进入 / 退出代理都会改客户端文件和指针。按应用串行，拿到锁、补完上一次
+        // 没做完的写入之后再读供应商配置、模式和指针：刚进入代理的应用不会被一次直连写入覆盖，上次
+        // 失败后重试也按补完后的指针删上一家的独有字段。
+        let _switch_guard = lock_settled_holding_native(state, &app_type)?;
+
         // Check if provider exists. 别的行读不出来不拦这次切换（它们在下面只用来找上一家；
         // 上一家读不出来就和它不在库里一样处理）；要切到的这一行读不出来则报错。
         let rows = state.db.get_provider_rows(&app_type)?;
@@ -8388,11 +8393,6 @@ impl ProviderService {
         {
             return Self::switch_normal(state, app_type, id, providers);
         }
-
-        // 切换和进入 / 退出代理都会改客户端文件和指针。按应用串行，拿到锁、补完上一次
-        // 没做完的写入之后再读模式和指针：刚进入代理的应用不会被一次直连写入覆盖，上次
-        // 失败后重试也按补完后的指针删上一家的独有字段。
-        let _switch_guard = lock_settled_holding_native(state, &app_type)?;
 
         if crate::mode::current::is_proxy(&app_type) {
             // 代理模式：只换代理路由，直连指针不变。契约没变时客户端文件不读也不写；
@@ -10211,4 +10211,54 @@ mod client_config_changed_tests {
             assert!(!result.client_config_changed);
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+#[serial_test::serial]
+fn switch_reads_provider_after_waiting_for_edit() {
+    let _home = crate::test_support::TestHome::new();
+    let state = crate::AppState::new(std::sync::Arc::new(crate::Database::memory().unwrap()));
+    let mk = |id: &str, url: &str| {
+        crate::Provider::with_id(
+            id.into(),
+            id.into(),
+            serde_json::json!({"env":{"ANTHROPIC_BASE_URL":url,"ANTHROPIC_AUTH_TOKEN":"dummy"}}),
+            None,
+        )
+    };
+    let app = AppType::Claude;
+    state
+        .db
+        .save_provider(&app, &mk("a", "https://a.example"))
+        .unwrap();
+    state
+        .db
+        .save_provider(&app, &mk("b", "https://old.example"))
+        .unwrap();
+    ProviderService::switch(&state, app.clone(), "a").unwrap();
+    let guard = futures::executor::block_on(state.proxy_service.lock_switch_for_app("claude"));
+    let other = state.clone();
+    let (started, ready) = std::sync::mpsc::sync_channel(0);
+    let handle = std::thread::spawn(move || {
+        started.send(()).unwrap();
+        ProviderService::switch(&other, AppType::Claude, "b")
+    });
+    ready.recv().unwrap();
+    // Give the concurrent switch a chance to reach the held lock.
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    assert!(!handle.is_finished());
+    state
+        .db
+        .save_provider(&app, &mk("b", "https://new.example"))
+        .unwrap();
+    drop(guard);
+    handle.join().unwrap().unwrap();
+    let live: serde_json::Value =
+        crate::config::read_json_file(&crate::config::get_claude_settings_path()).unwrap();
+    let saved = state.db.get_provider_by_id("b", &app).unwrap().unwrap();
+    assert_eq!(
+        live["env"]["ANTHROPIC_BASE_URL"],
+        saved.settings_config["env"]["ANTHROPIC_BASE_URL"]
+    );
 }

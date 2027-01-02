@@ -155,10 +155,15 @@ pub(crate) fn validate_provider(id: &str, config: &Value) -> Result<(), AppError
         ));
     }
     let provider = &config["provider"];
-    if !matches!(
-        provider.get("type").and_then(Value::as_str),
-        Some("kimi" | "openai" | "openai_responses" | "anthropic" | "google-genai" | "vertexai")
-    ) {
+    let kind = provider.get("type").and_then(Value::as_str);
+    // These two can sign in with the machine's own cloud credentials instead of a key.
+    let is_cloud = matches!(kind, Some("bedrock" | "vertexai"));
+    if !is_cloud
+        && !matches!(
+            kind,
+            Some("kimi" | "openai" | "openai_responses" | "anthropic" | "google-genai")
+        )
+    {
         return Err(AppError::InvalidInput(
             "Select a supported Kimi Code provider type".into(),
         ));
@@ -175,10 +180,11 @@ pub(crate) fn validate_provider(id: &str, config: &Value) -> Result<(), AppError
         ));
     }
     // Kimi refreshes native OAuth credentials; references must survive provider edits.
-    if provider
-        .get("api_key")
-        .and_then(Value::as_str)
-        .is_none_or(|key| key.trim().is_empty())
+    if !is_cloud
+        && provider
+            .get("api_key")
+            .and_then(Value::as_str)
+            .is_none_or(|key| key.trim().is_empty())
         && provider
             .pointer("/oauth/key")
             .and_then(Value::as_str)
@@ -187,6 +193,7 @@ pub(crate) fn validate_provider(id: &str, config: &Value) -> Result<(), AppError
             .get("api_key_env")
             .and_then(Value::as_str)
             .is_none_or(|value| value.trim().is_empty())
+        && registry_id(provider).is_none()
         && provider
             .get("env")
             .and_then(Value::as_object)
@@ -258,6 +265,45 @@ pub(crate) fn validate_provider(id: &str, config: &Value) -> Result<(), AppError
     Ok(())
 }
 
+/// The model registry (`[provider_registries.<id>]`, Kimi Code 2.11) a provider was generated
+/// from. Kimi Code takes the key from the registry and rewrites the connection on refresh.
+fn registry_id(provider: &Value) -> Option<&str> {
+    provider
+        .get("registry")
+        .and_then(Value::as_str)
+        .filter(|id| !id.trim().is_empty())
+}
+
+/// Record in the registry's `exclude` list whether provider `id` was removed, as Kimi Code does;
+/// otherwise its next refresh would add the provider back.
+fn set_registry_excluded(document: &mut Value, registry: &str, id: &str, excluded: bool) {
+    let Some(registry) = document
+        .get_mut("provider_registries")
+        .and_then(|registries| registries.get_mut(registry))
+        .and_then(Value::as_object_mut)
+    else {
+        return;
+    };
+    let mut names = registry
+        .get("exclude")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if names.iter().any(|name| name == id) == excluded {
+        return;
+    }
+    if excluded {
+        names.push(json!(id));
+    } else {
+        names.retain(|name| name != id);
+    }
+    if names.is_empty() {
+        registry.remove("exclude");
+    } else {
+        registry.insert("exclude".into(), Value::Array(names));
+    }
+}
+
 /// Preserve TOML comments and all tables outside the edited provider's nodes.
 fn write(path: &Path, before: &Value, after: &Value) -> Result<(), AppError> {
     let text = {
@@ -265,11 +311,12 @@ fn write(path: &Path, before: &Value, after: &Value) -> Result<(), AppError> {
         let mut document = original
             .parse::<toml_edit::DocumentMut>()
             .map_err(|_| AppError::Config("Invalid Kimi Code TOML configuration".into()))?;
+        let mut comments = None;
         let serialized = toml::to_string(after).map_err(|e| AppError::Config(e.to_string()))?;
         let next = serialized
             .parse::<toml_edit::DocumentMut>()
             .map_err(|e| AppError::Config(e.to_string()))?;
-        for section in ["providers", "models", "services"] {
+        for section in ["providers", "models", "services", "provider_registries"] {
             let old = before.get(section).and_then(Value::as_object);
             let new = after.get(section).and_then(Value::as_object);
             if old == new {
@@ -293,9 +340,21 @@ fn write(path: &Path, before: &Value, after: &Value) -> Result<(), AppError> {
             }
         }
         if before.get("default_model") != after.get("default_model") {
-            document["default_model"] = next["default_model"].clone();
+            match next.get("default_model") {
+                Some(selected) => document["default_model"] = selected.clone(),
+                None => {
+                    // Comments above the key hang on it; the file's header may
+                    // be one of them, so they move to the top instead.
+                    comments = document
+                        .key("default_model")
+                        .and_then(|key| key.leaf_decor().prefix()?.as_str())
+                        .filter(|prefix| prefix.contains('#'))
+                        .map(str::to_owned);
+                    document.remove("default_model");
+                }
+            }
         }
-        document.to_string()
+        comments.unwrap_or_default() + &document.to_string()
     };
     atomic_write_private(path, text.as_bytes())
 }
@@ -318,12 +377,17 @@ fn apply_provider(
     // An official node is created by signing in. Edits may change its models,
     // but the connection (endpoint and login reference) stays as signed in.
     // Removing it keeps the credential, so the card can be added back.
-    let official = before
+    let current = before
         .get("providers")
-        .and_then(|providers| providers.get(id))
+        .and_then(|providers| providers.get(id));
+    let official = current
         .filter(|provider| is_official_provider(&json!({"provider": provider})))
         .cloned();
-    let config = match (&official, config) {
+    // The same goes for a provider generated from a model registry.
+    let pinned = official
+        .as_ref()
+        .or(current.filter(|provider| registry_id(provider).is_some()));
+    let config = match (pinned, config) {
         (Some(node), Some(mut config)) => {
             config["provider"] = node.clone();
             Some(config)
@@ -331,7 +395,26 @@ fn apply_provider(
         (_, config) => config,
     };
     let removing = config.is_none();
+    let registry = match &config {
+        Some(config) => registry_id(&config["provider"]),
+        None => current.and_then(registry_id),
+    }
+    .map(str::to_string);
+    if let Some(registry) = registry.as_deref().filter(|_| !removing) {
+        if before
+            .get("provider_registries")
+            .and_then(|registries| registries.get(registry))
+            .is_none()
+        {
+            return Err(AppError::InvalidInput(format!(
+                "This provider comes from the Kimi Code model registry '{registry}', which is no longer configured. Import the registry again in Kimi Code"
+            )));
+        }
+    }
     let mut after = apply_provider_unchecked(before, id, config, create)?;
+    if let Some(registry) = registry {
+        set_registry_excluded(&mut after, &registry, id, removing);
+    }
     if official.is_some() && removing {
         repoint_services(before, &mut after, id);
     }
@@ -405,6 +488,9 @@ fn apply_provider_unchecked(
     {
         return Err(AppError::InvalidInput("Update the secondary model selection in Kimi Code before removing this model or provider".into()));
     }
+    if config.is_none() && leaves_no_subagent_model(&document, id) {
+        return Err(AppError::InvalidInput("Update the secondary model selection in Kimi Code before removing this model or provider".into()));
+    }
     if let Some(config) = &config {
         for (key, _) in config["models"].as_object().unwrap() {
             if models
@@ -445,6 +531,38 @@ fn apply_provider_unchecked(
         document["providers"].as_object_mut().unwrap().remove(id);
     }
     Ok(document)
+}
+
+/// Whether removing provider `id` empties the subagent model pool. Kimi Code ignores names in
+/// `secondary_model.providers` that no longer exist, but refuses to start a subagent when the
+/// list ends up offering no model at all.
+fn leaves_no_subagent_model(document: &Value, id: &str) -> bool {
+    let Some(secondary) = document.get("secondary_model") else {
+        return false;
+    };
+    let providers: Vec<&str> = secondary
+        .get("providers")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .collect();
+    if !providers.contains(&id)
+        || secondary.get("follow_main") == Some(&Value::Bool(true))
+        || secondary
+            .get("models")
+            .and_then(Value::as_object)
+            .is_some_and(|models| !models.is_empty())
+    {
+        return false;
+    }
+    !document
+        .get("models")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter_map(|(_, model)| model.get("provider").and_then(Value::as_str))
+        .any(|provider| provider != id && providers.contains(&provider))
 }
 
 pub(crate) fn save_and_commit<T>(
@@ -611,25 +729,34 @@ pub(crate) fn use_oauth_account(home: &Path, id: &str) -> Result<(), AppError> {
 }
 
 /// Delete an official account's provider node and model aliases. The current
-/// account cannot be removed. `commit` runs after the config is written (it
+/// account cannot be removed while `can_switch_away` (given the configuration)
+/// finds something else to use; with nothing left, `default_model` is cleared,
+/// as Kimi does when it logs out. `commit` runs after the config is written (it
 /// deletes the credential and the saved profile); on failure the config is
 /// restored byte for byte.
 pub(crate) fn remove_oauth_account<T>(
     home: &Path,
     id: &str,
+    can_switch_away: impl FnOnce(&Value) -> bool,
     commit: impl FnOnce() -> Result<T, AppError>,
 ) -> Result<T, AppError> {
     let _guard = crate::sync_utils::lock_file_operation(&WRITE_LOCK);
     let path = home.join("config.toml");
     let before = read(&path)?;
+    let mut remaining = before.clone();
     if current_provider_in(&before) == Some(id) {
-        return Err(AppError::localized(
-            "kimi.account.remove_current",
-            "这个账号正在使用，请先切换到其他账号再删除",
-            "This account is in use; switch to another account before removing it",
-        ));
+        if can_switch_away(&before) {
+            return Err(AppError::localized(
+                "kimi.account.remove_current",
+                "这个账号正在使用，请先切换到其他账号或供应商再删除",
+                "This account is in use; switch to another account or provider before removing it",
+            ));
+        }
+        if let Some(document) = remaining.as_object_mut() {
+            document.remove("default_model");
+        }
     }
-    let mut after = apply_provider_unchecked(&before, id, None, false)?;
+    let mut after = apply_provider_unchecked(&remaining, id, None, false)?;
     repoint_services(&before, &mut after, id);
     crate::mcode_config::write_and_commit(&path, || write(&path, &before, &after), commit)
 }
@@ -767,6 +894,44 @@ pub(crate) fn save_oauth_login(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn registry_providers_keep_their_connection_and_stay_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let initial = "default_model='o'\n# keep\n[providers.other]\ntype='openai'\napi_key='k'\n[models.o]\nprovider='other'\nmodel='o'\nmax_context_size=1000\n[provider_registries.corp]\nurl='https://models.example.com/api.json'\napi_key='registry-key'\n[providers.acme]\ntype='openai'\nbase_url='https://acme.example.com/v1'\nregistry='corp'\n[models.\"acme/m\"]\nprovider='acme'\nmodel='m'\nmax_context_size=1000\n";
+        fs::write(&path, initial).unwrap();
+        let mut card = json!({
+            "provider": read(&path).unwrap()["providers"]["acme"],
+            "models": {"acme/m": {"model": "m", "max_context_size": 2000}}
+        });
+        // The registry holds the key, so the card needs none and a new one is not written.
+        card["provider"]["api_key"] = json!("typed-here");
+        update(&path, "acme", Some(card.clone()), false).unwrap();
+        let saved = read(&path).unwrap();
+        assert!(saved["providers"]["acme"].get("api_key").is_none());
+        assert_eq!(saved["models"]["acme/m"]["max_context_size"], 2000);
+
+        card["provider"].as_object_mut().unwrap().remove("api_key");
+        update(&path, "acme", None, false).unwrap();
+        let removed = read(&path).unwrap();
+        assert!(removed["providers"].get("acme").is_none());
+        assert_eq!(
+            removed["provider_registries"]["corp"],
+            json!({"url": "https://models.example.com/api.json", "api_key": "registry-key", "exclude": ["acme"]})
+        );
+        assert!(fs::read_to_string(&path).unwrap().contains("# keep"));
+
+        update(&path, "acme", Some(card.clone()), true).unwrap();
+        let added = read(&path).unwrap();
+        assert_eq!(added["providers"]["acme"]["registry"], "corp");
+        assert!(added["provider_registries"]["corp"]
+            .get("exclude")
+            .is_none());
+
+        card["provider"]["registry"] = json!("gone");
+        assert!(update(&path, "new", Some(card), true).is_err());
+    }
 
     #[test]
     fn official_card_names_follow_nickname_then_provider_key() {
@@ -1089,6 +1254,24 @@ mod tests {
         assert!(validate_provider("test", &invalid).is_err());
     }
 
+    /// Bedrock 走 AWS 凭据链、Vertex 走 ADC，都没有 Key；别的协议仍然必须有。
+    #[test]
+    fn cloud_providers_need_no_api_key() {
+        for (kind, env) in [
+            ("bedrock", json!({ "AWS_REGION": "us-east-1" })),
+            (
+                "vertexai",
+                json!({ "GOOGLE_CLOUD_PROJECT": "p", "GOOGLE_CLOUD_LOCATION": "global" }),
+            ),
+        ] {
+            let mut config = node();
+            config["provider"] = json!({ "type": kind, "env": env });
+            validate_provider("test", &config).unwrap();
+            config["provider"]["type"] = json!("anthropic");
+            assert!(validate_provider("test", &config).is_err());
+        }
+    }
+
     #[test]
     fn kimi_native_capabilities_survive_unrelated_provider_edits() {
         let dir = tempfile::tempdir().unwrap();
@@ -1160,6 +1343,28 @@ mod tests {
         let bytes = fs::read(&path).unwrap();
         assert!(update(&path, "custom", None, false).is_err());
         assert_eq!(fs::read(&path).unwrap(), bytes);
+
+        // Only the last provider that still offers a subagent model is protected.
+        let other = "[providers.other]\ntype='openai'\n[models.o]\nprovider='other'\nmodel='o'\n";
+        for (secondary, extra, removable) in [
+            ("providers=['custom']", "", false),
+            ("providers=['custom','other']", "", false),
+            ("providers=['custom']", other, false),
+            ("providers=['custom','other']", other, true),
+            ("providers=['custom']\nfollow_main=true", "", true),
+            ("providers=['other']", other, true),
+        ] {
+            fs::write(
+                &path,
+                format!("{initial}\n{extra}\n[secondary_model]\n{secondary}\n"),
+            )
+            .unwrap();
+            assert_eq!(
+                update(&path, "custom", None, false).is_ok(),
+                removable,
+                "{secondary} / {extra}"
+            );
+        }
     }
 
     #[test]

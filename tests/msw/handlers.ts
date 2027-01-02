@@ -56,6 +56,10 @@ export const handlers = [
   http.post(`${TAURI_ENDPOINT}/get_upstream_request_logs`, () =>
     success({ revision: 0, capacity: 1000, logs: [] }),
   ),
+  // Codex 表单打开时探测上游目录。默认当作支持，避免没写这条的用例被未处理请求拖失败。
+  http.post("http://tauri.local/probe_codex_remote_model_catalog", () =>
+    HttpResponse.json("supported"),
+  ),
   http.post("http://tauri.local/get_qoder_auth_status", () =>
     HttpResponse.json({ installed: true, loggedIn: false }),
   ),
@@ -670,6 +674,11 @@ export const handlers = [
   ),
   // 应用页页头的「提示词：X ›」会读各应用的提示词列表
   http.post(`${TAURI_ENDPOINT}/get_prompts`, () => success({})),
+  http.post(`${TAURI_ENDPOINT}/get_current_prompt_file_content`, () =>
+    success(null),
+  ),
+  http.post(`${TAURI_ENDPOINT}/get_shared_prompts`, () => success([])),
+  http.post(`${TAURI_ENDPOINT}/get_shared_prompt_issues`, () => success([])),
   http.post(
     `${TAURI_ENDPOINT}/get_prompt_file_location`,
     async ({ request }) => {
@@ -785,7 +794,6 @@ export const handlers = [
   http.post(`${TAURI_ENDPOINT}/get_codex_sessions_disk_usage`, () =>
     success(0),
   ),
-  http.post(`${TAURI_ENDPOINT}/get_global_proxy_url`, () => success(null)),
   http.post(
     `${TAURI_ENDPOINT}/get_proxy_config_for_app`,
     async ({ request }) => {

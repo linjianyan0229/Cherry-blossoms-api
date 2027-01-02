@@ -590,8 +590,7 @@ pub struct AppSettings {
     /// 是否在主页面启用本地代理功能（默认关闭）
     #[serde(default)]
     pub enable_local_proxy: bool,
-    /// 是否在主页面显示 Stack 模式开关（默认关闭）。和 `enable_local_proxy` 二选一，只影响
-    /// 有聚合模式的应用（能力表 `stack`）：它们的开关换成 Stack 模式开关，其余应用仍显示路由开关。
+    /// 旧版字段，新版不读，只为保留旧设置。
     #[serde(default)]
     pub enable_stack_mode: bool,
     /// User has confirmed the local proxy first-run notice
@@ -680,6 +679,7 @@ pub struct AppSettings {
     /// Codex 聚合模式下自动审批（Auto Review）用的模型（合并目录里的 slug）。不设时用 Codex
     /// 的默认：官方做默认那家时是官方的 `codex-auto-review`，否则由主模型自己审批。只在这个
     /// slug 还在合并目录里时写进目录行，规则同子 agent 模型。
+    /// 存 `codex_config::CODEX_STACK_REVIEW_FOLLOWS_PROVIDER` 时跟随主模型的供应商。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub codex_stack_auto_review_model: Option<String>,
     /// 聚合模式的压缩模型，空值跟随会话。代理实时读取，不参与目录生成。

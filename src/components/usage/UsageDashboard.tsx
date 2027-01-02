@@ -82,11 +82,14 @@ import type { UsageDisplaySettings } from "@/types";
 import { UsageDateRangePicker } from "./UsageDateRangePicker";
 import { UsageHeatmap } from "./UsageHeatmap";
 import { UsageExportDialog } from "./UsageExportDialog";
+import { useAppSpotlight } from "./useAppSpotlight";
 import {
   LOG_PAGE_SIZES,
   type LogPageSize,
+  USAGE_BREAKDOWNS,
   USAGE_CHOICE_KEYS,
   USAGE_METRICS,
+  type UsageBreakdown,
   type UsageMetric,
   readRememberedChoice,
   useRememberedChoice,
@@ -348,6 +351,7 @@ export function UsageDashboard({
   );
   const [model, setModel] = useState<string | undefined>(undefined);
   const [statusCode, setStatusCode] = useState<number | undefined>(undefined);
+  const spotlight = useAppSpotlight();
 
   // 请求日志显示哪些列在「设置」页签里改，这里只按设置画
   const logColumns = resolveRequestLogColumns(usageDisplay?.requestLogColumns);
@@ -361,6 +365,12 @@ export function UsageDashboard({
     USAGE_CHOICE_KEYS.trendMetric,
     USAGE_METRICS,
     "tokens",
+  );
+  // 趋势图和热力图共用一个拆分方式
+  const [breakdown, setBreakdown] = useRememberedChoice<UsageBreakdown>(
+    USAGE_CHOICE_KEYS.breakdown,
+    USAGE_BREAKDOWNS,
+    "total",
   );
   // 请求日志每页几条：记在本机；页签计数的查询也用它，和表格合并成一次请求
   const [logPageSizeChoice, setLogPageSizeChoice] =
@@ -1049,20 +1059,26 @@ export function UsageDashboard({
           modelStats={
             modelStats.isPlaceholderData ? undefined : modelStats.data
           }
-          appType={appType}
+          appType={scopedAppType}
           providerName={providerName}
           model={model}
           refreshIntervalMs={0}
           onApplyRange={applyRange}
+          breakdown={breakdown}
+          onBreakdownChange={setBreakdown}
+          spotlight={spotlight}
         />
       ) : (
         <UsageTrendChart
           range={range}
           metric={metric}
-          appType={appType}
+          appType={scopedAppType}
           providerName={providerName}
           model={model}
           refreshIntervalMs={0}
+          breakdown={breakdown}
+          onBreakdownChange={setBreakdown}
+          spotlight={spotlight}
         />
       )}
     </section>
